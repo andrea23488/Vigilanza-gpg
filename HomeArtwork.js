@@ -32,7 +32,7 @@ export function CoreRings({ size, surface = '#050D24', raised = '#0A1634', color
   const luce = (originale, quota = 0) => coloreLuceHome(originale, manualAccent, quota);
   const bordo = originale => manualAccent ? miscelaNeon(surface, manualAccent, 0.2) : originale;
   const id = useGraphicId('core');
-  return <Svg width={size} height={size} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style={{width:size,height:size,aspectRatio:1,flexShrink:0}}> 
+  return <Svg width={size} height={size} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style={{width:size,height:size,aspectRatio:1,flexShrink:0}}>
     <Defs>
       <LinearGradient id={id} x1="0%" y1="70%" x2="100%" y2="20%">
         <Stop offset="0" stopColor={miscelaNeon(colors[0],luce('#59ECFF',0.35),0.35)} /><Stop offset="0.25" stopColor={colors[0]} />

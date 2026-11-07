@@ -48,7 +48,7 @@ function Header({ onBack, detail = false, palette }: { onBack: () => void; detai
     <Pressable accessibilityRole="button" accessibilityLabel={detail ? 'Torna al menu Social' : 'Torna alla Home'} onPress={onBack} style={styles.back}>
       <Ionicons name="arrow-back" size={23} color={palette.text} /><Text style={[styles.backText,{color:palette.text}]}>{detail ? 'Social' : 'Home'}</Text>
     </Pressable>
-    
+
   </View>;
 }
 export default function SocialScreen({ onBack, onSelect, paletteHome }: Props) {

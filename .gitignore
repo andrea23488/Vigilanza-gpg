@@ -55,3 +55,6 @@ blocco_notifiche.txt
 
 # Impostazioni locali VS Code
 .vscode/extensions.json
+
+# Also ignore a shared local dependency symlink.
+node_modules
