@@ -1,6 +1,6 @@
 {
   "name": "vigilanza-gpg",
-  "version": "1.0.1",
+  "version": "1.0.4",
   "main": "index.js",
   "dependencies": {
     "@bacons/apple-targets": "^4.0.6",
@@ -24,7 +24,9 @@
     "react-native-safe-area-context": "~5.6.0",
     "react-native-svg": "^15.12.1",
     "react-native-watch-connectivity": "^2.0.0",
-    "react-native-web": "^0.21.0"
+    "react-native-web": "^0.21.0",
+    "expo-notifications": "~0.32.17",
+    "expo-system-ui": "~6.0.9"
   },
   "scripts": {
     "start": "expo start",
@@ -43,7 +45,9 @@
     "postinstall": "patch-package",
     "preflight:ios:official": "node scripts/preflight-ios-official.cjs",
     "test:release": "node --test scripts/test-release-operations.cjs",
-    "test:gpg2": "node scripts/test-gpg2.cjs"
+    "test:gpg2": "node scripts/test-gpg2.cjs",
+    "test:recovery": "node scripts/test-recovery.cjs",
+    "test:recovery:release": "node scripts/test-release-operations.cjs"
   },
   "private": true,
   "devDependencies": {

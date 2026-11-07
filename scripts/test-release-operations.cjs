@@ -18,7 +18,7 @@ const ast = babel.parseSync(app, { babelrc: false, configFile: false, parserOpts
 const root = ast.program.body.find(n => n.type === 'ExportDefaultDeclaration').declaration;
 const getFunction = name => { const n = root.body.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === name); return app.slice(n.start, n.end); };
 function builder() {
-  const context = { ...modules['./turniCalcoli'], oreOrdinarieGiornaliereNumero: 7 };
+  const context = { ...modules['./turniCalcoli'], isFiduciario: false, leggiManualeGpg: (mode) => { if (mode !== "automatico") throw Error("Unexpected fixture mode"); return null; }, oreOrdinarieGiornaliereNumero: 7 };
   vm.createContext(context); vm.runInContext(getFunction('fasciaTurno') + '\n' + getFunction('creaPayload'), context); return context.creaPayload;
 }
 

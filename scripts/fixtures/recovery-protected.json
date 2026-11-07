@@ -1,0 +1,34 @@
+{
+  "sources": {
+    "ios": "/workspaces/vigilanza-ios-reale-test",
+    "android": "/workspaces/vigilanza-android-reale-test"
+  },
+  "delays": {
+    "App.js": [
+      "setInterval:1000",
+      "setTimeout:900",
+      "setTimeout:850",
+      "setTimeout:850",
+      "setTimeout:850"
+    ],
+    "games/ScopaGame.js": [
+      "setTimeout:ritardo"
+    ],
+    "games/BlockGame.js": [
+      "setTimeout:220",
+      "setTimeout:900",
+      "setInterval:speed",
+      "setTimeout:170",
+      "setInterval:65",
+      "setTimeout:130",
+      "setInterval:55",
+      "setTimeout:220",
+      "setTimeout:900"
+    ]
+  },
+  "multiplayer": {
+    "scopaOnline": "6e5bdc91fb7e2d8d8985ddfe29ab15554a6f7c9f0bce5f60462547e1450e42d9",
+    "briscolaOnline": "acf5909decaa67cad25bf08d2ebc3e78ea512ab14c7e4c8fbe52bd5ea38062ea",
+    "games/GiocoColleghiScreen.js": "01cdf864edae7cae0a69d7fbb71683f4647f00434f56d66da85d83ef68a23246"
+  }
+}

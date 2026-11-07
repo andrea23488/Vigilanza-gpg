@@ -29,7 +29,7 @@ const COLORS = {
   green: '#50D89F',
 };
 
-export default function LoginScreen({ onEnterTest, onAuthenticated }) {
+export default function LoginScreen({ onAuthenticated }) {
   const [mode, setMode] = useState('login');
 
   const [email, setEmail] = useState('');
@@ -118,7 +118,7 @@ export default function LoginScreen({ onEnterTest, onAuthenticated }) {
 
   useEffect(() => {
     const gestisciLinkRecupero = async (url) => {
-      if (!url || !url.startsWith('vigilanzagpg://reset-password')) {
+      if (!url || !url.startsWith('vigilanzagpg-ios-privata://reset-password')) {
         return;
       }
 
@@ -195,7 +195,7 @@ export default function LoginScreen({ onEnterTest, onAuthenticated }) {
         await supabase.auth.resetPasswordForEmail(
           emailPulita,
           {
-            redirectTo: 'vigilanzagpg://reset-password',
+            redirectTo: 'vigilanzagpg-ios-privata://reset-password',
           }
         );
 
@@ -530,27 +530,6 @@ E FIDUCIARI
             </TouchableOpacity>
           )}
         </View>
-
-        {__DEV__ && (
-          <View style={styles.testBox}>
-            <Text style={styles.testTitle}>
-              Modalità sviluppo
-            </Text>
-
-            <Text style={styles.testText}>
-              Durante lo sviluppo puoi ancora entrare nell’app senza account.
-            </Text>
-
-            <TouchableOpacity
-              style={styles.testButton}
-              onPress={onEnterTest}
-            >
-              <Text style={styles.testButtonText}>
-                ENTRA IN MODALITÀ TEST
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
 
         <Text style={styles.footer}>
           VIGILANZA GPG

@@ -53,8 +53,8 @@ test('agosto reale: ore intatte e rifiuto di una nuova stima senza dati fiscali'
   const classification=classifyHours(reference.calendar,{mode:'giornaliero',thresholdMinutes:420,thresholdBasis:'shiftDate',timeBasis:'civil',night:['21:00','05:00'],holidays:['2026-08-15']});
   assert.equal(classification.complete,true);assert.equal(classification.totals.workedMs/3600000,249.5);assert.equal(classification.totals.overtimeMs/3600000,67.5);assert.equal(classification.totals.sundayMs/3600000,35);
   const r=calculateNet(reference.payroll.rows,{period:reference.period});assert.equal(r.available,false);assert.equal(r.netCents,null);
-  const payroll=reconcilePayroll({rows:reference.payroll.rows,grossCents:reference.payroll.declaredGrossCents,deductionsCents:reference.payroll.deductionsCents,roundingCents:reference.roundingCents,actualNetCents:reference.payroll.netStatedCents});
-  assert.equal(payroll.reconstructedNetCents,'213300');assert.equal(payroll.type,'payrollReconstructionNotEstimate');assert.equal(payroll.grossDifferenceCents,'0');assert.equal(payroll.netDifferenceCents,'0');
+  const payroll=reconcilePayroll({rows:reference.payroll.rows,grossCents:reference.payroll.declaredGrossCents,deductionsCents:reference.payroll.deductionsCents,roundingCents:'0',actualNetCents:reference.payroll.netStatedCents});
+  assert.equal(payroll.reconstructedNetCents,'213267');assert.equal(payroll.type,'payrollReconstructionNotEstimate');assert.equal(payroll.grossDifferenceCents,'0');assert.equal(payroll.netDifferenceCents,'-33');
 });
 test('pipeline usa il nucleo recuperato e conserva classificazione e importi; nessuna approvazione automatica', () => {
   const classification=classifyHours([{id:'a',date:'2026-08-03',start:'06:00',end:'14:00'}],{mode:'giornaliero',thresholdMinutes:420,thresholdBasis:'shiftDate',timeBasis:'civil',night:['21:00','05:00'],holidays:[]});
@@ -76,4 +76,9 @@ test('imponibile previdenziale arrotondato secondo il profilo documentato, separ
  const cent=calculateNet([base],config());const whole=calculateNet([base],config({contributionBaseRounding:'nearestEuro'}));
  assert.equal(cent.socialBaseCents,'200049');assert.equal(cent.contributionsCents,'20005');
  assert.equal(whole.socialBaseCents,'200049');assert.equal(whole.roundedSocialBaseCents,'200000');assert.equal(whole.contributionsCents,'20000');assert.equal(whole.grossCents,'200049');
+});
+
+test('residuo netto non trasformato in arrotondamento senza fonte', () => {
+ const r=reconcilePayroll({rows:reference.payroll.rows,grossCents:'266210',deductionsCents:'52943',roundingCents:'33',actualNetCents:'213300'});
+ assert.equal(r.available,false);assert.equal(r.issue,'ROUNDING_SOURCE_REQUIRED');
 });

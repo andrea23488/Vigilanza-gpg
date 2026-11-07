@@ -1,4 +1,3 @@
-import BriscolaPlayLayout from './BriscolaPlayLayout';
 import React from 'react';
 import {
   View,
@@ -53,6 +52,7 @@ export default function BriscolaGame({ onBack }) {
   );
 
   const timeoutRef = React.useRef(null);
+  const uscitaRef = React.useRef(false);
 
   const puntiGiocatoreRef = React.useRef(0);
   const puntiCpuRef = React.useRef(0);
@@ -65,6 +65,13 @@ export default function BriscolaGame({ onBack }) {
     }
   };
 
+
+  const esci = () => {
+    if (uscitaRef.current) return;
+    uscitaRef.current = true;
+    pulisciTimeout();
+    onBack?.();
+  };
 
   React.useEffect(() => {
     return () => {
@@ -515,9 +522,6 @@ export default function BriscolaGame({ onBack }) {
   };
 
 
-  if (fase !== 'fine') return <BriscolaPlayLayout onBack={onBack} onRestart={nuovaPartita}
-    {...{ briscola, mazzo, manoCpu, manoGiocatore, cartaCpu, cartaGiocatore, puntiCpu, puntiGiocatore, messaggio, fase }} onPlay={giocaCartaGiocatore} />;
-
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -527,6 +531,7 @@ export default function BriscolaGame({ onBack }) {
       }}
     >
       <ScrollView
+        key={fase === 'fine' ? 'esito' : 'partita'}
         contentContainerStyle={{
           padding: 18,
           paddingBottom: Math.max(insets.bottom, 20) + 40,
@@ -534,7 +539,8 @@ export default function BriscolaGame({ onBack }) {
       >
 
         <TouchableOpacity
-          onPress={onBack}
+          accessibilityLabel="Indietro"
+          onPress={esci}
           style={{
             width: 44,
             height: 44,
@@ -554,6 +560,7 @@ export default function BriscolaGame({ onBack }) {
         </TouchableOpacity>
 
 
+        {fase !== 'fine' && (<>
         <View
           style={{
             padding: 18,
@@ -749,8 +756,10 @@ export default function BriscolaGame({ onBack }) {
         )}
 
 
+        </>)}
+
         {fase === 'fine' ? (
-          <View
+          <View testID="briscola-final-summary"
             style={{
               padding: 24,
               borderRadius: 24,
@@ -762,6 +771,9 @@ export default function BriscolaGame({ onBack }) {
                 'rgba(101,228,154,0.30)',
             }}
           >
+            <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginBottom: 12 }}>
+              RISULTATO FINALE
+            </Text>
             <Ionicons
               name="trophy-outline"
               size={50}
@@ -824,6 +836,10 @@ export default function BriscolaGame({ onBack }) {
               >
                 NUOVA PARTITA
               </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={esci} accessibilityLabel="Torna alla Sala Giochi"
+              style={{ minHeight: 48, justifyContent: 'center', marginTop: 12 }}>
+              <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Torna alla Sala Giochi</Text>
             </TouchableOpacity>
           </View>
         ) : (

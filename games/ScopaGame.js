@@ -1,5 +1,4 @@
-import ScopaPlayLayout from './ScopaPlayLayout';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -13,6 +12,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import NapoletanaCard from './NapoletanaCard';
+import ScopaPlayLayout from './ScopaPlayLayout';
 import {
   creaMazzoItaliano,
   SEMI_ITALIANI,
@@ -259,6 +259,41 @@ function OpzionePresaScopa({ presa, onPress }) {
 
 export default function ScopaGame({ onBack }) {
   const confermaPresaRef = useRef(null);
+  const timerRef = useRef(new Set());
+  const generazioneRef = useRef(0);
+  const attivoRef = useRef(true);
+  const manoConclusaRef = useRef(false);
+
+  function fermaTimer() {
+    generazioneRef.current += 1;
+    for (const timer of timerRef.current) clearTimeout(timer);
+    timerRef.current.clear();
+    confermaPresaRef.current = null;
+  }
+
+  function programma(callback, ritardo) {
+    const generazione = generazioneRef.current;
+    const timer = setTimeout(() => {
+      timerRef.current.delete(timer);
+      if (attivoRef.current && generazione === generazioneRef.current) callback();
+    }, ritardo);
+    timerRef.current.add(timer);
+  }
+
+  useEffect(() => {
+    attivoRef.current = true;
+    return () => {
+      attivoRef.current = false;
+      fermaTimer();
+    };
+  }, []);
+
+  function esci() {
+    if (!attivoRef.current) return;
+    attivoRef.current = false;
+    fermaTimer();
+    onBack?.();
+  }
   const insets = useSafeAreaInsets();
   const [manoGiocatore, setManoGiocatore] = useState([]);
   const [manoCpu, setManoCpu] = useState([]);
@@ -293,6 +328,9 @@ export default function ScopaGame({ onBack }) {
   );
 
   function nuovaPartita() {
+    fermaTimer();
+    manoConclusaRef.current = false;
+    setFlashScopa(null);
     const nuovoMazzo = mescola(creaMazzo());
 
     const tavoloIniziale = nuovoMazzo.slice(0, 4);
@@ -321,7 +359,7 @@ export default function ScopaGame({ onBack }) {
       setMessaggio('Inizia la CPU');
       setBloccato(true);
 
-      setTimeout(() => {
+      programma(() => {
         turnoCpu(
           manoG,
           manoC,
@@ -374,6 +412,11 @@ export default function ScopaGame({ onBack }) {
       setBloccato(false);
       return;
     }
+
+    if (manoConclusaRef.current) return;
+    manoConclusaRef.current = true;
+    fermaTimer();
+    setFlashScopa(null);
 
     // Ultime carte sul tavolo a chi ha effettuato l'ultima presa
     let finaliG = [...preseG];
@@ -445,7 +488,7 @@ export default function ScopaGame({ onBack }) {
   function mostraScopa(chi) {
     setFlashScopa(chi);
 
-    setTimeout(() => {
+    programma(() => {
       setFlashScopa(null);
     }, 1100);
   }
@@ -499,7 +542,7 @@ export default function ScopaGame({ onBack }) {
     setScopeGiocatore(nuoveScope);
     setUltimoAPrendere(nuovoUltimo);
 
-    setTimeout(() => {
+    programma(() => {
       turnoCpu(
         nuovaMano,
         manoCpu,
@@ -575,14 +618,14 @@ export default function ScopaGame({ onBack }) {
 
     setCartaDaGiocare(null);
     setOpzioniPresa([]);
-  }
 
-  function completaPresaDopoChiusuraModal() {
-    const conferma = confermaPresaRef.current;
-    if (!conferma) return;
+    programma(() => {
+      const conferma = confermaPresaRef.current;
+      if (!conferma) return;
 
-    confermaPresaRef.current = null;
-    completaGiocataGiocatore(conferma.carta, conferma.presa);
+      confermaPresaRef.current = null;
+      completaGiocataGiocatore(conferma.carta, conferma.presa);
+    }, 220);
   }
 
   function scegliCartaCpu(mano, tavoloCorrente) {
@@ -749,7 +792,7 @@ export default function ScopaGame({ onBack }) {
     setScopeCpu(nuoveScopeCpu);
     setUltimoAPrendere(nuovoUltimo);
 
-    setTimeout(() => {
+    programma(() => {
       distribuisciSeServe(
         manoG,
         nuovaManoCpu,
@@ -776,16 +819,16 @@ export default function ScopaGame({ onBack }) {
         backgroundColor: '#071A12',
       }}
     >
-      <Modal
-        visible={opzioniPresa.length > 1 && !!cartaDaGiocare}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {}}
-      onDismiss={completaPresaDopoChiusuraModal}
-      >
+      {opzioniPresa.length > 1 && !!cartaDaGiocare && (
         <View
           style={{
-            flex: 1,
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 1000,
+            elevation: 1000,
             backgroundColor: 'rgba(0,0,0,0.68)',
             justifyContent: 'center',
             paddingHorizontal: 14,
@@ -865,7 +908,7 @@ export default function ScopaGame({ onBack }) {
           </View>
           </ScrollView>
         </View>
-      </Modal>
+      )}
 
       {flashScopa && (
         <View
@@ -909,324 +952,15 @@ export default function ScopaGame({ onBack }) {
         </View>
       )}
 
-      {!fine ? <ScopaPlayLayout onBack={onBack}
-        {...{ manoCpu, manoGiocatore, tavolo, messaggio, bloccato, scopeGiocatore, scopeCpu }}
-        puntiGiocatore={puntiPartitaGiocatore} puntiCpu={puntiPartitaCpu} preseGiocatore={preseGiocatore.length} preseCpu={preseCpu.length} onPlay={giocaCartaGiocatore} fine={false}
-        action={<TouchableOpacity onPress={() => Alert.alert('Nuova partita', 'Ricominciare la partita?', [{text:'Annulla',style:'cancel'},{text:'Ricomincia',onPress:nuovaPartita}])} style={{minHeight:44,justifyContent:'center',alignItems:'center'}}><Text style={{color:'#FFF'}}>Nuova partita</Text></TouchableOpacity>} /> : (
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: 14,
-          paddingBottom: Math.max(insets.bottom, 20) + 24,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 12,
-          }}
-        >
-          <TouchableOpacity
-            onPress={onBack}
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.12)',
-              paddingHorizontal: 14,
-              paddingVertical: 10,
-              borderRadius: 14,
-            }}
-          >
-            <Text style={{ color: '#FFF', fontWeight: '800' }}>
-              ← Indietro
-            </Text>
-          </TouchableOpacity>
-
-          <View style={{ alignItems: 'center' }}>
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 29,
-                fontWeight: '900',
-              }}
-            >
-              SCOPA
-            </Text>
-
-            <Text
-              style={{
-                color: 'rgba(255,255,255,0.65)',
-                fontSize: 10,
-                fontWeight: '800',
-                marginTop: 1,
-              }}
-            >
-              PRIMA A 11
-            </Text>
-          </View>
-
-          <View style={{ width: 82 }} />
-        </View>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            backgroundColor: '#0E4A37',
-            borderRadius: 22,
-            paddingVertical: 14,
-            paddingHorizontal: 22,
-            marginBottom: 16,
-            borderWidth: 2,
-            borderColor: '#1D6E52',
-          }}
-        >
-          <View style={{ alignItems: 'center' }}>
-            <Text
-              style={{
-                color: '#D8E7DE',
-                fontSize: 12,
-                fontWeight: '800',
-              }}
-            >
-              TU
-            </Text>
-
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 36,
-                fontWeight: '900',
-              }}
-            >
-              {puntiPartitaGiocatore}
-            </Text>
-          </View>
-
-          <View style={{ alignItems: 'center' }}>
-            <Text
-              style={{
-                color: '#D8E7DE',
-                fontSize: 11,
-                fontWeight: '800',
-              }}
-            >
-              PARTITA A
-            </Text>
-
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 19,
-                fontWeight: '900',
-              }}
-            >
-              11
-            </Text>
-          </View>
-
-          <View style={{ alignItems: 'center' }}>
-            <Text
-              style={{
-                color: '#D8E7DE',
-                fontSize: 12,
-                fontWeight: '800',
-              }}
-            >
-              CPU
-            </Text>
-
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 36,
-                fontWeight: '900',
-              }}
-            >
-              {puntiPartitaCpu}
-            </Text>
-          </View>
-        </View>
-
-        <View
-          style={{
-            backgroundColor: 'rgba(255,255,255,0.08)',
-            borderRadius: 18,
-            padding: 12,
-            marginBottom: 16,
-          }}
-        >
-          <Text
-            style={{
-              color: '#FFFFFF',
-              fontSize: 16,
-              fontWeight: '900',
-              textAlign: 'center',
-            }}
-          >
-            {messaggio}
-          </Text>
-        </View>
-
-        <Text
-          style={{
-            color: '#D8E7DE',
-            fontSize: 14,
-            fontWeight: '800',
-            textAlign: 'center',
-            marginBottom: 8,
-          }}
-        >
-          CPU · {manoCpu.length} carte · Prese {preseCpu.length} · Scope {scopeCpu}
-        </Text>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'center',
-            marginBottom: 20,
-          }}
-        >
-          {manoCpu.map((carta) => (
-            <NapoletanaCard
-              key={carta.id}
-              carta={carta}
-              coperta
-              retroLabel="SCOPA"
-              piccola
-            />
-          ))}
-        </View>
-
-        <Text
-          style={{
-            color: '#FFFFFF',
-            fontWeight: '900',
-            fontSize: 15,
-            textAlign: 'center',
-            marginBottom: 8,
-          }}
-        >
-          TAVOLO
-        </Text>
-
-        {opzioniPresa.length > 1 && (
-          <View
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: 14,
-              paddingVertical: 10,
-              paddingHorizontal: 12,
-              marginBottom: 10,
-            }}
-          >
-            <Text
-              style={{
-                color: '#071A12',
-                fontSize: 17,
-                fontWeight: '900',
-                textAlign: 'center',
-              }}
-            >
-              {`HAI ${opzioniPresa.length} PRESE POSSIBILI`}
-            </Text>
-          </View>
-        )}
-
-        <View
-          style={{
-            minHeight: 150,
-            borderRadius: 22,
-            borderWidth: 1,
-            borderColor: 'rgba(255,255,255,0.18)',
-            backgroundColor: 'rgba(16,86,52,0.45)',
-            paddingVertical: 10,
-            paddingHorizontal: 6,
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            alignItems: 'center',
-            marginBottom: 14,
-          }}
-        >
-          {tavolo.length === 0 ? (
-            <Text
-              style={{
-                color: 'rgba(255,255,255,0.55)',
-                fontWeight: '800',
-              }}
-            >
-              Tavolo vuoto
-            </Text>
-          ) : (
-            tavolo.map((carta) => (
-              <View
-                key={carta.id}
-                style={
-                  carta.seme === 'denari' && carta.valore === 7
-                    ? {
-                        borderWidth: 3,
-                        borderColor: '#FFFFFF',
-                        borderRadius: 12,
-                        margin: 2,
-                        padding: 1,
-                      }
-                    : {}
-                }
-              >
-                <NapoletanaCard
-                  carta={carta}
-                  piccola
-                />
-              </View>
-            ))
-          )}
-        </View>
-
-        <Text
-          style={{
-            color: '#D8E7DE',
-            fontSize: 14,
-            fontWeight: '800',
-            textAlign: 'center',
-            marginBottom: 8,
-          }}
-        >
-          TU · Prese {preseGiocatore.length} · Scope {scopeGiocatore}
-        </Text>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'center',
-            marginBottom: 30,
-          }}
-        >
-          {manoGiocatore.map((carta) => (
-            <View
-              key={carta.id}
-              style={
-                carta.seme === 'denari' && carta.valore === 7
-                  ? {
-                      borderWidth: 3,
-                      borderColor: '#FFFFFF',
-                      borderRadius: 14,
-                      margin: 2,
-                      padding: 1,
-                    }
-                  : {}
-              }
-            >
-              <NapoletanaCard
-                carta={carta}
-                onPress={() => giocaCartaGiocatore(carta)}
-                disabled={bloccato}
-              />
-            </View>
-          ))}
-        </View>
-
-        {fine && riepilogoMano && (
+      <ScopaPlayLayout
+        onBack={esci} manoCpu={manoCpu} manoGiocatore={manoGiocatore}
+        tavolo={tavolo} messaggio={messaggio} bloccato={bloccato}
+        puntiGiocatore={puntiPartitaGiocatore} puntiCpu={puntiPartitaCpu}
+        scopeGiocatore={scopeGiocatore} scopeCpu={scopeCpu}
+        preseGiocatore={preseGiocatore.length} preseCpu={preseCpu.length}
+        onPlay={giocaCartaGiocatore} fine={fine} partitaFinita={partitaFinita}
+        summary={
+          <View>{fine && riepilogoMano && (
           <View
             style={{
               backgroundColor: 'rgba(255,255,255,0.07)',
@@ -1452,9 +1186,10 @@ export default function ScopaGame({ onBack }) {
               </Text>
             </View>
           </View>
-        )}
-
-        <TouchableOpacity
+        )}</View>
+        }
+        action={
+          <TouchableOpacity
           onPress={
             partitaFinita
               ? nuovaPartitaCompleta
@@ -1462,14 +1197,15 @@ export default function ScopaGame({ onBack }) {
           }
           style={{
             backgroundColor: '#FFFFFF',
-            paddingVertical: 16,
+            paddingVertical: 10,
+            minHeight: 44,
             borderRadius: 18,
             alignItems: 'center',
             marginTop: 4,
             marginHorizontal: 6,
           }}
         >
-          <Text
+          <Text maxFontSizeMultiplier={1.5}
             style={{
               color: '#071A12',
               fontWeight: '900',
@@ -1483,9 +1219,8 @@ export default function ScopaGame({ onBack }) {
               : 'INIZIA / RICOMINCIA'}
           </Text>
         </TouchableOpacity>
-
-
-      </ScrollView>)}
+        }
+      />
     </SafeAreaView>
   );
 }

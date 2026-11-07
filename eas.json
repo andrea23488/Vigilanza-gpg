@@ -19,7 +19,8 @@
       "environment": "production",
       "env": {
         "EXPO_NO_DOTENV": "1"
-      }
+      },
+      "distribution": "store"
     }
   },
   "submit": {

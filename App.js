@@ -1,35 +1,63 @@
-import SpacePatrolGame from './games/SpacePatrolGame';
-import OfficialCalendar from './OfficialCalendar';
+import { useMinigameBack, useGameTimers } from './games/useMinigameLifecycle';
 import FeedbackScreen from './FeedbackScreen';
-import GpgComparisonScreen from './GpgComparisonScreen';
+import SpacePatrolGame from './games/SpacePatrolGame';
+import Constants from 'expo-constants';
+import { privateIphoneIdentity } from './privateIphoneDiagnostics';
+import ChatConversationActions, { ChatArchivedContent } from './ChatConversationActions';
+import { conversazioniUniche, chiaveConversazionePersonale } from './chatPersonaliUiModel';
+import ThemeScenery from './ThemeScenery';
+import { useThemeDecorationPage } from './ThemeEffects';
+import { coloreStileTema, stiliConTema } from './temaSchermate';
+import SettingsScreen, { SettingsDetailScreen } from './SettingsScreen';
+import { BiometriaImpostazioni, LegaleAssistenzaImpostazioni } from './ImpostazioniOriginali';
+import SocialScreen from './SocialScreen';
+import ColleghiSocialScreen from './ColleghiSocialScreen';
+import HomeScreen from './HomeScreen';
+import CalendarScreen from './CalendarScreen';
 import { creaCoordinatoreTurniRapidi } from './turniRapidiOperazioni';
+import {
+  OFFLINE_TEST,
+  WATCH_SERVICES_AVAILABLE,
+  shouldStartWatchSync,
+} from './runtimeMode';
+import TipoGiornataSection from './TipoGiornataSection';
+import TurniRapidiSection from './TurniRapidiSection';
+import { paletteHomeDaPreferenza, coloreHome, ripristinaAspetto } from './temi';
+import { creaArchivioAspetto } from './preferenzeAspetto';
+import AspettoColoriScreen from './AspettoColoriScreen';
+import { classificaTurniGpg, leggiManualeGpg, riapriManualeGpg, formattaOreGpg } from './straordinariGpg';
 import {
   Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Linking,
+  BackHandler,
   Keyboard,
   Share,
 } from 'react-native';
 import LoginScreen from './LoginScreen';
+
+import { inviaConsegna, caricaConsegneRicevute, segnaConsegnaComeLetta } from './consegneApi';
+import { riepilogoRichiesteColleghi, contaNotificheOperative } from './notificheOperative';
+import { caricaTurniUtente, creaTurnoUtente, aggiornaTurnoUtente, eliminaTurnoUtente, diagnosticaEliminazioneTurni } from './turniApi';
 import {
   caricaMessaggi,
   inviaMessaggio,
-  inviaConsegna,
-  caricaConsegneRicevute,
-  segnaConsegnaComeLetta,
+
+
+
   mioUserId,
   eliminaMessaggio,
-  eliminaConversazione,
   colleghiConConversazione,
   caricaRiepilogoConversazioni,
   segnaMessaggiComeLetti,
   contaMessaggiNonLetti,
   sottoscriviMessaggiConversazione,
 } from './chatApi';
-import { caricaTurniUtente, creaTurnoUtente, aggiornaTurnoUtente, eliminaTurnoUtente } from './turniApi';
 import { messaggioErroreTurni } from './turniRete';
+import { preparaTurniWatch } from './watchTurni';
+import { caricaTurniRapidi, salvaTurniRapidi, ripristinaTurniRapidi, TURNI_RAPIDI_PREDEFINITI } from './turniRapidi';
 import {
   CHIAVE_POSTAZIONI,
   caricaPostazioniLocali,
@@ -45,13 +73,22 @@ import {
 } from './turniCalcoli';
 import {
   calcolaVociGpg,
-  stimaNettoGpgLegacy,
   numeroEconomico,
   tariffaStraordinario30DaBase,
 } from './stipendioCalcoli';
 import { calcolaOreFiduciari } from './fiduciariOre';
-import { calcolaEconomiaFiduciari } from './fiduciariEconomia';
+import {
+  calcolaEconomiaFiduciari,
+  stimaNettoFiduciari,
+  stimaNettoFiduciariDaProfilo,
+  calibraProfiloFiscaleFiduciari,
+} from './fiduciariEconomia';
+import { costruisciInputEconomiaFiduciari } from './fiduciariIntegrazione';
 import { supabase } from './supabase';
+import {
+  ascoltaTapNotifiche,
+  registraPushDispositivo,
+} from './pushNotifications';
 import {
   creaProfiloVuoto,
   costruisciProfiloUtente,
@@ -66,6 +103,7 @@ import {
 import { caricaProfiloUtente, salvaProfiloUtente, caricaFotoProfilo, eliminaFotoProfiloCloud } from './profiliApi';
 import {
   caricaColleghi,
+  cercaColleghi,
   aggiungiCollega,
   rimuoviCollega,
   accettaCollega,
@@ -83,6 +121,7 @@ import PostiSalvatiScreen from './PostiSalvatiScreen';
 import CalendarioColleghiScreen from './CalendarioColleghiScreen';
 import BriscolaGame from './games/BriscolaGame';
 import ScopaGame from './games/ScopaGame';
+import GiocoColleghiScreen from './games/GiocoColleghiScreen';
 import BlockGame from './games/BlockGame';
 import PongGame from './games/PongGame';
 import * as Clipboard from 'expo-clipboard';
@@ -107,16 +146,38 @@ import * as ImagePicker from 'expo-image-picker';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  getIsPaired,
-  getIsWatchAppInstalled,
-  updateApplicationContext,
-  watchEvents,
-} from 'react-native-watch-connectivity';
+  caricaImpegniPersonali,
+  impegniDelGiorno,
+  rimuoviImpegnoPersonale,
+  upsertImpegnoPersonale,
+} from './agendaPersonale';
+import {
+  cancellaPromemoriaImpegno,
+  programmaPromemoriaImpegno,
+} from './promemoriaPersonali';
+
+import {
+  cancellaPromemoriaTurno,
+  etichettaPromemoriaTurno,
+  leggiPromemoriaTurno,
+  programmaPromemoriaTurno,
+} from './promemoriaTurni';
+import {
+  ImpegnoPersonaleModal,
+  SceltaAgendaModal,
+} from './AgendaPersonaleModal';
+// Il modulo nativo Watch viene caricato soltanto dopo le guardie runtime.
+
 
 const invalidaContestoAppleWatch = () => {
-  if (Platform.OS !== 'ios') return;
+  if (!shouldStartWatchSync({
+    platform: Platform.OS,
+    offlineTest: OFFLINE_TEST,
+    watchServicesAvailable: WATCH_SERVICES_AVAILABLE,
+  })) return;
 
   try {
+    const { updateApplicationContext } = require('react-native-watch-connectivity');
     updateApplicationContext({
       versione: 3,
       stato: 'nessun_turno',
@@ -310,7 +371,14 @@ function calcolaStraordinariConfigurati({
   sogliaSettimanale,
   meseTarget,
   annoTarget,
+  abilitaManuale = true,
 }) {
+  if (abilitaManuale && tuttiTurni.some(t => t.straordinario_manuale_minuti != null)) {
+    const selezionati = new Set(giornateMese);
+    return classificaTurniGpg(tuttiTurni, { modalita, sogliaGiornaliera, sogliaSettimanale })
+      .filter(r => selezionati.has(r.turno))
+      .reduce((tot, r) => tot + r.straordinarie, 0);
+  }
   // MODALITÀ GIORNALIERA
   if (modalita !== 'settimanale') {
     const turniOrdinari = giornateMese.filter(
@@ -418,10 +486,25 @@ function calcolaStraordinariConfigurati({
 }
 
 
+const PRIVATE_IPHONE_DIAGNOSTICS = privateIphoneIdentity(Constants.expoConfig, Platform.OS, Constants.platform?.ios?.buildNumber);
+
 export default function App() {
+  const archivioAspettoRef = useRef(null);
+  if (!archivioAspettoRef.current) archivioAspettoRef.current = creaArchivioAspetto();
+  const [preferenzaAspetto, setPreferenzaAspetto] = useState(ripristinaAspetto);
+  const paletteHome = useMemo(() => paletteHomeDaPreferenza(preferenzaAspetto), [preferenzaAspetto]);
+  const stiliTema = useMemo(() => stiliConTema(styles, paletteHome, StyleSheet.flatten), [paletteHome]);
+  useEffect(() => {
+    let attivo = true;
+    archivioAspettoRef.current.carica().then(r => {
+      if (attivo && r.ok) setPreferenzaAspetto(r.preferenza);
+    });
+    return () => { attivo = false; };
+  }, []);
+
   const giorniSettimana = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
- const [accessoTest, setAccessoTest] = useState(false);
-  const [authInizializzata, setAuthInizializzata] = useState(false);
+ const [accessoTest, setAccessoTest] = useState(OFFLINE_TEST);
+  const [authInizializzata, setAuthInizializzata] = useState(OFFLINE_TEST);
   const [utenteAutenticato, setUtenteAutenticato] = useState(null);
   const [profiloCaricamento, setProfiloCaricamento] = useState(false);
   const [profiloErrore, setProfiloErrore] = useState('');
@@ -434,6 +517,144 @@ export default function App() {
   const [erroreBiometria, setErroreBiometria] = useState('');
   const richiestaBiometriaRef = useRef(false);
   const [screen, setScreen] = useState("home");
+  const [origineSocial, setOrigineSocial] = useState(false);
+  const [ritornoListaTurni, setRitornoListaTurni] = useState('home');
+  const [ritornoAspetto, setRitornoAspetto] = useState('profile');
+  useThemeDecorationPage(preferenzaAspetto, screen, accessoTest && authInizializzata && biometriaInizializzata && (!biometriaAbilitata || biometriaSbloccata));
+  const [partitaOnlinePushId, setPartitaOnlinePushId] = useState(null);
+  const contestoRapidiRef = useRef(null);
+  const operazioniRapideRef = useRef(null);
+  if (!operazioniRapideRef.current) {
+    operazioniRapideRef.current = creaCoordinatoreTurniRapidi({
+      context: () => contestoRapidiRef.current,
+      build: dati => contestoRapidiRef.current.build(dati),
+      create: payload => inserisciTurno(payload),
+      read: () => caricaTurniUtente(),
+      publish: (lista, userId) => {
+        if (contestoRapidiRef.current?.userId === userId) setTurni(lista);
+      },
+      onBusy: value => setSaving(value),
+      removeIfUnchanged: (id, expected, userId) =>
+        eliminaTurnoUtente(id, { expected, expectedUserId: userId }),
+    });
+  }
+
+
+  // Solo le destinazioni principali della Home: gli editor mantengono i propri flussi.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || OFFLINE_TEST || !accessoTest ||
+        !biometriaInizializzata || (biometriaAbilitata && !biometriaSbloccata)) return undefined;
+    const destinazioni = {
+      calendar: 'home', turni: ritornoListaTurni, strumenti: 'home', stipendio: 'home',
+      chatArchiviate: 'listaChat', listaChat: origineSocial ? 'social' : 'home', calendarioColleghi: origineSocial ? 'social' : 'home', colleghi: origineSocial ? 'social' : 'home',
+      social: 'home', profiliSocial: 'social', cercaCollegaSocial: 'social',
+      ...(origineSocial ? { profiloCollega: 'profiliSocial' } : {}),
+      centroNotifiche: 'home', profile: 'home',
+    };
+    if (!destinazioni[screen]) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setScreen(destinazioni[screen]);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [screen, origineSocial, ritornoListaTurni, accessoTest, biometriaInizializzata, biometriaAbilitata, biometriaSbloccata]);
+
+  useEffect(() => {
+    if (OFFLINE_TEST || !utenteAutenticato?.id) return undefined;
+
+    registraPushDispositivo().catch((error) => {
+      console.log('Registrazione push non disponibile:', error?.message || error);
+    });
+
+    const stop = ascoltaTapNotifiche(async (dati) => {
+      try {
+        if (dati?.tipo === 'chat' && dati?.mittenteId) {
+          const nomeCompleto = String(dati?.nomeMittente || 'Collega').trim();
+
+          setCollegaSelezionato({
+            altro_user_id: String(dati.mittenteId),
+            profilo: {
+              nome: nomeCompleto || 'Collega',
+              cognome: '',
+            },
+          });
+          setChatMessaggio('');
+          setScreen('chatCollega');
+          return;
+        }
+
+        if (dati?.tipo === 'consegna' && dati?.consegnaId) {
+          const { data: consegna, error } = await supabase
+            .from('consegne_servizio')
+            .select('*')
+            .eq('id', dati.consegnaId)
+            .eq('destinatario_id', utenteAutenticato.id)
+            .maybeSingle();
+
+          if (error) throw error;
+          if (!consegna) return;
+
+          const dettaglio = {
+            ...consegna,
+            nomeMittente: String(dati?.nomeMittente || 'Collega'),
+          };
+
+          setConsegnaSelezionata(dettaglio);
+
+          if (!consegna.letta) {
+            try {
+              await segnaConsegnaComeLetta(consegna.id);
+              setConsegneRicevute((prev) =>
+                prev.map((item) =>
+                  String(item.id) === String(consegna.id)
+                    ? {
+                        ...item,
+                        letta: true,
+                        letta_at: new Date().toISOString(),
+                      }
+                    : item
+                )
+              );
+            } catch (erroreLettura) {
+              console.log('Errore lettura consegna da push:', erroreLettura);
+            }
+          }
+
+          setScreen('dettaglioConsegna');
+          return;
+        }
+
+        if (
+          (dati?.tipo === 'sfida_gioco' || dati?.tipo === 'turno_gioco') &&
+          dati?.partitaId &&
+          (dati?.gioco === 'scopa' || dati?.gioco === 'briscola')
+        ) {
+          setPartitaOnlinePushId(String(dati.partitaId));
+          setScreen(
+            dati.gioco === 'scopa'
+              ? 'scopaOnline'
+              : 'briscolaOnline'
+          );
+          return;
+        }
+      } catch (error) {
+        console.log('Errore apertura notifica push:', error);
+      }
+    });
+
+    return stop;
+  }, [utenteAutenticato?.id]);
+
+  // Agenda personale: separata dai turni di lavoro.
+  const [impegniPersonali, setImpegniPersonali] = useState([]);
+  const [filtroAgenda, setFiltroAgenda] = useState('tutto');
+  const [giornoAgendaSelezionato, setGiornoAgendaSelezionato] =
+    useState(() => new Date().getDate());
+  const [sceltaAgendaVisibile, setSceltaAgendaVisibile] = useState(false);
+  const [editorPersonaleVisibile, setEditorPersonaleVisibile] = useState(false);
+  const [impegnoPersonaleInModifica, setImpegnoPersonaleInModifica] =
+    useState(null);
+
   const [schedaPostoLuogo, setSchedaPostoLuogo] = useState('');
   const passatempoScrollRef = React.useRef(null);
   const editScreenScrollRef = React.useRef(null);
@@ -449,6 +670,31 @@ export default function App() {
   const [mostraTornaSu, setMostraTornaSu] = useState(false);
 
   useEffect(() => {
+    let attivo = true;
+
+    caricaImpegniPersonali(
+      AsyncStorage,
+      utenteAutenticato?.id || 'locale'
+    )
+      .then((lista) => {
+        if (attivo) {
+          setImpegniPersonali(lista);
+        }
+      })
+      .catch((error) => {
+        console.log('Errore caricamento agenda personale:', error);
+        if (attivo) {
+          setImpegniPersonali([]);
+        }
+      });
+
+    return () => {
+      attivo = false;
+    };
+  }, [utenteAutenticato?.id]);
+
+  useEffect(() => {
+    if (OFFLINE_TEST) return;
     let attivo = true;
 
     const applicaSessione = (sessione) => {
@@ -510,6 +756,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (OFFLINE_TEST) {
+      setBiometriaAbilitata(false);
+      setBiometriaSbloccata(true);
+      setBiometriaInizializzata(true);
+      return;
+    }
     let attivo = true;
 
     leggiBiometriaAbilitata()
@@ -672,6 +924,7 @@ export default function App() {
   };
 
   const cancellaTutteNotifiche = () => {
+    const mittentiNonLetti = Object.entries(riepilogoChat || {}).map(([id, dati]) => ({ id, altroUserId: dati?.altroUserId || dati?.mittenteId || id }));
     Alert.alert(
       'Cancella notifiche',
       'Vuoi rimuovere tutte le notifiche dal Centro Notifiche?',
@@ -781,6 +1034,9 @@ export default function App() {
   const [mostraImportiCalcolo, setMostraImportiCalcolo] =
     useState(false);
 
+  const [configurazioneStipendioEsistente, setConfigurazioneStipendioEsistente] =
+    useState(false);
+
   const [
     stipendioProfiloCalcolo,
     setStipendioProfiloCalcolo
@@ -848,6 +1104,29 @@ export default function App() {
     useState('0');
   const [stipendioTrattenuteFiduciario, setStipendioTrattenuteFiduciario] =
     useState('0');
+
+  // Profilo fiscale Fiduciario.
+  // Parametri persistenti ricavati da un cedolino reale di riferimento.
+  // Non sono importi fissi mensili: servono al motore per stimare il netto.
+  const [stipendioAliquotaContributivaFiduciario, setStipendioAliquotaContributivaFiduciario] =
+    useState('');
+  const [stipendioAliquotaFiscaleFiduciario, setStipendioAliquotaFiscaleFiduciario] =
+    useState('');
+  const [stipendioAddizionaliFiduciario, setStipendioAddizionaliFiduciario] =
+    useState('');
+  const [stipendioAltreTrattenuteFiscaliFiduciario, setStipendioAltreTrattenuteFiscaliFiduciario] =
+    useState('');
+
+  // Dati leggibili del cedolino usati per calibrare automaticamente
+  // il profilo fiscale Fiduciario.
+  const [stipendioImponibilePrevidenzialeFiduciario, setStipendioImponibilePrevidenzialeFiduciario] =
+    useState('');
+  const [stipendioImponibileFiscaleFiduciario, setStipendioImponibileFiscaleFiduciario] =
+    useState('');
+  const [stipendioContributiCedolinoFiduciario, setStipendioContributiCedolinoFiduciario] =
+    useState('');
+  const [stipendioIrpefCedolinoFiduciario, setStipendioIrpefCedolinoFiduciario] =
+    useState('');
 
 
 
@@ -1222,7 +1501,7 @@ export default function App() {
 
   useEffect(() => {
     if (
-      screen !== 'spacePatrolLegacy' ||
+      screen !== 'spacePatrolGame' ||
       !spaceGame.running ||
       spaceGame.gameOver
     ) {
@@ -2342,7 +2621,12 @@ useEffect(() => {
           '@vigilanza_gpg_stipendio'
         );
 
-        if (!salvata) return;
+        if (!salvata) {
+          setConfigurazioneStipendioEsistente(false);
+          return;
+        }
+
+        setConfigurazioneStipendioEsistente(true);
 
         const dati = JSON.parse(salvata);
 
@@ -2469,6 +2753,43 @@ if (dati.tariffaStraordinario != null) {
     if (dati.altreEsentiFiduciario != null) setStipendioAltreEsentiFiduciario(String(dati.altreEsentiFiduciario));
     if (dati.trattenuteFiduciario != null) setStipendioTrattenuteFiduciario(String(dati.trattenuteFiduciario));
 
+    if (dati.aliquotaContributivaFiduciario != null) {
+      setStipendioAliquotaContributivaFiduciario(String(dati.aliquotaContributivaFiduciario));
+    }
+    if (dati.aliquotaFiscaleFiduciario != null) {
+      setStipendioAliquotaFiscaleFiduciario(String(dati.aliquotaFiscaleFiduciario));
+    }
+    if (dati.addizionaliFiduciario != null) {
+      setStipendioAddizionaliFiduciario(String(dati.addizionaliFiduciario));
+    }
+    if (dati.altreTrattenuteFiscaliFiduciario != null) {
+      setStipendioAltreTrattenuteFiscaliFiduciario(String(dati.altreTrattenuteFiscaliFiduciario));
+    }
+
+    if (dati.imponibilePrevidenzialeFiduciario != null) {
+      setStipendioImponibilePrevidenzialeFiduciario(
+        String(dati.imponibilePrevidenzialeFiduciario)
+      );
+    }
+
+    if (dati.imponibileFiscaleFiduciario != null) {
+      setStipendioImponibileFiscaleFiduciario(
+        String(dati.imponibileFiscaleFiduciario)
+      );
+    }
+
+    if (dati.contributiCedolinoFiduciario != null) {
+      setStipendioContributiCedolinoFiduciario(
+        String(dati.contributiCedolinoFiduciario)
+      );
+    }
+
+    if (dati.irpefCedolinoFiduciario != null) {
+      setStipendioIrpefCedolinoFiduciario(
+        String(dati.irpefCedolinoFiduciario)
+      );
+    }
+
 
       } catch (error) {
         console.log(
@@ -2486,6 +2807,7 @@ if (dati.tariffaStraordinario != null) {
   const [numeroNotifiche, setNumeroNotifiche] = useState(0);
 
   useEffect(() => {
+    if (OFFLINE_TEST) return;
     let attivo = true;
 
   const aggiornaNumeroNotifiche = async () => {
@@ -2548,6 +2870,9 @@ if (dati.tariffaStraordinario != null) {
 
   const [postazioneTimelineDraft, setPostazioneTimelineDraft] =
     useState([]);
+
+  const [postazioneAttivitaInModificaId, setPostazioneAttivitaInModificaId] =
+    useState(null);
 
   const [postazioneOraNuova, setPostazioneOraNuova] =
     useState('');
@@ -2613,19 +2938,47 @@ if (dati.tariffaStraordinario != null) {
       return;
     }
 
-    const nuova = {
-      id: `attivita_${Date.now()}`,
-      ora,
-      testo,
-    };
+    if (postazioneAttivitaInModificaId) {
+      setPostazioneTimelineDraft(
+        ordinaTimelinePostazione(
+          postazioneTimelineDraft.map((item) =>
+            item.id === postazioneAttivitaInModificaId
+              ? { ...item, ora, testo }
+              : item
+          )
+        )
+      );
 
-    setPostazioneTimelineDraft(
-      ordinaTimelinePostazione([
-        ...postazioneTimelineDraft,
-        nuova,
-      ])
-    );
+      setPostazioneAttivitaInModificaId(null);
+    } else {
+      const nuova = {
+        id: `attivita_${Date.now()}`,
+        ora,
+        testo,
+      };
 
+      setPostazioneTimelineDraft(
+        ordinaTimelinePostazione([
+          ...postazioneTimelineDraft,
+          nuova,
+        ])
+      );
+    }
+
+    setPostazioneOraNuova('');
+    setPostazioneAttivitaNuova('');
+  };
+
+  const modificaAttivitaPostazione = (item) => {
+    if (!item) return;
+
+    setPostazioneAttivitaInModificaId(item.id);
+    setPostazioneOraNuova(item.ora || '');
+    setPostazioneAttivitaNuova(item.testo || '');
+  };
+
+  const annullaModificaAttivitaPostazione = () => {
+    setPostazioneAttivitaInModificaId(null);
     setPostazioneOraNuova('');
     setPostazioneAttivitaNuova('');
   };
@@ -2897,6 +3250,7 @@ if (dati.tariffaStraordinario != null) {
 
     setPostazioneOraNuova('');
     setPostazioneAttivitaNuova('');
+    setPostazioneAttivitaInModificaId(null);
 
     setPostazioneChiaviDraft(
       postazione?.chiavi || ''
@@ -4192,6 +4546,7 @@ const cambiaStatoDotazione = (id, stato) => {
 
 
   const caricaMeteoServizio = async (zona) => {
+    if (OFFLINE_TEST) return;
     const luogo = String(zona || '').trim();
 
     if (!luogo) {
@@ -4417,6 +4772,27 @@ const cambiaStatoDotazione = (id, stato) => {
   const [cedolinoNotturno, setCedolinoNotturno] = useState('');
   const [cedolinoFestivi, setCedolinoFestivi] = useState('');
 
+  const [mostraPrecisioneCedolinoFiduciario, setMostraPrecisioneCedolinoFiduciario] =
+    useState(false);
+
+  const [riconciliazionePayrollFiduciario, setRiconciliazionePayrollFiduciario] =
+    useState(null);
+
+  const [riconciliazioneCedolinoDraft, setRiconciliazioneCedolinoDraft] =
+    useState({
+      straordinario25: '',
+      straordinario35: '',
+      straordinario50: '',
+      straordinario60: '',
+      domenicaleDiurno: '',
+      domenicaleNotturno: '',
+      festivoDiurno: '',
+      festivoNotturno: '',
+      competenzeImponibili: '',
+      competenzeEsenti: '',
+      trattenute: '',
+    });
+
 
 
   const [loadingServizio, setLoadingServizio] = useState(false);
@@ -4431,6 +4807,94 @@ const cambiaStatoDotazione = (id, stato) => {
   const [anno, setAnno] =
     useState(() => new Date().getFullYear());
 
+  useEffect(() => {
+    let attivo = true;
+
+    const caricaRiconciliazioneCedolino = async () => {
+      try {
+        const raw = await AsyncStorage.getItem(
+          '@vigilanza_fiduciari_riconciliazioni'
+        );
+
+        const archivio = raw ? JSON.parse(raw) : {};
+        const chiave = `${anno}-${String(mese + 1).padStart(2, '0')}`;
+        const salvata = archivio?.[chiave] || null;
+
+        if (!attivo) return;
+
+        setRiconciliazionePayrollFiduciario(salvata);
+
+        setRiconciliazioneCedolinoDraft({
+          straordinario25:
+            salvata?.straordinari?.ferialeDiurno25 != null
+              ? String(salvata.straordinari.ferialeDiurno25)
+              : '',
+          straordinario35:
+            salvata?.straordinari?.ferialeNotturno35 != null
+              ? String(salvata.straordinari.ferialeNotturno35)
+              : '',
+          straordinario50:
+            salvata?.straordinari?.festivoDiurno50 != null
+              ? String(salvata.straordinari.festivoDiurno50)
+              : '',
+          straordinario60:
+            salvata?.straordinari?.festivoNotturno60 != null
+              ? String(salvata.straordinari.festivoNotturno60)
+              : '',
+          domenicaleDiurno:
+            salvata?.maggiorazioni?.domenicaleDiurno != null
+              ? String(salvata.maggiorazioni.domenicaleDiurno)
+              : '',
+          domenicaleNotturno:
+            salvata?.maggiorazioni?.domenicaleNotturno != null
+              ? String(salvata.maggiorazioni.domenicaleNotturno)
+              : '',
+          festivoDiurno:
+            salvata?.maggiorazioni?.festivoDiurno != null
+              ? String(salvata.maggiorazioni.festivoDiurno)
+              : '',
+          festivoNotturno:
+            salvata?.maggiorazioni?.festivoNotturno != null
+              ? String(salvata.maggiorazioni.festivoNotturno)
+              : '',
+          competenzeImponibili:
+            String(
+              salvata?.voci?.find(
+                (v) => v.id === 'riconciliazione-imponibili'
+              )?.importo ?? ''
+            ),
+          competenzeEsenti:
+            String(
+              salvata?.voci?.find(
+                (v) => v.id === 'riconciliazione-esenti'
+              )?.importo ?? ''
+            ),
+          trattenute:
+            String(
+              salvata?.voci?.find(
+                (v) => v.id === 'riconciliazione-trattenute'
+              )?.importo ?? ''
+            ),
+        });
+      } catch (error) {
+        console.warn(
+          'Errore caricamento riconciliazione cedolino:',
+          error
+        );
+
+        if (attivo) {
+          setRiconciliazionePayrollFiduciario(null);
+        }
+      }
+    };
+
+    caricaRiconciliazioneCedolino();
+
+    return () => {
+      attivo = false;
+    };
+  }, [anno, mese]);
+
   const [turni, setTurni] =
     useState([]);
 
@@ -4440,25 +4904,13 @@ const cambiaStatoDotazione = (id, stato) => {
   const [saving, setSaving] =
     useState(false);
 
-  const rapidContext = useRef(null);
-  rapidContext.current = { userId: utenteAutenticato?.id, offline: false, saving,
-    configKey: JSON.stringify([stipendioTipoOperatore, stipendioOreGiornaliere]) };
-  const rapidCoordinator = useRef(null);
-  if (!rapidCoordinator.current) rapidCoordinator.current = creaCoordinatoreTurniRapidi({
-    context: () => rapidContext.current,
-    read: caricaTurniUtente,
-    onBusy: setSaving,
-    create: creaTurnoUtente,
-    build: dati => rapidContext.current.build(dati),
-    publish: (rows, userId) => { if (utenteIdSessioneRef.current === userId) setTurni(rows); },
-    removeIfUnchanged: (id, expected, expectedUserId) => eliminaTurnoUtente(id, { expected, expectedUserId }),
-  });
-  rapidContext.current.build = creaPayload;
+  const [esitoSalvataggioManuale, setEsitoSalvataggioManuale] = useState('');
 
   const [editingId, setEditingId] =
     useState(null);
 
   async function aggiornaColleghiInServizioOggi() {
+    if (OFFLINE_TEST) return;
     try {
       setLoadingServizio(true);
 
@@ -4491,6 +4943,7 @@ const cambiaStatoDotazione = (id, stato) => {
       ),
       meseTarget: mese + 1,
       annoTarget: anno,
+      abilitaManuale: !isFiduciario,
     });
 
   const mediaOreGiornata =
@@ -4518,6 +4971,7 @@ const cambiaStatoDotazione = (id, stato) => {
   }
 
   async function aggiornaColleghi() {
+    if (OFFLINE_TEST) return;
     try {
       setLoadingColleghi(true);
       const lista = await caricaColleghi();
@@ -4546,6 +5000,49 @@ const cambiaStatoDotazione = (id, stato) => {
 
   const [fine, setFine] =
     useState('14:00');
+
+  const [turniRapidi, setTurniRapidi] = useState(() =>
+    TURNI_RAPIDI_PREDEFINITI.map((x) => ({ ...x }))
+  );
+  const [gestisciTurniRapidi, setGestisciTurniRapidi] = useState(false);
+  const [turnoRapidoInModifica, setTurnoRapidoInModifica] = useState(null);
+  const [turnoRapidoNome, setTurnoRapidoNome] = useState('');
+  const [turnoRapidoInizio, setTurnoRapidoInizio] = useState('06:00');
+  const [turnoRapidoFine, setTurnoRapidoFine] = useState('14:00');
+  const [turnoRapidoOperativita, setTurnoRapidoOperativita] = useState('');
+  const [turnoRapidoPostazione, setTurnoRapidoPostazione] = useState('');
+
+  const [turnoRapidoPeriodoId, setTurnoRapidoPeriodoId] = useState('');
+  const [turnoRapidoDalGiorno, setTurnoRapidoDalGiorno] = useState('1');
+  const [turnoRapidoAlGiorno, setTurnoRapidoAlGiorno] = useState('31');
+  const [turnoRapidoGiorniSettimana, setTurnoRapidoGiorniSettimana] =
+    useState([1, 2, 3, 4, 5]);
+  const [salvataggioTurniPeriodo, setSalvataggioTurniPeriodo] = useState(false);
+
+  useEffect(() => {
+    let attivo = true;
+
+    caricaTurniRapidi().then((lista) => {
+      if (attivo) {
+        setTurniRapidi(lista);
+        setTurnoRapidoPeriodoId((corrente) =>
+          lista.some((x) => x.id === corrente)
+            ? corrente
+            : (lista[0]?.id || '')
+        );
+      }
+    });
+
+    return () => {
+      attivo = false;
+    };
+  }, []);
+
+  const [promemoriaTurnoMinuti, setPromemoriaTurnoMinuti] =
+    useState(0);
+
+  const [promemoriaTurnoPersonalizzato, setPromemoriaTurnoPersonalizzato] =
+    useState('');
 
   const [luogo, setLuogo] =
     useState('');
@@ -4585,6 +5082,10 @@ useEffect(() => {
 
   const [extra, setExtra] =
     useState('1');
+
+  const [modalitaExtraGpg, setModalitaExtraGpg] = useState('automatico');
+  const [oreExtraGpg, setOreExtraGpg] = useState('0');
+  const [minutiExtraGpg, setMinutiExtraGpg] = useState('0');
 
   const [minutiAggiuntiviRetribuiti, setMinutiAggiuntiviRetribuiti] =
     useState('0');
@@ -4761,6 +5262,14 @@ useEffect(() => {
       if (mostraLoading) setLoading(true);
       const dati = await caricaTurniUtente();
       const lista = Array.isArray(dati) ? dati : [];
+      if (!isFiduciario) {
+        lista.forEach(t => {
+          if (t.tipo === 'turno' && t.straordinario_manuale_minuti != null) {
+            const manuale = riapriManualeGpg(t);
+            leggiManualeGpg(manuale.modalita, manuale.ore, manuale.minuti, oreRetribuiteTurno(t));
+          }
+        });
+      }
       console.log(
       '🔎 TURNI CARICATI DAL DATABASE:',
       lista.map(t => ({
@@ -4957,6 +5466,8 @@ const oreStipendioMeseLegacy = giornateStipendioMese.reduce(
     0
   );
 
+  const haOverrideGpgMese = !isFiduciario && giornateStipendioMese.some(t => t.straordinario_manuale_minuti != null);
+
   const extraStipendioMeseLegacy =
     calcolaStraordinariConfigurati({
       giornateMese: giornateStipendioMese,
@@ -4968,6 +5479,7 @@ const oreStipendioMeseLegacy = giornateStipendioMese.reduce(
       ),
       meseTarget: mese + 1,
       annoTarget: anno,
+      abilitaManuale: !isFiduciario,
     });
 
   const riepilogoOreFiduciario = isFiduciario
@@ -5018,6 +5530,7 @@ const oreStipendioMeseLegacy = giornateStipendioMese.reduce(
       }));
     }
 
+    if (!haOverrideGpgMese) {
     // GIORNALIERO
     if (stipendioCalcoloStraordinari !== 'settimanale') {
       return aggregaTurniPerGiorno(
@@ -5184,6 +5697,25 @@ const oreStipendioMeseLegacy = giornateStipendioMese.reduce(
     );
 
     return risultato;
+    }
+
+    const righe = classificaTurniGpg(turni, {
+      modalita: stipendioCalcoloStraordinari,
+      sogliaGiornaliera: oreOrdinarieGiornaliereNumero,
+      sogliaSettimanale: Number(String(stipendioOreSettimanali || '40').replace(',', '.')),
+    });
+    const gruppi = new Map();
+    righe.forEach(r => {
+      if (Number(r.turno.mese) !== mese + 1 || Number(r.turno.anno) !== Number(anno)) return;
+      if (!gruppi.has(r.periodo)) gruppi.set(r.periodo, {
+        tipo: stipendioCalcoloStraordinari === 'settimanale' ? 'settimana' : 'giorno',
+        etichetta: stipendioCalcoloStraordinari === 'settimanale' ? `Settimana dal ${r.periodo.slice(8, 10)}/${r.periodo.slice(5, 7)}` : `${r.periodo.slice(8, 10)}/${r.periodo.slice(5, 7)}`, ore: 0, extra: 0,
+      });
+      const gruppo = gruppi.get(r.periodo);
+      gruppo.ore += r.ore;
+      gruppo.extra += r.straordinarie;
+    });
+    return [...gruppi.values()].filter(r => r.extra > 0);
   })();
 
 
@@ -5434,15 +5966,13 @@ const totaleCompetenzeStimate = vociCompetenzeGpg.totale;
     },
   ];
 
-  const economiaFiduciario = calcolaEconomiaFiduciari({
+  const inputEconomiaFiduciario = costruisciInputEconomiaFiduciari({
     anno,
     mese: mese + 1,
     livello: livelloFiduciarioCorrente,
     oreSettimanali: stipendioOreSettimanali,
-    pagaBasePersonalizzata:
-      stipendioProfiloCalcolo === 'personalizzato'
-        ? lordoBaseFiduciarioPersonalizzatoNumero
-        : 0,
+    profiloCalcolo: stipendioProfiloCalcolo,
+    pagaBasePersonalizzata: lordoBaseFiduciarioPersonalizzatoNumero,
     scattiAnzianita: stipendioScattiAnzianitaFiduciario,
     superminimo: stipendioSuperminimoFiduciario,
     riepilogoOre: riepilogoOreFiduciario,
@@ -5459,7 +5989,13 @@ const totaleCompetenzeStimate = vociCompetenzeGpg.totale;
       valore: stipendioRiposoCompensoFiduciario,
     },
     vociManuali: vociManualiFiduciario,
+    riconciliazionePayroll:
+      riconciliazionePayrollFiduciario,
   });
+
+  const economiaFiduciario = calcolaEconomiaFiduciari(
+    inputEconomiaFiduciario
+  );
 
   const lordoBaseFiduciario = economiaFiduciario.pagaBase;
   const pagaOrariaFiduciario = economiaFiduciario.pagaOraria;
@@ -5470,6 +6006,15 @@ const totaleCompetenzeStimate = vociCompetenzeGpg.totale;
   const oreNotturneFiduciario = Number(riepilogoOreFiduciario?.ore.notturne || 0);
   const importoNotturnoFiduciario = 0;
   const totaleCompetenzeFiduciario = economiaFiduciario.totaleCompetenze;
+
+  const oreStraordinariePayrollFiduciario =
+    Object.values(
+      economiaFiduciario?.straordinari?.dettagli || {}
+    ).reduce(
+      (totale, voce) =>
+        totale + Number(voce?.ore || 0),
+      0
+    );
 
   // ===== MATURATO REALE AD OGGI =====
 
@@ -5592,6 +6137,7 @@ const totaleCompetenzeStimate = vociCompetenzeGpg.totale;
       ),
       meseTarget: mese + 1,
       annoTarget: anno,
+      abilitaManuale: !isFiduciario,
     });
 
   const extraCompletatoStipendio = isFiduciario
@@ -5752,11 +6298,23 @@ const oreOrdinarieCompletateMaturato = Math.max(
   Number(extraCompletatoStipendio || 0)
 );
 
-const quotaTempoMese = Math.min(
-  1,
-  oreOrdinarieCompletateMaturato /
-    Math.max(1, oreMensiliContrattualiMaturato)
-);
+const indiceMeseSelezionato =
+  Number(anno) * 12 + Number(mese);
+
+const indiceMeseCorrente =
+  adessoMaturato.getFullYear() * 12 +
+  adessoMaturato.getMonth();
+
+const quotaTempoMese =
+  indiceMeseSelezionato < indiceMeseCorrente
+    ? 1
+    : indiceMeseSelezionato > indiceMeseCorrente
+      ? 0
+      : Math.min(
+          1,
+          oreOrdinarieCompletateMaturato /
+            Math.max(1, oreMensiliContrattualiMaturato)
+        );
 
 // ===== GPG: componenti realmente maturate =====
 
@@ -5867,18 +6425,82 @@ const quotaTempoMese = Math.min(
       : maturatoGpgAdOggi;
 
 
-  // Stima netta semplificata: non sostituisce il calcolo fiscale personale.
-  // Per i Fiduciari la quota esente non viene ridotta dal coefficiente e le
-  // trattenute configurate vengono sottratte separatamente.
+  // Stima netta ad oggi.
+  // GPG mantiene il comportamento storico.
+  // Per i Fiduciari usiamo il profilo fiscale calibrato quando disponibile,
+  // applicandolo esclusivamente alle componenti già maturate.
   const coefficienteNettoGpgAdOggi = 1860.00 / 2273.30;
-  const coefficienteNettoFiduciarioSemplificato = 0.78;
+
+  const economiaFiduciarioAdOggi = {
+    competenzeImponibili: maturatoFiduciarioImponibileAdOggi,
+    competenzeEsenti: maturatoFiduciarioEsenteAdOggi,
+    totaleDopoTrattenute:
+      maturatoFiduciarioImponibileAdOggi +
+      maturatoFiduciarioEsenteAdOggi -
+      trattenuteFiduciarioAdOggi,
+  };
+
+  const profiloFiscaleFiduciarioAdOggiDisponibile =
+    String(stipendioAliquotaContributivaFiduciario || '').trim() !== '' &&
+    String(stipendioAliquotaFiscaleFiduciario || '').trim() !== '';
+
+  const rapportoImponibileFiscaleFiduciario =
+    numeroEconomico(stipendioImponibilePrevidenzialeFiduciario) > 0
+      ? numeroEconomico(stipendioImponibileFiscaleFiduciario) /
+        numeroEconomico(stipendioImponibilePrevidenzialeFiduciario)
+      : 0;
+
+  const riconciliazioneFiduciarioAttiva =
+    economiaFiduciario?.riconciliazionePayroll?.attiva === true;
+
+  const imponibilePrevidenzialeFiduciarioAdOggi =
+    riconciliazioneFiduciarioAttiva &&
+    numeroEconomico(stipendioImponibilePrevidenzialeFiduciario) > 0
+      ? numeroEconomico(stipendioImponibilePrevidenzialeFiduciario) *
+        quotaTempoMese
+      : maturatoFiduciarioImponibileAdOggi;
+
+  const imponibileFiscaleFiduciarioAdOggi =
+    riconciliazioneFiduciarioAttiva &&
+    numeroEconomico(stipendioImponibileFiscaleFiduciario) > 0
+      ? numeroEconomico(stipendioImponibileFiscaleFiduciario) *
+        quotaTempoMese
+      : rapportoImponibileFiscaleFiduciario > 0
+      ? maturatoFiduciarioImponibileAdOggi *
+        rapportoImponibileFiscaleFiduciario
+      : 0;
+
+  const stimaNettoFiduciarioAdOggi =
+    profiloFiscaleFiduciarioAdOggiDisponibile
+      ? stimaNettoFiduciariDaProfilo({
+          economia: economiaFiduciarioAdOggi,
+          imponibilePrevidenziale:
+            imponibilePrevidenzialeFiduciarioAdOggi,
+          imponibileFiscale:
+            imponibileFiscaleFiduciarioAdOggi,
+          aliquotaContributiva:
+            stipendioAliquotaContributivaFiduciario,
+          aliquotaFiscale:
+            stipendioAliquotaFiscaleFiduciario,
+          addizionali:
+            numeroEconomico(stipendioAddizionaliFiduciario) *
+            quotaTempoMese,
+          altreTrattenute:
+            numeroEconomico(stipendioAltreTrattenuteFiscaliFiduciario) *
+            quotaTempoMese,
+        })
+      : stimaNettoFiduciari({
+          economia: economiaFiduciarioAdOggi,
+        });
+
   const nettoStimatoAdOggi =
     stipendioTipoOperatore === 'fiduciario'
       ? (
-          maturatoFiduciarioImponibileAdOggi *
-          coefficienteNettoFiduciarioSemplificato
-        ) + maturatoFiduciarioEsenteAdOggi - trattenuteFiduciarioAdOggi
-      : stimaNettoGpgLegacy({ competenze: maturatoGpgAdOggi, esenti: indennita20724Numero * quotaTempoMese, coefficiente: coefficienteNettoGpgAdOggi });
+          stimaNettoFiduciarioAdOggi.disponibile
+            ? stimaNettoFiduciarioAdOggi.netto
+            : null
+        )
+      : Number(maturatoGpgAdOggi || 0) * coefficienteNettoGpgAdOggi;
 
 
   const numeroTurniFuturi =
@@ -5912,13 +6534,55 @@ const nettoBaseNumero =
 // singolo cedolino non è possibile ricostruire una fiscalità completa.
 const coefficienteNettoStimato = 1992.00 / 2577.16;
 
+  const profiloFiscaleFiduciarioDisponibile =
+    String(stipendioAliquotaContributivaFiduciario || '').trim() !== '' &&
+    String(stipendioAliquotaFiscaleFiduciario || '').trim() !== '';
+
+  const imponibilePrevidenzialeFiduciarioMese =
+    riconciliazioneFiduciarioAttiva &&
+    numeroEconomico(stipendioImponibilePrevidenzialeFiduciario) > 0
+      ? numeroEconomico(stipendioImponibilePrevidenzialeFiduciario)
+      : Number(
+          economiaFiduciario.imponibilePrevidenzialeTeorico || 0
+        );
+
+  const imponibileFiscaleFiduciarioMese =
+    riconciliazioneFiduciarioAttiva &&
+    numeroEconomico(stipendioImponibileFiscaleFiduciario) > 0
+      ? numeroEconomico(stipendioImponibileFiscaleFiduciario)
+      : rapportoImponibileFiscaleFiduciario > 0
+      ? imponibilePrevidenzialeFiduciarioMese *
+        rapportoImponibileFiscaleFiduciario
+      : 0;
+
+  const stimaNettoFiduciarioMese = profiloFiscaleFiduciarioDisponibile
+    ? stimaNettoFiduciariDaProfilo({
+        economia: economiaFiduciario,
+        imponibilePrevidenziale:
+          imponibilePrevidenzialeFiduciarioMese,
+        imponibileFiscale:
+          imponibileFiscaleFiduciarioMese,
+        aliquotaContributiva:
+          stipendioAliquotaContributivaFiduciario,
+        aliquotaFiscale:
+          stipendioAliquotaFiscaleFiduciario,
+        addizionali:
+          stipendioAddizionaliFiduciario,
+        altreTrattenute:
+          stipendioAltreTrattenuteFiscaliFiduciario,
+      })
+    : stimaNettoFiduciari({
+        economia: economiaFiduciario,
+      });
+
   const nettoStimatoMese =
     stipendioTipoOperatore === 'fiduciario'
       ? (
-          economiaFiduciario.competenzeImponibili *
-          coefficienteNettoFiduciarioSemplificato
-        ) + economiaFiduciario.competenzeEsenti - economiaFiduciario.trattenute
-      : stimaNettoGpgLegacy({ competenze: maturatoMese, esenti: vociCompetenzeGpg.sommeEsenti, coefficiente: coefficienteNettoStimato });
+          stimaNettoFiduciarioMese.disponibile
+            ? stimaNettoFiduciarioMese.netto
+            : null
+        )
+      : maturatoMese * coefficienteNettoStimato;
   const mediaNettaGiornata =
     giornateStipendioMese.length > 0
       ? maturatoMese / giornateStipendioMese.length
@@ -5969,7 +6633,90 @@ const coefficienteNettoStimato = 1992.00 / 2577.16;
   const nettoPrevistoFineMese =
     stipendioTipoOperatore === 'fiduciario'
       ? nettoStimatoMese
-      : stimaNettoGpgLegacy({ competenze: previsioneFineMese, esenti: vociCompetenzeGpg.sommeEsenti, coefficiente: coefficienteNettoGpgAdOggi });
+      : Number(previsioneFineMese || 0) * (1860.00 / 2273.30);
+
+
+  /* ===== PREVISIONE PROSSIMO SERVIZIO ===== */
+
+  const adessoServizio = new Date();
+
+  const prossimiServiziMeteo = (turniMese || [])
+    .filter((r) =>
+      r?.tipo === 'turno' &&
+      r?.inizio &&
+      r?.giorno
+    )
+    .map((r) => {
+      const [hi, mi] = String(r.inizio)
+        .split(':')
+        .map(Number);
+
+      const [hf, mf] = String(r.fine || r.inizio)
+        .split(':')
+        .map(Number);
+
+      let inizioTurno = new Date(
+        adessoServizio.getFullYear(),
+        adessoServizio.getMonth(),
+        Number(r.giorno),
+        Number.isFinite(hi) ? hi : 0,
+        Number.isFinite(mi) ? mi : 0,
+        0,
+        0
+      );
+
+      /*
+        Se il record possiede una data completa, la preferiamo.
+        Così la funzione resta compatibile anche con eventuali
+        turni salvati con data ISO.
+      */
+      if (r.data) {
+        const dataRecord = new Date(r.data);
+
+        if (!Number.isNaN(dataRecord.getTime())) {
+          inizioTurno = new Date(
+            dataRecord.getFullYear(),
+            dataRecord.getMonth(),
+            dataRecord.getDate(),
+            Number.isFinite(hi) ? hi : 0,
+            Number.isFinite(mi) ? mi : 0,
+            0,
+            0
+          );
+        }
+      }
+
+      const fineTurno = new Date(inizioTurno);
+
+      fineTurno.setHours(
+        Number.isFinite(hf) ? hf : 0,
+        Number.isFinite(mf) ? mf : 0,
+        0,
+        0
+      );
+
+      /*
+        Turno notturno:
+        23:30 → 05:30 = giorno successivo.
+      */
+      if (fineTurno <= inizioTurno) {
+        fineTurno.setDate(fineTurno.getDate() + 1);
+      }
+
+      return {
+        turno: r,
+        inizio: inizioTurno,
+        fine: fineTurno,
+      };
+    })
+    .filter((x) => x.fine >= adessoServizio)
+    .sort((a, b) => a.inizio - b.inizio);
+
+  const prossimoServizioMeteo =
+    prossimiServiziMeteo.length > 0
+      ? prossimiServiziMeteo[0]
+      : null;
+
 
 
   const turnoOggi = turniMese.find(
@@ -6027,6 +6774,7 @@ console.log("🕒 ORA REALE:", new Date().toString());
      ETA SERVIZIO HOME - GLOBALE
      ============================================================ */
   useEffect(() => {
+    if (OFFLINE_TEST) return;
     let attivo = true;
 
     const creaDataInizioEta = (t) => {
@@ -6365,7 +7113,14 @@ console.log("🕒 ORA REALE:", new Date().toString());
      APPLE WATCH - SINCRONIZZAZIONE TURNO
      ============================================================ */
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
+    if (!shouldStartWatchSync({
+      platform: Platform.OS,
+      offlineTest: OFFLINE_TEST,
+      watchServicesAvailable: WATCH_SERVICES_AVAILABLE,
+    })) return;
+
+    const { getIsPaired, getIsWatchAppInstalled, updateApplicationContext, watchEvents } =
+      require('react-native-watch-connectivity');
 
     const rimuoviErroreContesto = watchEvents.addListener(
       'application-context-error',
@@ -6398,55 +7153,12 @@ console.log("🕒 ORA REALE:", new Date().toString());
         }
         watchUserIdRef.current = sessioneWatch.user.id;
 
-        const creaIntervalloWatch = (turno) => {
-          if (
-            turno?.tipo !== 'turno' ||
-            !/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(turno.inizio || '')) ||
-            !/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(turno.fine || ''))
-          ) return null;
-
-          const [oraInizio, minutoInizio] = String(turno.inizio).split(':').map(Number);
-          const [oraFine, minutoFine] = String(turno.fine).split(':').map(Number);
-          const inizio = new Date(
-            Number(turno.anno), Number(turno.mese) - 1, Number(turno.giorno),
-            oraInizio, minutoInizio, 0, 0
-          );
-          const fine = new Date(
-            Number(turno.anno), Number(turno.mese) - 1, Number(turno.giorno),
-            oraFine, minutoFine, 0, 0
-          );
-          if (!Number.isFinite(inizio.getTime()) || !Number.isFinite(fine.getTime())) return null;
-          if (fine <= inizio) fine.setDate(fine.getDate() + 1);
-          return { turno, inizio, fine };
-        };
-
-        const intervalliWatch = turni
-          .map(creaIntervalloWatch)
-          .filter(Boolean)
-          .sort((a, b) => a.inizio - b.inizio);
-        const finestraTurniWatch = intervalliWatch
-          .filter(({ fine }) => fine > adessoWatch)
-          .slice(0, 31)
-          .map(({ turno, inizio, fine }) => ({
-            id: String(turno.id || ''),
-            inizio: String(turno.inizio || ''),
-            fine: String(turno.fine || ''),
-            luogo: String(turno.luogo || ''),
-            indirizzo: String(turno.indirizzo_servizio || ''),
-            inizioTimestamp: inizio.getTime() / 1000,
-            fineTimestamp: fine.getTime() / 1000,
-          }));
-        const correnteWatch = intervalliWatch.find(
-          ({ inizio, fine }) => adessoWatch >= inizio && adessoWatch < fine
-        ) || null;
-        const prossimoWatch = intervalliWatch.find(
-          ({ inizio }) => inizio > adessoWatch
-        ) || null;
-        const successivoWatch = correnteWatch
-          ? prossimoWatch
-          : intervalliWatch.find(
-              ({ inizio }) => prossimoWatch && inizio > prossimoWatch.inizio
-            ) || null;
+        const {
+          finestraTurniWatch,
+          correnteWatch,
+          prossimoWatch,
+          successivoWatch,
+        } = preparaTurniWatch(turni, adessoWatch);
         const riposoOggiWatch = turni.find(
           (turno) =>
             turno?.tipo === 'riposo' &&
@@ -6566,10 +7278,18 @@ console.log("🕒 ORA REALE:", new Date().toString());
         (tot, t) => tot + oreRetribuiteTurno(t),
         0
       );
-      const extraOre = giorniAggregati.reduce(
-        (tot, gruppo) => tot + gruppo.oreStraordinarie,
-        0
-      );
+      const extraOre =
+        isFiduciario && riepilogoOreFiduciario
+          ? Number(riepilogoOreFiduciario.straordinarie || 0)
+          : !haOverrideGpgMese
+            ? giorniAggregati.reduce(
+                (tot, gruppo) => tot + gruppo.oreStraordinarie,
+                0
+              )
+            : classificaTurniGpg(turniMese, {
+                modalita: 'giornaliero',
+                sogliaGiornaliera: oreOrdinarieGiornaliereNumero,
+              }).reduce((tot, r) => tot + r.straordinarie, 0);
       const notti = lavorati.filter((t) => {
         if (!t.inizio || !t.fine) return false;
         const [hi, mi] = t.inizio.split(':').map(Number);
@@ -6586,7 +7306,13 @@ console.log("🕒 ORA REALE:", new Date().toString());
         notti,
         giorni,
       };
-    }, [turniMese, oreOrdinarieGiornaliereNumero]);
+    }, [
+      turniMese,
+      oreOrdinarieGiornaliereNumero,
+      isFiduciario,
+      riepilogoOreFiduciario,
+      haOverrideGpgMese,
+    ]);
 
   const iniziali =
     useMemo(() => {
@@ -6846,10 +7572,20 @@ console.log("🕒 ORA REALE:", new Date().toString());
 
   function turnoRapido(
     start,
-    end
+    end,
+    operativita = '',
+    postazione = ''
   ) {
     setInizio(start);
     setFine(end);
+
+    if (operativita) {
+      setLuogo(operativita);
+    }
+
+    if (postazione) {
+      setIndirizzoServizio(postazione);
+    }
 
     const ore =
       calcolaOre(
@@ -6867,10 +7603,315 @@ console.log("🕒 ORA REALE:", new Date().toString());
     );
   }
 
+  function azzeraEditorTurnoRapido() {
+    setTurnoRapidoInModifica(null);
+    setTurnoRapidoNome('');
+    setTurnoRapidoInizio('06:00');
+    setTurnoRapidoFine('14:00');
+    setTurnoRapidoOperativita('');
+    setTurnoRapidoPostazione('');
+  }
+
+  function modificaTurnoRapido(voce) {
+    setTurnoRapidoInModifica(voce.id);
+    setTurnoRapidoNome(voce.nome || '');
+    setTurnoRapidoInizio(voce.inizio || '06:00');
+    setTurnoRapidoFine(voce.fine || '14:00');
+    setTurnoRapidoOperativita(voce.operativita || '');
+    setTurnoRapidoPostazione(voce.postazione || '');
+  }
+
+  async function salvaTurnoRapidoPersonalizzato() {
+    const nome = String(turnoRapidoNome || '').trim();
+    const inizioVoce = String(turnoRapidoInizio || '').trim();
+    const fineVoce = String(turnoRapidoFine || '').trim();
+    const oraValida = (valore) =>
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(valore);
+
+    if (!nome) {
+      Alert.alert('Nome mancante', 'Inserisci un nome per il turno rapido.');
+      return;
+    }
+
+    if (!oraValida(inizioVoce) || !oraValida(fineVoce)) {
+      Alert.alert(
+        'Orario non valido',
+        'Usa il formato HH:MM, ad esempio 06:30 oppure 15:00.'
+      );
+      return;
+    }
+
+    const nuovaVoce = {
+      id: turnoRapidoInModifica || `rapido_${Date.now()}`,
+      nome,
+      inizio: inizioVoce,
+      fine: fineVoce,
+      operativita: String(turnoRapidoOperativita || '').trim(),
+      postazione: String(turnoRapidoPostazione || '').trim(),
+    };
+
+    const prossimi = turnoRapidoInModifica
+      ? turniRapidi.map((x) =>
+          x.id === turnoRapidoInModifica ? nuovaVoce : x
+        )
+      : [...turniRapidi, nuovaVoce];
+
+    try {
+      const salvati = await salvaTurniRapidi(prossimi);
+      setTurniRapidi(salvati);
+      azzeraEditorTurnoRapido();
+    } catch {
+      Alert.alert(
+        'Salvataggio non riuscito',
+        'Non è stato possibile salvare i turni rapidi.'
+      );
+    }
+  }
+
+  async function eliminaTurnoRapidoPersonalizzato(id) {
+    if (turniRapidi.length <= 1) {
+      Alert.alert(
+        'Almeno un turno',
+        'Deve rimanere almeno un turno rapido.'
+      );
+      return;
+    }
+
+    const prossimi = turniRapidi.filter((x) => x.id !== id);
+
+    try {
+      const salvati = await salvaTurniRapidi(prossimi);
+      setTurniRapidi(salvati);
+
+      if (turnoRapidoInModifica === id) {
+        azzeraEditorTurnoRapido();
+      }
+    } catch {
+      Alert.alert(
+        'Eliminazione non riuscita',
+        'Non è stato possibile eliminare il turno rapido.'
+      );
+    }
+  }
+
+  async function ripristinaTurniRapidiPredefiniti() {
+    try {
+      const lista = await ripristinaTurniRapidi();
+      setTurniRapidi(lista);
+      azzeraEditorTurnoRapido();
+    } catch {
+      Alert.alert(
+        'Ripristino non riuscito',
+        'Non è stato possibile ripristinare i turni rapidi.'
+      );
+    }
+  }
+
+
+  function alternaGiornoSettimanaTurnoRapido(indice) {
+    setTurnoRapidoGiorniSettimana((correnti) =>
+      correnti.includes(indice)
+        ? correnti.filter((x) => x !== indice)
+        : [...correnti, indice].sort()
+    );
+  }
+
+  function payloadTurnoRapidoPerGiorno(voce, giornoTarget) {
+    const ore = calcolaOreIntervallo(voce.inizio, voce.fine);
+
+    return {
+      ...(!isFiduciario
+        ? { straordinario_manuale_minuti: null }
+        : {}),
+      giorno: Number(giornoTarget),
+      mese: mese + 1,
+      anno: Number(anno),
+      tipo: 'turno',
+      inizio: voce.inizio,
+      fine: voce.fine,
+      luogo: voce.operativita || 'Servizio',
+      indirizzo_servizio: voce.postazione || null,
+      localita_meteo: null,
+      ore,
+      minuti_aggiuntivi_retribuiti: 0,
+      extra: Math.max(
+        0,
+        Number(ore || 0) - oreOrdinarieGiornaliereNumero
+      ),
+      fascia: fasciaTurno(voce.inizio),
+      riposo_lavorato: false,
+    };
+  }
+
+  async function applicaTurnoRapidoAlPeriodo() {
+    if (OFFLINE_TEST) {
+      Alert.alert('TEST OFFLINE', 'Applicazione al periodo disabilitata. Nessun turno è stato creato.');
+      return;
+    }
+    if (salvataggioTurniPeriodo) return;
+
+    const voce = turniRapidi.find(
+      (x) => x.id === turnoRapidoPeriodoId
+    );
+
+    if (!voce) {
+      Alert.alert(
+        'Scegli un turno',
+        'Seleziona il turno rapido da applicare.'
+      );
+      return;
+    }
+
+    const giorniNelMese = new Date(
+      Number(anno),
+      mese + 1,
+      0
+    ).getDate();
+
+    const dal = Math.max(
+      1,
+      Math.min(
+        giorniNelMese,
+        Number(turnoRapidoDalGiorno) || 1
+      )
+    );
+
+    const al = Math.max(
+      dal,
+      Math.min(
+        giorniNelMese,
+        Number(turnoRapidoAlGiorno) || giorniNelMese
+      )
+    );
+
+    if (turnoRapidoGiorniSettimana.length === 0) {
+      Alert.alert(
+        'Giorni mancanti',
+        'Seleziona almeno un giorno della settimana.'
+      );
+      return;
+    }
+
+    const candidati = [];
+
+    for (let giornoTarget = dal; giornoTarget <= al; giornoTarget += 1) {
+      const data = new Date(
+        Number(anno),
+        mese,
+        giornoTarget,
+        12,
+        0,
+        0
+      );
+
+      if (!turnoRapidoGiorniSettimana.includes(data.getDay())) {
+        continue;
+      }
+
+      candidati.push(
+        payloadTurnoRapidoPerGiorno(voce, giornoTarget)
+      );
+    }
+
+    if (candidati.length === 0) {
+      Alert.alert(
+        'Nessun giorno',
+        'Nel periodo scelto non ci sono giorni corrispondenti alla selezione.'
+      );
+      return;
+    }
+
+    Alert.alert(
+      'Applica turno al periodo',
+      `Verrà inserito “${voce.nome}” in ${candidati.length} giorn${
+        candidati.length === 1 ? 'o' : 'i'
+      } del mese selezionato. I giorni con turni sovrapposti verranno saltati.`,
+      [
+        { text: 'Annulla', style: 'cancel' },
+        {
+          text: 'Applica',
+          onPress: async () => {
+            try {
+              setSalvataggioTurniPeriodo(true);
+
+              const giaPresenti = [...turni];
+              const salvati = [];
+              const saltati = [];
+
+              for (const payload of candidati) {
+                const conflitti = rilevaSovrapposizioniGiornaliere([
+                  ...giaPresenti.filter((t) => t.tipo === 'turno'),
+                  { ...payload, id: `bulk_${payload.giorno}` },
+                ]);
+
+                if (conflitti.length > 0) {
+                  saltati.push(payload.giorno);
+                  continue;
+                }
+
+                const creato = await inserisciTurno(payload);
+
+                if (!creato || creato.id === undefined) {
+                  throw new Error(
+                    `Turno del giorno ${payload.giorno} non restituito correttamente.`
+                  );
+                }
+
+                salvati.push(creato);
+                giaPresenti.push(creato);
+              }
+
+              if (salvati.length > 0) {
+                setTurni((precedenti) => [
+                  ...precedenti,
+                  ...salvati,
+                ]);
+
+                await caricaTurni(false, {
+                  preservaTurniSuErrore: true,
+                  mostraErrore: false,
+                });
+              }
+
+              Alert.alert(
+                'Periodo completato ✅',
+                `${salvati.length} turn${
+                  salvati.length === 1 ? 'o inserito' : 'i inseriti'
+                }${
+                  saltati.length > 0
+                    ? `. ${saltati.length} giorn${
+                        saltati.length === 1 ? 'o saltato' : 'i saltati'
+                      } per sovrapposizione.`
+                    : '.'
+                }`
+              );
+            } catch (error) {
+              console.log('ERRORE TURNI RAPIDI PERIODO:', error);
+
+              Alert.alert(
+                'Operazione non completata',
+                messaggioErroreTurni(
+                  error,
+                  'Non è stato possibile completare tutti i turni del periodo.'
+                )
+              );
+            } finally {
+              setSalvataggioTurniPeriodo(false);
+            }
+          },
+        },
+      ]
+    );
+  }
+
   function nuovoGiorno(
     g
   ) {
+    setEsitoSalvataggioManuale('');
     setEditingId(null);
+
+    setPromemoriaTurnoMinuti(0);
+    setPromemoriaTurnoPersonalizzato('');
 
     setGiorno(
       Number(g)
@@ -6893,6 +7934,9 @@ console.log("🕒 ORA REALE:", new Date().toString());
     setIndirizzoServizio('');
 
     setExtra('1');
+    setModalitaExtraGpg('automatico');
+    setOreExtraGpg('0');
+    setMinutiExtraGpg('0');
     setMinutiAggiuntiviRetribuiti('0');
 
     setRiposoLavorato(
@@ -6902,24 +7946,153 @@ console.log("🕒 ORA REALE:", new Date().toString());
     setScreen('edit');
   }
 
-  function apriGiornoCalendario(g, recordsGiorno = []) {
-    const presenti = Array.isArray(recordsGiorno)
-      ? recordsGiorno
-      : [];
+  function apriGiornoCalendario(g) {
+    const giornoPremuto = Number(g);
+    setGiorno(giornoPremuto);
+    setGiornoAgendaSelezionato(giornoPremuto);
+  }
 
-    if (presenti.length === 0) {
-      nuovoGiorno(g);
+  function apriSceltaAgenda(g = giornoAgendaSelezionato) {
+    setGiorno(Number(g));
+    setGiornoAgendaSelezionato(Number(g));
+    setSceltaAgendaVisibile(true);
+  }
+
+  function nuovoImpegnoPersonale(g = giornoAgendaSelezionato) {
+    setSceltaAgendaVisibile(false);
+    setImpegnoPersonaleInModifica(null);
+    setGiorno(Number(g));
+    setGiornoAgendaSelezionato(Number(g));
+    setEditorPersonaleVisibile(true);
+  }
+
+  function modificaImpegnoPersonale(evento) {
+    if (!evento) return;
+
+    setGiorno(Number(evento.giorno));
+    setGiornoAgendaSelezionato(Number(evento.giorno));
+    setImpegnoPersonaleInModifica(evento);
+    setEditorPersonaleVisibile(true);
+  }
+
+  async function salvaImpegnoPersonale(input) {
+    const precedente = impegnoPersonaleInModifica;
+    const base = precedente
+      ? { ...precedente, ...input }
+      : input;
+
+    // In modifica eliminiamo prima i vecchi reminder:
+    // evita notifiche duplicate dopo cambio ora/promemoria.
+    if (precedente) {
+      try {
+        await cancellaPromemoriaImpegno(precedente);
+      } catch (error) {
+        console.warn(
+          'Agenda personale: impossibile cancellare i vecchi promemoria.',
+          error
+        );
+      }
+    }
+
+    const risultato = await upsertImpegnoPersonale(
+      AsyncStorage,
+      impegniPersonali,
+      base,
+      utenteAutenticato?.id || 'locale'
+    );
+
+    if (!risultato.ok) {
+      Alert.alert(
+        'Impegno non salvato',
+        risultato.errori[0] || 'Controlla i dati inseriti.'
+      );
       return;
     }
 
-    setGiorno(Number(g));
-    setEditingId(null);
-    setScreen('giornoTurni');
+    let eventoSalvato = risultato.evento;
+
+    try {
+      const notificationIds =
+        await programmaPromemoriaImpegno(eventoSalvato);
+
+      const aggiornato = await upsertImpegnoPersonale(
+        AsyncStorage,
+        risultato.impegni,
+        {
+          ...eventoSalvato,
+          notificationIds,
+        },
+        utenteAutenticato?.id || 'locale'
+      );
+
+      if (aggiornato.ok) {
+        eventoSalvato = aggiornato.evento;
+        setImpegniPersonali(aggiornato.impegni);
+      } else {
+        setImpegniPersonali(risultato.impegni);
+      }
+    } catch (error) {
+      console.warn(
+        'Agenda personale: promemoria non programmato.',
+        error
+      );
+
+      setImpegniPersonali(risultato.impegni);
+
+      Alert.alert(
+        'Impegno salvato',
+        'L’impegno è stato salvato, ma il promemoria non è stato programmato.'
+      );
+    }
+
+    setGiorno(Number(eventoSalvato.giorno));
+    setGiornoAgendaSelezionato(Number(eventoSalvato.giorno));
+    setImpegnoPersonaleInModifica(null);
+    setEditorPersonaleVisibile(false);
   }
 
-  function modificaGiorno(
+  function eliminaImpegnoPersonaleConConferma(evento) {
+    Alert.alert(
+      'Elimina impegno',
+      `Vuoi eliminare “${evento?.titolo || 'questo impegno'}”?`,
+      [
+        {
+          text: 'Annulla',
+          style: 'cancel',
+        },
+        {
+          text: 'Elimina',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await cancellaPromemoriaImpegno(evento);
+            } catch (error) {
+              console.warn(
+                'Agenda personale: errore cancellazione promemoria.',
+                error
+              );
+            }
+
+            const prossimi = await rimuoviImpegnoPersonale(
+              AsyncStorage,
+              impegniPersonali,
+              evento.id,
+              utenteAutenticato?.id || 'locale'
+            );
+
+            setImpegniPersonali(prossimi);
+            setImpegnoPersonaleInModifica(null);
+            setEditorPersonaleVisibile(false);
+          },
+        },
+      ]
+    );
+  }
+
+  async function modificaGiorno(
     record
   ) {
+    setEsitoSalvataggioManuale('');
     if (
       !record ||
       record.id ===
@@ -6929,6 +8102,17 @@ console.log("🕒 ORA REALE:", new Date().toString());
       return;
     }
 
+    if (!isFiduciario) {
+      try {
+        const manuale = riapriManualeGpg(record);
+        setModalitaExtraGpg(manuale.modalita);
+        setOreExtraGpg(manuale.ore);
+        setMinutiExtraGpg(manuale.minuti);
+      } catch (error) {
+        Alert.alert('Straordinario non valido', error.message);
+        return;
+      }
+    }
     setEditingId(
       record.id
     );
@@ -6982,11 +8166,37 @@ console.log("🕒 ORA REALE:", new Date().toString());
         true
     );
 
+    try {
+      const minutiPromemoria =
+        record.tipo === 'turno'
+          ? await leggiPromemoriaTurno(record.id)
+          : 0;
+
+      setPromemoriaTurnoMinuti(minutiPromemoria);
+
+      const preset = [30, 60, 120, 180];
+
+      setPromemoriaTurnoPersonalizzato(
+        minutiPromemoria > 0 &&
+        !preset.includes(Number(minutiPromemoria))
+          ? String(minutiPromemoria)
+          : ''
+      );
+    } catch (error) {
+      console.warn(
+        'Promemoria turno: impossibile leggere la configurazione.',
+        error
+      );
+
+      setPromemoriaTurnoMinuti(0);
+      setPromemoriaTurnoPersonalizzato('');
+    }
+
     setScreen('edit');
   }
 
-  function creaPayload(dati = { tipo, inizio, fine, minutiAggiuntiviRetribuiti, extra, giorno, mese, anno, luogo, indirizzoServizio, localitaMeteoTurno, riposoLavorato }) {
-    const { tipo, inizio, fine, minutiAggiuntiviRetribuiti, extra, giorno, mese, anno, luogo, indirizzoServizio, localitaMeteoTurno, riposoLavorato } = dati;
+  function creaPayload(dati = { tipo, inizio, fine, minutiAggiuntiviRetribuiti, extra, modalitaExtraGpg, oreExtraGpg, minutiExtraGpg, giorno, mese, anno, luogo, indirizzoServizio, localitaMeteoTurno, riposoLavorato }) {
+    const { tipo, inizio, fine, minutiAggiuntiviRetribuiti, extra, modalitaExtraGpg, oreExtraGpg, minutiExtraGpg, giorno, mese, anno, luogo, indirizzoServizio, localitaMeteoTurno, riposoLavorato } = dati;
     const ore =
       tipo === 'turno'
         ? calcolaOreIntervallo(inizio, fine)
@@ -7014,7 +8224,14 @@ console.log("🕒 ORA REALE:", new Date().toString());
           )
       );
 
+    if (!isFiduciario && tipo === 'turno' && riposoLavorato && modalitaExtraGpg === 'manuale') {
+      throw new Error('Il riposo lavorato segue la voce economica dedicata: seleziona straordinario automatico.');
+    }
+    const manualeGpg = !isFiduciario && tipo === 'turno'
+      ? leggiManualeGpg(modalitaExtraGpg, oreExtraGpg, minutiExtraGpg, ore + minutiAggiuntivi / 60)
+      : null;
     return {
+      ...(!isFiduciario ? { straordinario_manuale_minuti: manualeGpg } : {}),
       giorno:
         Number(giorno),
 
@@ -7059,7 +8276,7 @@ console.log("🕒 ORA REALE:", new Date().toString());
 
       extra:
       tipo === 'turno'
-        ? Math.max(
+        ? manualeGpg != null ? manualeGpg / 60 : Math.max(
             0,
             Number(ore || 0) + minutiAggiuntivi / 60 -
               oreOrdinarieGiornaliereNumero
@@ -7087,11 +8304,21 @@ console.log("🕒 ORA REALE:", new Date().toString());
     return await aggiornaTurnoUtente(id, payload);
   }
   async function salvaGiornata() {
+    const segnala = (titolo, messaggio, pulsanti) => {
+      setEsitoSalvataggioManuale(messaggio);
+      Alert.alert(titolo, messaggio, pulsanti);
+    };
+    if (OFFLINE_TEST) {
+      segnala('TEST OFFLINE', 'Salvataggio cloud disabilitato. Nessuna giornata è stata salvata.');
+      return;
+    }
     if (saving) {
+      setEsitoSalvataggioManuale('Operazione già in corso. Attendi il completamento prima di salvare.');
       return;
     }
 
     try {
+      setEsitoSalvataggioManuale('Salvataggio in corso…');
       setSaving(true);
 
       const payload =
@@ -7104,7 +8331,7 @@ console.log("🕒 ORA REALE:", new Date().toString());
           payload.ore
         ) <= 0
       ) {
-        Alert.alert(
+        segnala(
           'Controlla il turno',
           'Gli orari inseriti non sono validi.'
         );
@@ -7119,13 +8346,13 @@ console.log("🕒 ORA REALE:", new Date().toString());
             String(t.id) !== String(editingId)
         );
 
+        const candidato = { ...payload, id: editingId ?? 'nuovo' };
         const conflitti = rilevaSovrapposizioniGiornaliere([
-          ...altriTurni,
-          { ...payload, id: editingId || 'nuovo' },
-        ]);
+          ...altriTurni, candidato,
+        ]).filter(coppia => coppia.includes(candidato));
 
         if (conflitti.length > 0) {
-          Alert.alert(
+          segnala(
             'Turni sovrapposti',
             'Questo turno si sovrappone a un altro servizio, anche considerando i turni che attraversano la mezzanotte. Correggi gli orari prima di salvare.'
           );
@@ -7163,6 +8390,20 @@ console.log("🕒 ORA REALE:", new Date().toString());
         );
       }
 
+      if (salvato.tipo === 'turno') {
+        try {
+          await programmaPromemoriaTurno(
+            salvato,
+            promemoriaTurnoMinuti
+          );
+        } catch (error) {
+          console.warn(
+            'Promemoria turno: impossibile programmare la notifica.',
+            error
+          );
+        }
+      }
+
       setTurni(
         (
           precedenti
@@ -7192,7 +8433,7 @@ console.log("🕒 ORA REALE:", new Date().toString());
         null
       );
 
-      Alert.alert(
+      segnala(
         'Salvato ✅',
         refreshCompletato === null
           ? 'Il turno è stato salvato, ma non è stato possibile aggiornare subito l’elenco dal server. I dati locali restano disponibili: controlla la connessione e usa Aggiorna.'
@@ -7222,9 +8463,13 @@ console.log("🕒 ORA REALE:", new Date().toString());
         }
       );
 
-      Alert.alert(
+      const codice = /^(?:PGRST[0-9]{3}|[0-9A-Z]{5})$/.test(error?.postgrestCode || '')
+        ? ` · ${error.postgrestCode}` : '';
+      const stato = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599
+        ? ` (HTTP ${error.status}${codice})` : '';
+      segnala(
         'Salvataggio non riuscito',
-        messaggioErroreTurni(error, 'Salvataggio non riuscito.')
+        messaggioErroreTurni(error, 'Salvataggio non riuscito.') + stato
       );
     } finally {
       setSaving(false);
@@ -7241,9 +8486,12 @@ console.log("🕒 ORA REALE:", new Date().toString());
       return;
     }
 
+    const expected = turni.find(t => String(t.id) === String(editingId));
+    if (!expected) return;
+    const dettaglio = `${expected.giorno}/${expected.mese}/${expected.anno} · ${nomeTipo(expected.tipo)}${expected.tipo === 'turno' ? ` · ${expected.inizio}–${expected.fine}` : ''}\n${[expected.luogo, expected.indirizzo_servizio].filter(Boolean).join(' · ')}`;
     Alert.alert(
-      'Elimina solo questo servizio',
-      'Confermi? Gli altri servizi della giornata rimangono invariati.',
+      'Elimina solo questo turno',
+      `${dettaglio}\n\nGli altri servizi della giornata rimangono invariati.`,
       [
         {
           text:
@@ -7261,22 +8509,31 @@ console.log("🕒 ORA REALE:", new Date().toString());
             'destructive',
 
           onPress:
-            eliminaGiornata,
+            () => eliminaGiornata(expected),
         },
       ]
     );
   }
 
-  async function eliminaGiornata() {
-    if (editingId === null || editingId === undefined || saving) {
+  async function eliminaGiornata(expected = turni.find(t => String(t.id) === String(editingId))) {
+    if (!expected || saving) {
       return;
     }
 
     try {
       setSaving(true);
-      const idDaEliminare = editingId;
+      const idDaEliminare = expected.id;
 
       await eliminaTurnoUtente(idDaEliminare);
+
+      try {
+        await cancellaPromemoriaTurno(idDaEliminare);
+      } catch (error) {
+        console.warn(
+          'Promemoria turno: impossibile cancellare la notifica.',
+          error
+        );
+      }
 
       setTurni((precedenti) =>
         precedenti.filter(
@@ -7314,6 +8571,7 @@ console.log("🕒 ORA REALE:", new Date().toString());
   }
   function mesePrecedente() {
     setEditingId(null);
+    setGiornoAgendaSelezionato(1);
 
     if (
       mese === 0
@@ -7334,6 +8592,7 @@ console.log("🕒 ORA REALE:", new Date().toString());
 
   function meseSuccessivo() {
     setEditingId(null);
+    setGiornoAgendaSelezionato(1);
 
     if (
       mese === 11
@@ -7356,6 +8615,7 @@ console.log("🕒 ORA REALE:", new Date().toString());
     const oggiReale = new Date();
 
     setEditingId(null);
+    setGiornoAgendaSelezionato(oggiReale.getDate());
     setMese(oggiReale.getMonth());
     setAnno(oggiReale.getFullYear());
     setScreen('home');
@@ -7658,6 +8918,22 @@ async function logout() {
     );
   }
 
+  // Lo stato dell'editor non viene alterato dai tap rapidi.
+  contestoRapidiRef.current = {
+    userId: utenteAutenticato?.id || null, offline: OFFLINE_TEST,
+    saving: saving || salvataggioTurniPeriodo,
+    configKey: JSON.stringify([isFiduciario, oreOrdinarieGiornaliereNumero, stipendioCalcoloStraordinari, stipendioOreSettimanali]),
+    build: creaPayload,
+  };
+
+  const leaveMinigame = useMinigameBack(screen, (destination) => {
+    if (screen === 'snakeGame') setSnakeRunning(false);
+    if (screen === 'spacePatrolGame') setSpaceGame(prev => ({ ...prev, running: false }));
+    if (screen === 'campoMinatoGame') setMineAvviato(false);
+    setScreen(destination);
+  }, accessoTest && authInizializzata && biometriaInizializzata &&
+    (!biometriaAbilitata || biometriaSbloccata) && !profiloCaricamento && !loading);
+
   if (!authInizializzata || !biometriaInizializzata) {
     return (
       <SafeAreaView style={styles.loading}>
@@ -7667,10 +8943,6 @@ async function logout() {
   }
 
  if (!accessoTest) return<LoginScreen
-   onEnterTest={() => {
-     setBiometriaSbloccata(true);
-     setAccessoTest(true);
-   }}
    onAuthenticated={() => setBiometriaSbloccata(true)}
  />;
 
@@ -7732,6 +9004,22 @@ async function logout() {
       </SafeAreaView>
     );
   }
+  if (OFFLINE_TEST && !['edit', 'strumenti', 'consegneServizio'].includes(screen)) {
+    return (
+      <Screen homePalette={paletteHome}>
+        <Text style={styles.title}>Vigilanza GPG Test</Text>
+        <Text style={styles.subtitle}>Dati fittizi · nessun account o collegamento cloud</Text>
+        <TouchableOpacity style={styles.type} onPress={() => nuovoGiorno(new Date().getDate())}>
+          <Text style={styles.typeText}>Nuova giornata</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.type} onPress={() => setScreen('strumenti')}>
+          <Text style={styles.typeText}>Strumenti → Consegne di servizio</Text>
+        </TouchableOpacity>
+        <Text style={styles.typeText}>Le altre schermate non sono disponibili in questa prova. I salvataggi di giornate e gli invii cloud sono bloccati. Modelli rapidi e archivio consegne possono essere salvati soltanto sul dispositivo, nell’app Test.</Text>
+      </Screen>
+    );
+  }
+
   if (screen === 'dettaglioConsegna') {
     return (
       <SafeAreaView
@@ -8100,7 +9388,7 @@ async function logout() {
     };
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <ScrollView
           ref={tornaSuRef}
           showsVerticalScrollIndicator={false}
@@ -8539,7 +9827,7 @@ async function logout() {
 
 if (screen === 'colleghi') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#07142f' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: coloreStileTema(paletteHome, '#07142f', 'backgroundColor', 'background') }}>
         <ScrollView
           ref={tornaSuRef}
           showsVerticalScrollIndicator={false}
@@ -8556,21 +9844,21 @@ if (screen === 'colleghi') {
         >
           
           <TouchableOpacity
-            onPress={() => setScreen('home')}
+            onPress={() => setScreen(origineSocial ? 'social' : 'home')}
             style={{ marginBottom: 20 }}
           >
-            <Text style={{ color: 'white', fontSize: 28 }}>‹</Text>
+            <Text style={{ color: coloreStileTema(paletteHome, 'white', 'color'), fontSize: 28 }}>‹</Text>
           </TouchableOpacity>
 
           <View
         style={{
-          backgroundColor: '#171F55',
+          backgroundColor: coloreStileTema(paletteHome, '#171F55', 'backgroundColor'),
           borderRadius: 24,
           padding: 20,
           marginBottom: 22,
           borderWidth: 1.3,
-          borderColor: '#7180FF',
-          shadowColor: '#6174FF',
+          borderColor: coloreStileTema(paletteHome, '#7180FF', 'borderColor'),
+          shadowColor: coloreStileTema(paletteHome, '#6174FF', 'shadowColor'),
           shadowOpacity: 0.24,
           shadowRadius: 17,
           shadowOffset: { width: 0, height: 8 },
@@ -8578,7 +9866,7 @@ if (screen === 'colleghi') {
       >
         <Text
           style={{
-            color: '#84DFFF',
+            color: coloreStileTema(paletteHome, '#84DFFF', 'color'),
             fontSize: 10,
             fontWeight: '900',
             letterSpacing: 1.5,
@@ -8590,7 +9878,7 @@ if (screen === 'colleghi') {
 
         <Text
           style={{
-            color: '#FFFFFF',
+            color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
             fontSize: 30,
             fontWeight: '900',
             letterSpacing: -0.5,
@@ -8601,7 +9889,7 @@ if (screen === 'colleghi') {
 
         <Text
           style={{
-            color: '#C8D7F4',
+            color: coloreStileTema(paletteHome, '#C8D7F4', 'color'),
             fontSize: 13,
             fontWeight: '700',
             marginTop: 6,
@@ -8613,19 +9901,19 @@ if (screen === 'colleghi') {
 
           <View
             style={{
-        backgroundColor: '#09182C',
+        backgroundColor: coloreStileTema(paletteHome, '#09182C', 'backgroundColor'),
         borderRadius: 21,
         padding: 17,
         marginBottom: 22,
         borderWidth: 1,
-        borderColor: '#2D5278',
-        shadowColor: '#48D6FF',
+        borderColor: coloreStileTema(paletteHome, '#2D5278', 'borderColor'),
+        shadowColor: coloreStileTema(paletteHome, '#48D6FF', 'shadowColor'),
         shadowOpacity: 0.10,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: 5 },
       }}
           >
-            <Text style={{ color: 'white', fontWeight: '700', marginBottom: 10 }}>
+            <Text style={{ color: coloreStileTema(paletteHome, 'white', 'color'), fontWeight: '700', marginBottom: 10 }}>
               Aggiungi collega
             </Text>
 
@@ -8633,19 +9921,19 @@ if (screen === 'colleghi') {
               value={collegaIdDraft}
               onChangeText={setCollegaIdDraft}
               placeholder="ID collega"
-              placeholderTextColor="#7184aa"
+              placeholderTextColor={coloreStileTema(paletteHome, "#7184aa", 'placeholderTextColor')}
               autoCapitalize="none"
               style={{
-          backgroundColor: '#0D2038',
-          color: '#FFFFFF',
+          backgroundColor: coloreStileTema(paletteHome, '#0D2038', 'backgroundColor'),
+          color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
           borderWidth: 1.2,
-          borderColor: '#37658E',
+          borderColor: coloreStileTema(paletteHome, '#37658E', 'borderColor'),
           borderRadius: 15,
           paddingVertical: 14,
           paddingHorizontal: 15,
           marginBottom: 12,
           fontWeight: '700',
-          shadowColor: '#48D6FF',
+          shadowColor: coloreStileTema(paletteHome, '#48D6FF', 'shadowColor'),
           shadowOpacity: 0.06,
           shadowRadius: 8,
         }}
@@ -8663,21 +9951,21 @@ if (screen === 'colleghi') {
                 }
               }}
               style={{
-          backgroundColor: '#1368E8',
+          backgroundColor: coloreStileTema(paletteHome, '#1368E8', 'backgroundColor'),
           paddingVertical: 15,
           paddingHorizontal: 16,
           borderRadius: 16,
           alignItems: 'center',
           justifyContent: 'center',
           borderWidth: 1.2,
-          borderColor: '#58DFFF',
-          shadowColor: '#42CFFF',
+          borderColor: coloreStileTema(paletteHome, '#58DFFF', 'borderColor'),
+          shadowColor: coloreStileTema(paletteHome, '#42CFFF', 'shadowColor'),
           shadowOpacity: 0.25,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 6 },
         }}
             >
-              <Text style={{ color: 'white', fontWeight: '800' }}>
+              <Text style={{ color: coloreStileTema(paletteHome, 'white', 'color'), fontWeight: '800' }}>
                 + AGGIUNGI COLLEGA
               </Text>
             </TouchableOpacity>
@@ -8686,7 +9974,7 @@ if (screen === 'colleghi') {
           <TouchableOpacity
             onPress={aggiornaColleghi}
             style={{
-          backgroundColor: 'rgba(32, 30, 92, 0.96)',
+          backgroundColor: coloreStileTema(paletteHome, 'rgba(32, 30, 92, 0.96)', 'backgroundColor'),
 
           borderRadius: 30,
 
@@ -8697,9 +9985,9 @@ if (screen === 'colleghi') {
           marginBottom: 17,
 
           borderWidth: 1.5,
-          borderColor: '#5BE7FF',
+          borderColor: coloreStileTema(paletteHome, '#5BE7FF', 'borderColor'),
 
-          shadowColor: '#55E6FF',
+          shadowColor: coloreStileTema(paletteHome, '#55E6FF', 'shadowColor'),
           shadowOpacity: 0.62,
           shadowRadius: 22,
           shadowOffset: { width: 0, height: 7 },
@@ -8707,7 +9995,7 @@ if (screen === 'colleghi') {
           elevation: 11,
         }}
           >
-            <Text style={{ color: '#45E36F', fontWeight: '700' }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#45E36F', 'color'), fontWeight: '700' }}>
               ↻ Aggiorna elenco
             </Text>
           </TouchableOpacity>
@@ -8722,7 +10010,7 @@ if (screen === 'colleghi') {
                 <>
                   <Text
                     style={{
-                      color: 'white',
+                      color: coloreStileTema(paletteHome, 'white', 'color'),
                       fontSize: 20,
                       fontWeight: '800',
                       marginBottom: 12,
@@ -8739,13 +10027,13 @@ if (screen === 'colleghi') {
                       <View
                         key={c.id}
                         style={{
-                backgroundColor: '#0B1930',
+                backgroundColor: coloreStileTema(paletteHome, '#0B1930', 'backgroundColor'),
                 borderRadius: 20,
                 padding: 17,
                 marginBottom: 13,
                 borderWidth: 1.2,
-                borderColor: '#375A82',
-                shadowColor: '#4A7CFF',
+                borderColor: coloreStileTema(paletteHome, '#375A82', 'borderColor'),
+                shadowColor: coloreStileTema(paletteHome, '#4A7CFF', 'shadowColor'),
                 shadowOpacity: 0.13,
                 shadowRadius: 12,
                 shadowOffset: { width: 0, height: 6 },
@@ -8753,7 +10041,7 @@ if (screen === 'colleghi') {
                       >
                         <Text
                           style={{
-                  color: '#FFFFFF',
+                  color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                   fontWeight: '900',
                   fontSize: 19,
                   letterSpacing: -0.2,
@@ -8764,7 +10052,7 @@ if (screen === 'colleghi') {
 
                         <Text
                           style={{
-                            color: '#9fb2d9',
+                            color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
                             marginTop: 5,
                           }}
                         >
@@ -8791,19 +10079,19 @@ if (screen === 'colleghi') {
                             }}
                             style={{
                 flex: 1,
-                backgroundColor: '#176C47',
+                backgroundColor: coloreStileTema(paletteHome, '#176C47', 'backgroundColor'),
                 paddingVertical: 12,
                 borderRadius: 13,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: 1,
-                borderColor: '#55E894',
-                shadowColor: '#55E894',
+                borderColor: coloreStileTema(paletteHome, '#55E894', 'borderColor'),
+                shadowColor: coloreStileTema(paletteHome, '#55E894', 'shadowColor'),
                 shadowOpacity: 0.16,
                 shadowRadius: 8,
               }}
                           >
-                            <Text style={{ color: 'white', fontWeight: '800' }}>
+                            <Text style={{ color: coloreStileTema(paletteHome, 'white', 'color'), fontWeight: '800' }}>
                               ✓ ACCETTA
                             </Text>
                           </TouchableOpacity>
@@ -8819,16 +10107,16 @@ if (screen === 'colleghi') {
                             }}
                             style={{
                 flex: 1,
-                backgroundColor: '#4A2029',
+                backgroundColor: coloreStileTema(paletteHome, '#4A2029', 'backgroundColor'),
                 paddingVertical: 12,
                 borderRadius: 13,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: 1,
-                borderColor: '#D45E72',
+                borderColor: coloreStileTema(paletteHome, '#D45E72', 'borderColor'),
               }}
                           >
-                            <Text style={{ color: 'white', fontWeight: '800' }}>
+                            <Text style={{ color: coloreStileTema(paletteHome, 'white', 'color'), fontWeight: '800' }}>
                               ✕ RIFIUTA
                             </Text>
                           </TouchableOpacity>
@@ -8840,7 +10128,7 @@ if (screen === 'colleghi') {
 
               <Text
                 style={{
-                  color: 'white',
+                  color: coloreStileTema(paletteHome, 'white', 'color'),
                   fontSize: 20,
                   fontWeight: '800',
                   marginTop: 8,
@@ -8853,14 +10141,14 @@ if (screen === 'colleghi') {
               {colleghi.filter((c) => c.stato === 'accettato').length === 0 ? (
                 <View
                   style={{
-                    backgroundColor: '#07101F',
+                    backgroundColor: coloreStileTema(paletteHome, '#07101F', 'backgroundColor'),
                     borderRadius: 18,
                     padding: 22,
                   }}
                 >
                   <Text
                     style={{
-                      color: 'white',
+                      color: coloreStileTema(paletteHome, 'white', 'color'),
                       fontWeight: '700',
                       textAlign: 'center',
                     }}
@@ -8876,13 +10164,13 @@ if (screen === 'colleghi') {
                   
                       key={c.id}
                       style={{
-                backgroundColor: '#111B49',
+                backgroundColor: coloreStileTema(paletteHome, '#111B49', 'backgroundColor'),
                 borderRadius: 22,
                 padding: 18,
                 marginBottom: 14,
                 borderWidth: 1.5,
-                borderColor: '#7180FF',
-                shadowColor: '#6174FF',
+                borderColor: coloreStileTema(paletteHome, '#7180FF', 'borderColor'),
+                shadowColor: coloreStileTema(paletteHome, '#6174FF', 'shadowColor'),
                 shadowOpacity: 0.28,
                 shadowRadius: 16,
                 shadowOffset: { width: 0, height: 7 },
@@ -8890,7 +10178,7 @@ if (screen === 'colleghi') {
                     >
                       <Text
                         style={{
-                          color: 'white',
+                          color: coloreStileTema(paletteHome, 'white', 'color'),
                           fontWeight: '800',
                           fontSize: 17,
                         }}
@@ -8900,7 +10188,7 @@ if (screen === 'colleghi') {
 
                       <Text
                         style={{
-                          color: '#9fb2d9',
+                          color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
                           marginTop: 5,
                         }}
                       >
@@ -8912,7 +10200,7 @@ if (screen === 'colleghi') {
                       {c.profilo?.sede ? (
                         <Text
                           style={{
-                            color: '#9fb2d9',
+                            color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
                             marginTop: 3,
                             fontSize: 12,
                           }}
@@ -8938,19 +10226,19 @@ if (screen === 'colleghi') {
                 }}
                 style={{
                   flex: 1,
-                  backgroundColor: '#192B55',
+                  backgroundColor: coloreStileTema(paletteHome, '#192B55', 'backgroundColor'),
                   borderRadius: 16,
                   paddingVertical: 13,
                   paddingHorizontal: 10,
                   alignItems: 'center',
                   justifyContent: 'center',
                   borderWidth: 1.2,
-                  borderColor: '#7180FF',
+                  borderColor: coloreStileTema(paletteHome, '#7180FF', 'borderColor'),
                 }}
               >
                 <Text
                   style={{
-                    color: '#FFFFFF',
+                    color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                     fontWeight: '900',
                     fontSize: 13,
                   }}
@@ -8969,22 +10257,22 @@ if (screen === 'colleghi') {
                 }}
                 style={{
                   flex: 1,
-                  backgroundColor: '#0D7FA3',
+                  backgroundColor: coloreStileTema(paletteHome, '#0D7FA3', 'backgroundColor'),
                   borderRadius: 16,
                   paddingVertical: 13,
                   paddingHorizontal: 10,
                   alignItems: 'center',
                   justifyContent: 'center',
                   borderWidth: 1.2,
-                  borderColor: '#72E7FF',
-                  shadowColor: '#45DFFF',
+                  borderColor: coloreStileTema(paletteHome, '#72E7FF', 'borderColor'),
+                  shadowColor: coloreStileTema(paletteHome, '#45DFFF', 'shadowColor'),
                   shadowOpacity: 0.20,
                   shadowRadius: 9,
                 }}
               >
                 <Text
                   style={{
-                    color: '#FFFFFF',
+                    color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                     fontWeight: '900',
                     fontSize: 13,
                   }}
@@ -9009,14 +10297,14 @@ if (screen === 'colleghi') {
                 paddingVertical: 7,
                 paddingHorizontal: 11,
                 borderRadius: 11,
-                backgroundColor: '#2A151D',
+                backgroundColor: coloreStileTema(paletteHome, '#2A151D', 'backgroundColor'),
                 borderWidth: 1,
-                borderColor: '#713443',
+                borderColor: coloreStileTema(paletteHome, '#713443', 'borderColor'),
               }}
                       >
                         <Text
                           style={{
-                  color: '#FF8FA3',
+                  color: coloreStileTema(paletteHome, '#FF8FA3', 'color'),
                   fontWeight: '900',
                   fontSize: 13,
                 }}
@@ -9050,9 +10338,9 @@ if (screen === 'colleghi') {
               borderRadius: 23,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: 'rgba(20,45,85,0.96)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(20,45,85,0.96)', 'backgroundColor'),
               borderWidth: 1,
-              borderColor: 'rgba(110,190,255,0.55)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(110,190,255,0.55)', 'borderColor'),
               zIndex: 50,
               elevation: 8,
             }}
@@ -9060,7 +10348,7 @@ if (screen === 'colleghi') {
             <Ionicons
               name="arrow-up"
               size={22}
-              color="#FFFFFF"
+              color={coloreStileTema(paletteHome, "#FFFFFF", 'color')}
             />
           </TouchableOpacity>
         )}
@@ -9070,22 +10358,14 @@ if (screen === 'colleghi') {
 
   if (screen === 'stipendio') {
     return (
-      <Screen>
-        <Back onPress={() => setScreen('home')} />
-        {!isFiduciario && <Text style={{color:'#FFD891', marginBottom:10}}>Stima precedente: GPG 2.0 non attivo. Il netto usa ancora un coefficiente indicativo, non la fiscalità personale.</Text>}
-        {!isFiduciario && <TouchableOpacity style={styles.syncButton} onPress={() => setScreen('gpgComparison')}>
-          <Text style={styles.syncText}>GPG 2.0 · non attivo — dati mancanti</Text>
-        </TouchableOpacity>}
-        {!isFiduciario && <View style={{padding:12, marginBottom:12, backgroundColor:'#10213B', borderRadius:12}}>
-          <Text style={{color:'#FFF'}}>Competenze lorde stimate: € {vociCompetenzeGpg.competenzeLorde.toFixed(2)}</Text>
-          <Text style={{color:'#CEDBEC'}}>Somme esenti configurate: € {vociCompetenzeGpg.sommeEsenti.toFixed(2)}</Text>
-          <Text style={{color:'#FFD891', marginTop:6}}>Imponibili e netto fiscale non verificati. Le indennità dedotte dagli orari richiedono conferma della spettanza; arretrati e Control Room non sono ricavabili dal solo calendario.</Text>
-        </View>}
+      <Screen homePalette={paletteHome}>
+        <Back paletteHome={paletteHome} onPress={() => setScreen('home')} />
+
 
 
         <Text
           style={{
-        color: '#73DFFF',
+        color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#73DFFF'), 'color'),
         fontSize: 13,
         fontWeight: '900',
         marginBottom: 10,
@@ -9103,10 +10383,10 @@ if (screen === 'colleghi') {
           marginBottom: 14,
           padding: 8,
           borderRadius: 20,
-          backgroundColor: '#09172B',
+          backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surface', '#09172B'), 'backgroundColor'),
           borderWidth: 1,
-          borderColor: '#29496E',
-          shadowColor: '#49CFFF',
+          borderColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'border', '#29496E'), 'borderColor'),
+          shadowColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#49CFFF'), 'shadowColor'),
           shadowOpacity: 0.10,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 5 },
@@ -9118,14 +10398,14 @@ if (screen === 'colleghi') {
               width: 44,
               height: 44,
               borderRadius: 14,
-              backgroundColor: '#07101F',
+              backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surfaceRaised', '#07101F'), 'backgroundColor'),
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
             <Text
               style={{
-                color: '#5a8cff',
+                color: coloreStileTema(paletteHome, '#5a8cff', 'color'),
                 fontSize: 30,
                 fontWeight: '900',
                 marginTop: -3,
@@ -9137,7 +10417,7 @@ if (screen === 'colleghi') {
 
           <Text
             style={{
-              color: 'white',
+              color: coloreStileTema(paletteHome, 'white', 'color'),
               fontSize: 28,
               fontWeight: '900',
               textAlign: 'center',
@@ -9153,14 +10433,14 @@ if (screen === 'colleghi') {
               width: 44,
               height: 44,
               borderRadius: 14,
-              backgroundColor: '#07101F',
+              backgroundColor: coloreStileTema(paletteHome, '#07101F', 'backgroundColor'),
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
             <Text
               style={{
-                color: '#5a8cff',
+                color: coloreStileTema(paletteHome, '#5a8cff', 'color'),
                 fontSize: 30,
                 fontWeight: '900',
                 marginTop: -3,
@@ -9173,7 +10453,7 @@ if (screen === 'colleghi') {
 
         <Text
           style={{
-            color: '#9fb2d9',
+            color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
             fontSize: 14,
             marginBottom: 22,
           }}
@@ -9189,14 +10469,14 @@ if (screen === 'colleghi') {
             paddingVertical: 12,
             paddingHorizontal: 13,
             borderRadius: 15,
-            backgroundColor: '#102719',
+            backgroundColor: coloreStileTema(paletteHome, '#102719', 'backgroundColor'),
             borderWidth: 1,
-            borderColor: '#3E9B58',
+            borderColor: coloreStileTema(paletteHome, '#3E9B58', 'borderColor'),
           }}>
-  <Text style={{ color: '#dfe6ff', fontSize: 14 }}>
+  <Text style={{ color: coloreStileTema(paletteHome, '#dfe6ff', 'color'), fontSize: 14 }}>
     🛌 Riposo lavorato
   </Text>
-  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>
+  <Text style={{ color: coloreStileTema(paletteHome, '#FFFFFF', 'color'), fontSize: 15, fontWeight: '900' }}>
     {giornateStipendioMese
       .filter((t) => t.riposo_lavorato === true)
       .reduce((tot, t) => tot + Number(t.ore || 0), 0)
@@ -9206,13 +10486,13 @@ if (screen === 'colleghi') {
 
 <View
           style={{
-          backgroundColor: '#152E70',
+          backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surfaceRaised', '#152E70'), 'backgroundColor'),
           borderRadius: 24,
           padding: 20,
           marginBottom: 16,
           borderWidth: 1.3,
-          borderColor: '#667CFF',
-          shadowColor: '#536BFF',
+          borderColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#667CFF'), 'borderColor'),
+          shadowColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#536BFF'), 'shadowColor'),
           shadowOpacity: 0.30,
           shadowRadius: 20,
           shadowOffset: { width: 0, height: 8 },
@@ -9220,7 +10500,7 @@ if (screen === 'colleghi') {
         >
           <Text
             style={{
-              color: '#5a8cff',
+              color: coloreStileTema(paletteHome, '#5a8cff', 'color'),
               fontSize: 11,
               fontWeight: '900',
             }}
@@ -9230,7 +10510,7 @@ if (screen === 'colleghi') {
 
           <Text
             style={{
-              color: 'white',
+              color: coloreStileTema(paletteHome, 'white', 'color'),
               fontSize: 28,
               fontWeight: '900',
               marginTop: 5,
@@ -9241,12 +10521,12 @@ if (screen === 'colleghi') {
 
           <Text
             style={{
-              color: '#9fb2d9',
+              color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
               fontSize: 13,
               marginTop: 8,
             }}
           >
-            Extra: {extraStipendioMese.toFixed(1)} h · Giorni lavorati: {new Set(
+            Extra: {!haOverrideGpgMese ? `${extraStipendioMese.toFixed(1)} h` : formattaOreGpg(extraStipendioMese)} · Giorni lavorati: {new Set(
   giornateStipendioMese.map(chiaveDataTurno).filter(Boolean)
 ).size}
           </Text>
@@ -9255,21 +10535,43 @@ if (screen === 'colleghi') {
         {isFiduciario ? (
           <View
             style={{
-              backgroundColor: '#0B2038',
+              backgroundColor: coloreStileTema(paletteHome, '#0B2038', 'backgroundColor'),
               borderRadius: 20,
               padding: 16,
               marginBottom: 16,
               borderWidth: 1,
-              borderColor: 'rgba(111,234,255,0.28)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(111,234,255,0.28)', 'borderColor'),
             }}
           >
-            <Text style={{ color: '#6FEAFF', fontSize: 11, fontWeight: '900', marginBottom: 10 }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#6FEAFF', 'color'), fontSize: 11, fontWeight: '900', marginBottom: 10 }}>
               DETTAGLIO FIDUCIARI
             </Text>
             {[
               ['Ore totali', `${Number(riepilogoOreFiduciario?.ore.fisiche || 0).toFixed(1)} h`],
               ['Ordinarie', `${Number(riepilogoOreFiduciario?.ore.ordinarie || 0).toFixed(1)} h`],
-              ['Straordinarie', `${Number(riepilogoOreFiduciario?.ore.straordinarie || 0).toFixed(1)} h`],
+              ...(economiaFiduciario?.riconciliazionePayroll?.attiva
+                ? [
+                    [
+                      'Straordinarie calendario',
+                      `${Number(
+                        riepilogoOreFiduciario?.ore.straordinarie || 0
+                      ).toFixed(1)} h`,
+                    ],
+                    [
+                      'Straordinarie cedolino',
+                      `${Number(
+                        oreStraordinariePayrollFiduciario || 0
+                      ).toFixed(2)} h`,
+                    ],
+                  ]
+                : [
+                    [
+                      'Straordinarie',
+                      `${Number(
+                        riepilogoOreFiduciario?.ore.straordinarie || 0
+                      ).toFixed(1)} h`,
+                    ],
+                  ]),
               ['Riposo lavorato', `${Number(riepilogoOreFiduciario?.ore.riposoLavorato || 0).toFixed(1)} h`],
               ['Lordo base', `€ ${economiaFiduciario.arrotondato.pagaBase.toFixed(2)}`],
               ['Scatti', `€ ${economiaFiduciario.arrotondato.scattiAnzianita.toFixed(2)}`],
@@ -9278,15 +10580,20 @@ if (screen === 'colleghi') {
               ['Maggiorazioni', `€ ${economiaFiduciario.arrotondato.maggiorazioni.toFixed(2)}`],
               ['Altre competenze', `€ ${economiaFiduciario.arrotondato.altreCompetenze.toFixed(2)}`],
               ['Trattenute', `€ ${economiaFiduciario.arrotondato.trattenute.toFixed(2)}`],
-              ['Lordo stimato', `€ ${economiaFiduciario.arrotondato.lordoStimato.toFixed(2)}`],
+              [
+                economiaFiduciario?.riconciliazionePayroll?.attiva
+                  ? 'Lordo riconciliato'
+                  : 'Lordo stimato',
+                `€ ${economiaFiduciario.arrotondato.lordoStimato.toFixed(2)}`,
+              ],
             ].map(([label, value]) => (
               <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-                <Text style={{ color: '#9FB2D9', fontSize: 11 }}>{label}</Text>
-                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{value}</Text>
+                <Text style={{ color: coloreStileTema(paletteHome, '#9FB2D9', 'color'), fontSize: 11 }}>{label}</Text>
+                <Text style={{ color: coloreStileTema(paletteHome, '#FFFFFF', 'color'), fontSize: 11, fontWeight: '900' }}>{value}</Text>
               </View>
             ))}
             {economiaFiduciario.diagnostica.riposoLavoratoDaConfigurare ? (
-              <Text style={{ color: '#FFD66B', fontSize: 9, lineHeight: 13, marginTop: 9 }}>
+              <Text style={{ color: coloreStileTema(paletteHome, '#FFD66B', 'color'), fontSize: 9, lineHeight: 13, marginTop: 9 }}>
                 Il riposo lavorato è conteggiato nelle ore ma non ha un compenso aggiuntivo configurato.
               </Text>
             ) : null}
@@ -9295,7 +10602,7 @@ if (screen === 'colleghi') {
 
         <View
           style={{
-            backgroundColor: '#284cff',
+            backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#284cff'), 'backgroundColor'),
             borderRadius: 20,
             padding: 18,
             marginBottom: 16,
@@ -9312,24 +10619,24 @@ if (screen === 'colleghi') {
             borderRadius: 999,
 
             backgroundColor:
-              stipendioTipoOperatore === 'fiduciario'
+              coloreStileTema(paletteHome, stipendioTipoOperatore === 'fiduciario'
                 ? 'rgba(111,234,255,0.11)'
-                : 'rgba(80,222,122,0.11)',
+                : 'rgba(80,222,122,0.11)', 'backgroundColor'),
 
             borderWidth: 1,
 
             borderColor:
-              stipendioTipoOperatore === 'fiduciario'
+              coloreStileTema(paletteHome, stipendioTipoOperatore === 'fiduciario'
                 ? 'rgba(111,234,255,0.40)'
-                : 'rgba(80,222,122,0.40)',
+                : 'rgba(80,222,122,0.40)', 'borderColor'),
           }}
         >
           <Text
             style={{
               color:
-                stipendioTipoOperatore === 'fiduciario'
+                coloreStileTema(paletteHome, stipendioTipoOperatore === 'fiduciario'
                   ? '#6FEAFF'
-                  : '#50DE7A',
+                  : '#50DE7A', 'color'),
               fontSize: 9,
               fontWeight: '900',
               letterSpacing: 0.5,
@@ -9343,8 +10650,8 @@ if (screen === 'colleghi') {
                 )
               : (
                   stipendioProfiloCalcolo === 'personalizzato'
-                    ? 'GPG · STIMA PRECEDENTE PERSONALIZZATA'
-                    : 'GPG · STIMA PRECEDENTE AUTOMATICA'
+                    ? 'GPG · PERSONALIZZATO'
+                    : 'GPG · AUTOMATICO'
                 )}
           </Text>
         </View>
@@ -9353,7 +10660,7 @@ if (screen === 'colleghi') {
           <>
 <Text
             style={{
-              color: '#dfe6ff',
+              color: coloreStileTema(paletteHome, '#dfe6ff', 'color'),
               fontSize: 11,
               fontWeight: '900',
             }}
@@ -9363,7 +10670,7 @@ if (screen === 'colleghi') {
 
           <Text
             style={{
-              color: 'white',
+              color: coloreStileTema(paletteHome, 'white', 'color'),
               fontSize: 30,
               fontWeight: '900',
               marginTop: 5,
@@ -9374,7 +10681,7 @@ if (screen === 'colleghi') {
 
     <Text
       style={{
-        color: '#9fb2d9',
+        color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
         fontSize: 13,
         fontWeight: '700',
         marginTop: 8,
@@ -9385,14 +10692,77 @@ if (screen === 'colleghi') {
 
     <Text
       style={{
-        color: '#43ed63',
+        color: coloreStileTema(paletteHome, '#43ed63', 'color'),
         fontSize: 22,
         fontWeight: '900',
         marginTop: 2,
       }}
     >
-      € {nettoStimatoAdOggi.toFixed(2)}
+      {nettoStimatoAdOggi == null
+        ? 'Da configurare'
+        : `€ ${nettoStimatoAdOggi.toFixed(2)}`}
     </Text>
+
+    {stipendioTipoOperatore === 'fiduciario' &&
+     !profiloFiscaleFiduciarioAdOggiDisponibile ? (
+      <View
+        style={{
+          marginTop: 14,
+          padding: 14,
+          borderRadius: 16,
+          backgroundColor: coloreStileTema(paletteHome, 'rgba(49,84,255,0.10)', 'backgroundColor'),
+          borderWidth: 1,
+          borderColor: coloreStileTema(paletteHome, 'rgba(111,134,255,0.40)', 'borderColor'),
+        }}
+      >
+        <Text
+          style={{
+            color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
+            fontSize: 13,
+            fontWeight: '900',
+          }}
+        >
+          Calibra la stima del netto
+        </Text>
+
+        <Text
+          style={{
+            color: coloreStileTema(paletteHome, '#9FB2D9', 'color'),
+            fontSize: 11,
+            lineHeight: 16,
+            marginTop: 5,
+          }}
+        >
+          Usa una tua busta paga una sola volta. L'app ricaverà il tuo
+          profilo e lo userà automaticamente per le stime successive.
+        </Text>
+
+        <TouchableOpacity
+          onPress={() => {
+            setMostraImportiCalcolo(true);
+            setScreen('configuraStipendio');
+          }}
+          style={{
+            marginTop: 11,
+            backgroundColor: coloreStileTema(paletteHome, '#3154ff', 'backgroundColor'),
+            borderRadius: 12,
+            paddingVertical: 11,
+            paddingHorizontal: 14,
+            alignItems: 'center',
+          }}
+        >
+          <Text
+            style={{
+              color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
+              fontSize: 11,
+              fontWeight: '900',
+            }}
+          >
+            CONFIGURA STIMA NETTO
+          </Text>
+        </TouchableOpacity>
+      </View>
+    ) : null}
           </>
         ) : (
           <View
@@ -9403,7 +10773,7 @@ if (screen === 'colleghi') {
           >
             <Text
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 18,
                 fontWeight: '900',
                 lineHeight: 24,
@@ -9414,7 +10784,7 @@ if (screen === 'colleghi') {
 
             <Text
               style={{
-                color: '#B9C6E2',
+                color: coloreStileTema(paletteHome, '#B9C6E2', 'color'),
                 fontSize: 13,
                 fontWeight: '700',
                 lineHeight: 19,
@@ -9429,13 +10799,13 @@ if (screen === 'colleghi') {
 
         <View
           style={{
-          backgroundColor: '#09182C',
+          backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surface', '#09182C'), 'backgroundColor'),
           borderRadius: 20,
           padding: 17,
           marginBottom: 16,
           borderWidth: 1,
-          borderColor: '#2E5A83',
-          shadowColor: '#40D7FF',
+          borderColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'border', '#2E5A83'), 'borderColor'),
+          shadowColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#40D7FF'), 'shadowColor'),
           shadowOpacity: 0.12,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 5 },
@@ -9443,7 +10813,7 @@ if (screen === 'colleghi') {
         >
           <Text
             style={{
-              color: '#5a8cff',
+              color: coloreStileTema(paletteHome, '#5a8cff', 'color'),
               fontSize: 11,
               fontWeight: '900',
             }}
@@ -9453,7 +10823,7 @@ if (screen === 'colleghi') {
 
           <Text
             style={{
-              color: '#35e58b',
+              color: coloreStileTema(paletteHome, '#35e58b', 'color'),
               fontSize: 27,
               fontWeight: '900',
               marginTop: 5,
@@ -9466,7 +10836,7 @@ if (screen === 'colleghi') {
         <View style={{ marginTop: 7 }}>
           <Text
             style={{
-              color: '#8FA5CC',
+              color: coloreStileTema(paletteHome, '#8FA5CC', 'color'),
               fontSize: 10,
               fontWeight: '800',
             }}
@@ -9476,20 +10846,22 @@ if (screen === 'colleghi') {
 
           <Text
             style={{
-              color: '#43E6A3',
+              color: coloreStileTema(paletteHome, '#43E6A3', 'color'),
               fontSize: 18,
               fontWeight: '900',
               marginTop: 2,
             }}
           >
-            ≈ € {nettoPrevistoFineMese.toFixed(2)}
+            {nettoPrevistoFineMese == null
+              ? 'Netto non disponibile'
+              : `≈ € ${nettoPrevistoFineMese.toFixed(2)}`}
           </Text>
         </View>
 
 
           <Text
             style={{
-              color: '#9fb2d9',
+              color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
               fontSize: 12,
               marginTop: 7,
             }}
@@ -9514,11 +10886,11 @@ if (screen === 'colleghi') {
             flexDirection: 'row',
             alignItems: 'center',
 
-            backgroundColor: 'rgba(15,42,79,0.96)',
+            backgroundColor: coloreStileTema(paletteHome, 'rgba(15,42,79,0.96)', 'backgroundColor'),
             borderWidth: 1,
-            borderColor: 'rgba(89,225,255,0.48)',
+            borderColor: coloreStileTema(paletteHome, 'rgba(89,225,255,0.48)', 'borderColor'),
 
-            shadowColor: '#50E4FF',
+            shadowColor: coloreStileTema(paletteHome, '#50E4FF', 'shadowColor'),
             shadowOpacity: 0.20,
             shadowRadius: 15,
             shadowOffset: { width: 0, height: 6 },
@@ -9532,22 +10904,22 @@ if (screen === 'colleghi') {
               alignItems: 'center',
               justifyContent: 'center',
               marginRight: 13,
-              backgroundColor: 'rgba(74,207,255,0.14)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(74,207,255,0.14)', 'backgroundColor'),
               borderWidth: 1,
-              borderColor: 'rgba(103,231,255,0.36)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(103,231,255,0.36)', 'borderColor'),
             }}
           >
             <Ionicons
               name="document-text-outline"
               size={25}
-              color="#74ECFF"
+              color={coloreStileTema(paletteHome, "#74ECFF", 'color')}
             />
           </View>
 
           <View style={{ flex: 1 }}>
             <Text
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 15,
                 fontWeight: '900',
                 letterSpacing: 0.2,
@@ -9558,7 +10930,7 @@ if (screen === 'colleghi') {
 
             <Text
               style={{
-                color: '#9DB9D5',
+                color: coloreStileTema(paletteHome, '#9DB9D5', 'color'),
                 fontSize: 11,
                 fontWeight: '700',
                 marginTop: 4,
@@ -9572,7 +10944,7 @@ if (screen === 'colleghi') {
           <Ionicons
             name="chevron-forward"
             size={22}
-            color="#78E8FF"
+            color={coloreStileTema(paletteHome, "#78E8FF", 'color')}
           />
         </TouchableOpacity>
 
@@ -9580,13 +10952,13 @@ if (screen === 'colleghi') {
 
         <View
           style={{
-          backgroundColor: '#09182C',
+          backgroundColor: coloreStileTema(paletteHome, '#09182C', 'backgroundColor'),
           borderRadius: 22,
           padding: 18,
           marginBottom: 16,
           borderWidth: 1,
-          borderColor: '#2E537C',
-          shadowColor: '#43D5FF',
+          borderColor: coloreStileTema(paletteHome, '#2E537C', 'borderColor'),
+          shadowColor: coloreStileTema(paletteHome, '#43D5FF', 'shadowColor'),
           shadowOpacity: 0.10,
           shadowRadius: 13,
           shadowOffset: { width: 0, height: 5 },
@@ -9594,7 +10966,7 @@ if (screen === 'colleghi') {
         >
           <Text
             style={{
-              color: '#5a8cff',
+              color: coloreStileTema(paletteHome, '#5a8cff', 'color'),
               fontSize: 11,
               fontWeight: '900',
               marginBottom: 14,
@@ -9612,15 +10984,15 @@ if (screen === 'colleghi') {
             paddingVertical: 12,
             paddingHorizontal: 13,
             borderRadius: 15,
-            backgroundColor: '#0D2038',
+            backgroundColor: coloreStileTema(paletteHome, '#0D2038', 'backgroundColor'),
             borderWidth: 1,
-            borderColor: '#31506F',
+            borderColor: coloreStileTema(paletteHome, '#31506F', 'borderColor'),
           }}
           >
-            <Text style={{ color: '#dfe6ff', fontSize: 14 }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#dfe6ff', 'color'), fontSize: 14 }}>
               🕐 Ore totali
             </Text>
-            <Text style={{ color: 'white', fontSize: 15, fontWeight: '900' }}>
+            <Text style={{ color: coloreStileTema(paletteHome, 'white', 'color'), fontSize: 15, fontWeight: '900' }}>
               {oreStipendioMese.toFixed(1)} h
             </Text>
           </View>
@@ -9634,16 +11006,16 @@ if (screen === 'colleghi') {
             paddingVertical: 12,
             paddingHorizontal: 13,
             borderRadius: 15,
-            backgroundColor: '#0C1D34',
+            backgroundColor: coloreStileTema(paletteHome, '#0C1D34', 'backgroundColor'),
             borderWidth: 1,
-            borderColor: '#2B4663',
+            borderColor: coloreStileTema(paletteHome, '#2B4663', 'borderColor'),
           }}
           >
-            <Text style={{ color: '#dfe6ff', fontSize: 14 }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#dfe6ff', 'color'), fontSize: 14 }}>
               ○ Ore ordinarie
             </Text>
-            <Text style={{ color: 'white', fontSize: 15, fontWeight: '900' }}>
-              {Math.max(0, oreStipendioMese - extraStipendioMese).toFixed(1)} h
+            <Text style={{ color: coloreStileTema(paletteHome, 'white', 'color'), fontSize: 15, fontWeight: '900' }}>
+              {!haOverrideGpgMese ? `${Math.max(0, oreStipendioMese - extraStipendioMese).toFixed(1)} h` : formattaOreGpg(Math.max(0, oreStipendioMese - extraStipendioMese))}
             </Text>
           </View>
 
@@ -9656,16 +11028,16 @@ if (screen === 'colleghi') {
             paddingVertical: 12,
             paddingHorizontal: 13,
             borderRadius: 15,
-            backgroundColor: '#2A2111',
+            backgroundColor: coloreStileTema(paletteHome, '#2A2111', 'backgroundColor'),
             borderWidth: 1,
-            borderColor: '#B67A22',
+            borderColor: coloreStileTema(paletteHome, '#B67A22', 'borderColor'),
           }}
           >
-            <Text style={{ color: '#dfe6ff', fontSize: 14 }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#dfe6ff', 'color'), fontSize: 14 }}>
               ⭐ Straordinari
             </Text>
-            <Text style={{ color: '#ffd54a', fontSize: 15, fontWeight: '900' }}>
-              {extraStipendioMese.toFixed(1)} h
+            <Text style={{ color: coloreStileTema(paletteHome, '#ffd54a', 'color'), fontSize: 15, fontWeight: '900' }}>
+              {!haOverrideGpgMese ? `${extraStipendioMese.toFixed(1)} h` : formattaOreGpg(extraStipendioMese)}
             </Text>
           </View>
 
@@ -9688,7 +11060,7 @@ if (screen === 'colleghi') {
         >
           <Text
             style={{
-              color: '#75a0ff',
+              color: coloreStileTema(paletteHome, '#75a0ff', 'color'),
               fontSize: 12,
               fontWeight: '800',
             }}
@@ -9702,9 +11074,9 @@ if (screen === 'colleghi') {
         {mostraDettaglioStraordinari && (
           <View
             style={{
-              backgroundColor: '#09162b',
+              backgroundColor: coloreStileTema(paletteHome, '#09162b', 'backgroundColor'),
               borderWidth: 1,
-              borderColor: '#29466f',
+              borderColor: coloreStileTema(paletteHome, '#29466f', 'borderColor'),
               borderRadius: 14,
               padding: 12,
               marginBottom: 12,
@@ -9712,7 +11084,7 @@ if (screen === 'colleghi') {
           >
             <Text
               style={{
-                color: 'white',
+                color: coloreStileTema(paletteHome, 'white', 'color'),
                 fontSize: 13,
                 fontWeight: '900',
                 marginBottom: 3,
@@ -9726,7 +11098,7 @@ if (screen === 'colleghi') {
 
             <Text
               style={{
-                color: '#8fa5cc',
+                color: coloreStileTema(paletteHome, '#8fa5cc', 'color'),
                 fontSize: 11,
                 marginBottom: 10,
               }}
@@ -9745,7 +11117,7 @@ if (screen === 'colleghi') {
             0 ? (
               <Text
                 style={{
-                  color: '#aab8d1',
+                  color: coloreStileTema(paletteHome, '#aab8d1', 'color'),
                   fontSize: 12,
                 }}
               >
@@ -9769,13 +11141,13 @@ if (screen === 'colleghi') {
                           ? 0
                           : 1,
                       borderBottomColor:
-                        '#162b49',
+                        coloreStileTema(paletteHome, '#162b49', 'borderBottomColor'),
                     }}
                   >
                     <View>
                       <Text
                         style={{
-                          color: '#dfe6ff',
+                          color: coloreStileTema(paletteHome, '#dfe6ff', 'color'),
                           fontSize: 12,
                           fontWeight: '700',
                         }}
@@ -9785,7 +11157,7 @@ if (screen === 'colleghi') {
 
                       <Text
                         style={{
-                          color: '#8295b7',
+                          color: coloreStileTema(paletteHome, '#8295b7', 'color'),
                           fontSize: 10,
                           marginTop: 2,
                         }}
@@ -9797,12 +11169,12 @@ if (screen === 'colleghi') {
 
                     <Text
                       style={{
-                        color: '#ffd54a',
+                        color: coloreStileTema(paletteHome, '#ffd54a', 'color'),
                         fontSize: 12,
                         fontWeight: '900',
                       }}
                     >
-                      +{riga.extra.toFixed(1)} h
+                      +{!haOverrideGpgMese ? `${riga.extra.toFixed(1)} h` : formattaOreGpg(riga.extra)}
                     </Text>
                   </View>
                 )
@@ -9814,7 +11186,7 @@ if (screen === 'colleghi') {
                 marginTop: 8,
                 paddingTop: 9,
                 borderTopWidth: 1,
-                borderTopColor: '#29466f',
+                borderTopColor: coloreStileTema(paletteHome, '#29466f', 'borderTopColor'),
                 flexDirection: 'row',
                 justifyContent:
                   'space-between',
@@ -9822,7 +11194,7 @@ if (screen === 'colleghi') {
             >
               <Text
                 style={{
-                  color: '#dfe6ff',
+                  color: coloreStileTema(paletteHome, '#dfe6ff', 'color'),
                   fontWeight: '800',
                   fontSize: 12,
                 }}
@@ -9832,12 +11204,12 @@ if (screen === 'colleghi') {
 
               <Text
                 style={{
-                  color: '#ffd54a',
+                  color: coloreStileTema(paletteHome, '#ffd54a', 'color'),
                   fontWeight: '900',
                   fontSize: 13,
                 }}
               >
-                {extraStipendioMese.toFixed(1)} h
+                {!haOverrideGpgMese ? `${extraStipendioMese.toFixed(1)} h` : formattaOreGpg(extraStipendioMese)}
               </Text>
             </View>
           </View>
@@ -9852,19 +11224,19 @@ if (screen === 'colleghi') {
               marginBottom: 12,
             }}
           >
-            <Text style={{ color: '#dfe6ff', fontSize: 14 }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#dfe6ff', 'color'), fontSize: 14 }}>
               🌙 Turni notturni
             </Text>
-            <Text style={{ color: '#c7b8ff', fontSize: 15, fontWeight: '900' }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#c7b8ff', 'color'), fontSize: 15, fontWeight: '900' }}>
               {statistiche.notti}
             </Text>
           </View>
 
 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-  <Text style={{ color: '#dfe6ff', fontSize: 14 }}>
+  <Text style={{ color: coloreStileTema(paletteHome, '#dfe6ff', 'color'), fontSize: 14 }}>
     ☀️ Ore domenicali
   </Text>
-  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>
+  <Text style={{ color: coloreStileTema(paletteHome, '#FFFFFF', 'color'), fontSize: 15, fontWeight: '900' }}>
     {oreDomenicaliMese.toFixed(1)} h
   </Text>
 </View>
@@ -9872,7 +11244,7 @@ if (screen === 'colleghi') {
           <View
             style={{
               height: 1,
-              backgroundColor: '#284cff',
+              backgroundColor: coloreStileTema(paletteHome, '#284cff', 'backgroundColor'),
               marginVertical: 4,
               marginBottom: 12,
             }}
@@ -9885,10 +11257,10 @@ if (screen === 'colleghi') {
               alignItems: 'center',
             }}
           >
-            <Text style={{ color: '#dfe6ff', fontSize: 14 }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#dfe6ff', 'color'), fontSize: 14 }}>
               📅 Giorni lavorati
             </Text>
-            <Text style={{ color: '#35e58b', fontSize: 15, fontWeight: '900' }}>
+            <Text style={{ color: coloreStileTema(paletteHome, '#35e58b', 'color'), fontSize: 15, fontWeight: '900' }}>
               {giornateStipendioMese.filter(
   (t) => t.riposo_lavorato !== true
 ).length}
@@ -9899,7 +11271,7 @@ if (screen === 'colleghi') {
         <TouchableOpacity
           onPress={() => setScreen('configuraStipendio')}
           style={{
-            backgroundColor: '#284cff',
+            backgroundColor: coloreStileTema(paletteHome, '#284cff', 'backgroundColor'),
             borderRadius: 14,
             padding: 14,
             marginTop: 8,
@@ -9908,7 +11280,7 @@ if (screen === 'colleghi') {
         >
           <Text
             style={{
-              color: 'white',
+              color: coloreStileTema(paletteHome, 'white', 'color'),
               fontSize: 14,
               fontWeight: '900',
             }}
@@ -9923,7 +11295,7 @@ if (screen === 'colleghi') {
   
   if (screen === 'controlloCedolino') {
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('stipendio')} />
 
         <ScrollView
@@ -10017,7 +11389,7 @@ if (screen === 'colleghi') {
               {
                 app: Number(oreNotturneMese || 0),
                 ced: cedolinoNotturno,
-                tariffa: tariffaPiantonamentoNotturno,
+                tariffa: null,
               },
               {
                 app: Number(oreFestiveMese || 0),
@@ -10276,7 +11648,7 @@ if (screen === 'colleghi') {
                 app: Number(oreNotturneMese || 0),
                 value: cedolinoNotturno,
                 setValue: setCedolinoNotturno,
-                tariffa: tariffaPiantonamentoNotturno,
+                tariffa: null,
               },
               {
                 label: 'FESTIVI',
@@ -10443,6 +11815,433 @@ if (screen === 'colleghi') {
             })}
 
             
+
+          {isFiduciario ? (
+            <View
+              style={{
+                marginTop: 18,
+                marginBottom: mostraPrecisioneCedolinoFiduciario ? 4 : 16,
+                padding: 17,
+                borderRadius: 24,
+                backgroundColor: 'rgba(20,48,72,0.94)',
+                borderWidth: 1,
+                borderColor: 'rgba(89,211,255,0.30)',
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <View
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 14,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(89,211,255,0.10)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(89,211,255,0.22)',
+                    marginRight: 12,
+                  }}
+                >
+                  <Ionicons
+                    name="document-text-outline"
+                    size={21}
+                    color="#79ECFF"
+                  />
+                </View>
+
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: 15,
+                      fontWeight: '900',
+                    }}
+                  >
+                    Rendi la stima più precisa
+                  </Text>
+
+                  <Text
+                    style={{
+                      color: '#91A9C2',
+                      fontSize: 10,
+                      lineHeight: 15,
+                      fontWeight: '700',
+                      marginTop: 4,
+                    }}
+                  >
+                    Facoltativo. Usa una tua busta paga per insegnare
+                    all'app come vengono classificate realmente le tue ore.
+                  </Text>
+                </View>
+              </View>
+
+              {riconciliazionePayrollFiduciario ? (
+                <View
+                  style={{
+                    marginTop: 12,
+                    paddingVertical: 9,
+                    paddingHorizontal: 11,
+                    borderRadius: 12,
+                    backgroundColor: 'rgba(83,232,188,0.09)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(83,232,188,0.24)',
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: '#78EDC7',
+                      fontSize: 10,
+                      fontWeight: '900',
+                    }}
+                  >
+                    ✓ Cedolino già utilizzato per questo mese
+                  </Text>
+                </View>
+              ) : null}
+
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() =>
+                  setMostraPrecisioneCedolinoFiduciario(
+                    !mostraPrecisioneCedolinoFiduciario
+                  )
+                }
+                style={{
+                  marginTop: 13,
+                  paddingVertical: 12,
+                  paddingHorizontal: 13,
+                  borderRadius: 13,
+                  backgroundColor: mostraPrecisioneCedolinoFiduciario
+                    ? 'rgba(89,211,255,0.08)'
+                    : '#3154ff',
+                  borderWidth: 1,
+                  borderColor: mostraPrecisioneCedolinoFiduciario
+                    ? 'rgba(89,211,255,0.25)'
+                    : '#6f86ff',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text
+                  style={{
+                    color: '#FFFFFF',
+                    fontSize: 10,
+                    fontWeight: '900',
+                    marginRight: 7,
+                  }}
+                >
+                  {mostraPrecisioneCedolinoFiduciario
+                    ? 'NASCONDI DATI AVANZATI'
+                    : riconciliazionePayrollFiduciario
+                    ? 'VEDI / MODIFICA DATI DEL CEDOLINO'
+                    : 'USA UNA BUSTA PAGA'}
+                </Text>
+
+                <Ionicons
+                  name={
+                    mostraPrecisioneCedolinoFiduciario
+                      ? 'chevron-up'
+                      : 'chevron-down'
+                  }
+                  size={15}
+                  color="#FFFFFF"
+                />
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
+          {isFiduciario && mostraPrecisioneCedolinoFiduciario ? (
+            <View
+              style={{
+                marginTop: 18,
+                marginBottom: 16,
+                padding: 17,
+                borderRadius: 24,
+                backgroundColor: 'rgba(24,38,78,0.94)',
+                borderWidth: 1,
+                borderColor: 'rgba(120,116,255,0.40)',
+              }}
+            >
+              <Text
+                style={{
+                  color: '#AAA4FF',
+                  fontSize: 10,
+                  fontWeight: '900',
+                  letterSpacing: 1,
+                }}
+              >
+                DATI DELLA BUSTA PAGA · {String(mese + 1).padStart(2, '0')}/{anno}
+              </Text>
+
+              <Text
+                style={{
+                  color: '#AAB9D0',
+                  fontSize: 10,
+                  lineHeight: 15,
+                  marginTop: 7,
+                  marginBottom: 13,
+                  fontWeight: '700',
+                }}
+              >
+                Copia qui le ore e gli importi riportati nella tua busta paga.
+                Servono solo a rendere più preciso questo mese e non modificano gli altri mesi.
+              </Text>
+
+              {[
+                ['Straordinario feriale diurno 25% · ore', 'straordinario25'],
+                ['Straordinario feriale notturno 35% · ore', 'straordinario35'],
+                ['Straordinario festivo diurno 50% · ore', 'straordinario50'],
+                ['Straordinario festivo notturno 60% · ore', 'straordinario60'],
+                ['Domenicale diurna · ore', 'domenicaleDiurno'],
+                ['Domenicale notturna · ore', 'domenicaleNotturno'],
+                ['Festiva diurna · ore', 'festivoDiurno'],
+                ['Festiva notturna · ore', 'festivoNotturno'],
+                ['Competenze imponibili del mese · €', 'competenzeImponibili'],
+                ['Competenze esenti del mese · €', 'competenzeEsenti'],
+                ['Trattenute del mese · €', 'trattenute'],
+              ].map(([label, campo]) => (
+                <View key={campo} style={{ marginTop: 9 }}>
+                  <Text
+                    style={{
+                      color: '#CBD5EA',
+                      fontSize: 9,
+                      fontWeight: '800',
+                      marginBottom: 5,
+                    }}
+                  >
+                    {label}
+                  </Text>
+
+                  <TextInput
+                    value={riconciliazioneCedolinoDraft[campo]}
+                    onChangeText={(valore) =>
+                      setRiconciliazioneCedolinoDraft(
+                        (precedente) => ({
+                          ...precedente,
+                          [campo]: valore,
+                        })
+                      )
+                    }
+                    keyboardType="decimal-pad"
+                    placeholder="0,00"
+                    placeholderTextColor="#617493"
+                    style={{
+                      backgroundColor: '#091936',
+                      color: '#FFFFFF',
+                      borderRadius: 12,
+                      padding: 11,
+                      borderWidth: 1,
+                      borderColor: 'rgba(120,116,255,0.24)',
+                    }}
+                  />
+                </View>
+              ))}
+
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={async () => {
+                  const numero = (valore) => {
+                    const n = Number(
+                      String(valore || '')
+                        .trim()
+                        .replace(',', '.')
+                    );
+
+                    return Number.isFinite(n)
+                      ? Math.max(0, n)
+                      : 0;
+                  };
+
+                  const voci = [];
+
+                  const imponibili = numero(
+                    riconciliazioneCedolinoDraft.competenzeImponibili
+                  );
+
+                  const esenti = numero(
+                    riconciliazioneCedolinoDraft.competenzeEsenti
+                  );
+
+                  const trattenute = numero(
+                    riconciliazioneCedolinoDraft.trattenute
+                  );
+
+                  if (imponibili > 0) {
+                    voci.push({
+                      id: 'riconciliazione-imponibili',
+                      descrizione: 'Competenze imponibili cedolino',
+                      importo: imponibili,
+                      natura: 'imponibile',
+                    });
+                  }
+
+                  if (esenti > 0) {
+                    voci.push({
+                      id: 'riconciliazione-esenti',
+                      descrizione: 'Competenze esenti cedolino',
+                      importo: esenti,
+                      natura: 'esente',
+                    });
+                  }
+
+                  if (trattenute > 0) {
+                    voci.push({
+                      id: 'riconciliazione-trattenute',
+                      descrizione: 'Trattenute cedolino',
+                      importo: trattenute,
+                      natura: 'trattenuta',
+                    });
+                  }
+
+                  const riconciliazione = {
+                    straordinari: {
+                      ferialeDiurno25: numero(
+                        riconciliazioneCedolinoDraft.straordinario25
+                      ),
+                      ferialeNotturno35: numero(
+                        riconciliazioneCedolinoDraft.straordinario35
+                      ),
+                      festivoDiurno50: numero(
+                        riconciliazioneCedolinoDraft.straordinario50
+                      ),
+                      festivoNotturno60: numero(
+                        riconciliazioneCedolinoDraft.straordinario60
+                      ),
+                    },
+
+                    maggiorazioni: {
+                      domenicaleDiurno: numero(
+                        riconciliazioneCedolinoDraft.domenicaleDiurno
+                      ),
+                      domenicaleNotturno: numero(
+                        riconciliazioneCedolinoDraft.domenicaleNotturno
+                      ),
+                      festivoDiurno: numero(
+                        riconciliazioneCedolinoDraft.festivoDiurno
+                      ),
+                      festivoNotturno: numero(
+                        riconciliazioneCedolinoDraft.festivoNotturno
+                      ),
+                    },
+
+                    voci,
+                  };
+
+                  try {
+                    const raw = await AsyncStorage.getItem(
+                      '@vigilanza_fiduciari_riconciliazioni'
+                    );
+
+                    const archivio = raw
+                      ? JSON.parse(raw)
+                      : {};
+
+                    const chiave =
+                      `${anno}-${String(mese + 1).padStart(2, '0')}`;
+
+                    archivio[chiave] = riconciliazione;
+
+                    await AsyncStorage.setItem(
+                      '@vigilanza_fiduciari_riconciliazioni',
+                      JSON.stringify(archivio)
+                    );
+
+                    setRiconciliazionePayrollFiduciario(
+                      riconciliazione
+                    );
+
+                    Alert.alert(
+                      'Stima aggiornata ✅',
+                      'Questo mese ora usa anche i dati della tua busta paga. Gli altri mesi restano automatici.'
+                    );
+                  } catch (error) {
+                    Alert.alert(
+                      'Errore',
+                      'Non è stato possibile salvare la riconciliazione.'
+                    );
+                  }
+                }}
+                style={{
+                  marginTop: 17,
+                  backgroundColor: '#4D4BFF',
+                  borderRadius: 14,
+                  paddingVertical: 14,
+                  alignItems: 'center',
+                }}
+              >
+                <Text
+                  style={{
+                    color: '#FFFFFF',
+                    fontSize: 11,
+                    fontWeight: '900',
+                  }}
+                >
+                  USA QUESTI DATI PER MIGLIORARE LA STIMA
+                </Text>
+              </TouchableOpacity>
+
+              {riconciliazionePayrollFiduciario ? (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={async () => {
+                    try {
+                      const raw = await AsyncStorage.getItem(
+                        '@vigilanza_fiduciari_riconciliazioni'
+                      );
+
+                      const archivio = raw
+                        ? JSON.parse(raw)
+                        : {};
+
+                      const chiave =
+                        `${anno}-${String(mese + 1).padStart(2, '0')}`;
+
+                      delete archivio[chiave];
+
+                      await AsyncStorage.setItem(
+                        '@vigilanza_fiduciari_riconciliazioni',
+                        JSON.stringify(archivio)
+                      );
+
+                      setRiconciliazionePayrollFiduciario(null);
+
+                      Alert.alert(
+                        'Dati rimossi',
+                        'Il mese è tornato al calcolo automatico dai turni.'
+                      );
+                    } catch (error) {
+                      Alert.alert(
+                        'Errore',
+                        'Non è stato possibile rimuovere la riconciliazione.'
+                      );
+                    }
+                  }}
+                  style={{
+                    marginTop: 10,
+                    paddingVertical: 10,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: '#FF9AA7',
+                      fontSize: 10,
+                      fontWeight: '900',
+                    }}
+                  >
+                    RIMUOVI DATI BUSTA PAGA DEL MESE
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null}
+
           {/* ===== MINI CARD NOTTURNO FESTIVI ===== */}
           <View
             style={{
@@ -10662,7 +12461,7 @@ if (screen === 'colleghi') {
 
 if (screen === 'configuraStipendio') {
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('stipendio')} />
 
         <Text
@@ -10791,6 +12590,10 @@ if (screen === 'configuraStipendio') {
             activeOpacity={0.82}
             onPress={() => {
               setStipendioTipoOperatore('fiduciario');
+
+              if (!configurazioneStipendioEsistente) {
+                setStipendioCalcoloStraordinari('settimanale');
+              }
 
               if (
                 !['A', 'B', 'C', 'D', 'E'].includes(
@@ -11197,7 +13000,9 @@ if (screen === 'configuraStipendio') {
                         fontWeight: '900',
                       }}
                     >
-                      Importi di calcolo
+                      {stipendioTipoOperatore === 'fiduciario'
+                        ? 'Opzioni avanzate'
+                        : 'Importi di calcolo'}
                     </Text>
 
                     <Text
@@ -11205,9 +13010,14 @@ if (screen === 'configuraStipendio') {
                         color: '#8fa5cc',
                         fontSize: 12,
                         marginTop: 4,
+                        lineHeight: 17,
                       }}
                     >
-                      {stipendioProfiloCalcolo === 'automatico'
+                      {stipendioTipoOperatore === 'fiduciario'
+                        ? stipendioProfiloCalcolo === 'automatico'
+                          ? 'Il calcolo CCNL funziona già automaticamente. Apri solo se devi inserire scatti, indennità o dati del cedolino.'
+                          : 'Apri per modificare importi, indennità e parametri personalizzati.'
+                        : stipendioProfiloCalcolo === 'automatico'
                         ? 'Valori gestiti automaticamente'
                         : 'Inserisci i valori della tua busta paga'}
                     </Text>
@@ -11223,6 +13033,8 @@ if (screen === 'configuraStipendio') {
                   >
                     {mostraImportiCalcolo
                       ? 'Chiudi ▲'
+                      : stipendioTipoOperatore === 'fiduciario'
+                      ? 'Apri ›'
                       : 'Modifica ›'}
                   </Text>
                 </View>
@@ -11460,6 +13272,173 @@ if (screen === 'configuraStipendio') {
               />
             </View>
           ))}
+
+          <View
+            style={{
+              marginTop: 22,
+              paddingTop: 18,
+              borderTopWidth: 1,
+              borderTopColor: 'rgba(111,234,255,0.20)',
+            }}
+          >
+            <Text
+              style={{
+                color: '#6FEAFF',
+                fontWeight: '900',
+                fontSize: 12,
+              }}
+            >
+              CALIBRA STIMA NETTO
+            </Text>
+
+            <Text
+              style={{
+                color: '#8FA5CC',
+                fontSize: 9,
+                lineHeight: 13,
+                marginTop: 6,
+                marginBottom: 10,
+              }}
+            >
+              Prendi un tuo cedolino reale e copia questi valori.
+              L'app ricaverà automaticamente il profilo necessario
+              per stimare il netto dei mesi successivi.
+            </Text>
+
+            {[
+              [
+                'Imponibile previdenziale · €',
+                stipendioImponibilePrevidenzialeFiduciario,
+                setStipendioImponibilePrevidenzialeFiduciario,
+                'Es. 1761,00',
+              ],
+              [
+                'Imponibile fiscale / IRPEF · €',
+                stipendioImponibileFiscaleFiduciario,
+                setStipendioImponibileFiscaleFiduciario,
+                'Es. 1191,25',
+              ],
+              [
+                'Contributi totali · €',
+                stipendioContributiCedolinoFiduciario,
+                setStipendioContributiCedolinoFiduciario,
+                'Es. 174,43',
+              ],
+              [
+                'IRPEF del mese · €',
+                stipendioIrpefCedolinoFiduciario,
+                setStipendioIrpefCedolinoFiduciario,
+                'Es. 55,15',
+              ],
+              [
+                'Addizionali totali · €',
+                stipendioAddizionaliFiduciario,
+                setStipendioAddizionaliFiduciario,
+                'Es. 43,49',
+              ],
+              [
+                'Altre trattenute · €',
+                stipendioAltreTrattenuteFiscaliFiduciario,
+                setStipendioAltreTrattenuteFiscaliFiduciario,
+                'Es. 26,55',
+              ],
+            ].map(([label, value, setter, placeholder]) => (
+              <View key={label} style={{ marginTop: 10 }}>
+                <Text
+                  style={{
+                    color: '#dfe6ff',
+                    fontSize: 10,
+                    fontWeight: '700',
+                  }}
+                >
+                  {label}
+                </Text>
+
+                <TextInput
+                  value={value}
+                  onChangeText={setter}
+                  keyboardType="decimal-pad"
+                  placeholder={placeholder}
+                  placeholderTextColor="#7184aa"
+                  style={{
+                    backgroundColor: '#091936',
+                    color: 'white',
+                    borderRadius: 12,
+                    padding: 11,
+                    marginTop: 5,
+                  }}
+                />
+              </View>
+            ))}
+
+            <TouchableOpacity
+              onPress={() => {
+                const calibrazione = calibraProfiloFiscaleFiduciari({
+                  imponibilePrevidenziale:
+                    stipendioImponibilePrevidenzialeFiduciario,
+                  imponibileFiscale:
+                    stipendioImponibileFiscaleFiduciario,
+                  contributi:
+                    stipendioContributiCedolinoFiduciario,
+                  irpefMese:
+                    stipendioIrpefCedolinoFiduciario,
+                  addizionali:
+                    stipendioAddizionaliFiduciario,
+                  altreTrattenute:
+                    stipendioAltreTrattenuteFiscaliFiduciario,
+                });
+
+                if (!calibrazione.disponibile) {
+                  Alert.alert(
+                    'Dati incompleti',
+                    'Controlla imponibile previdenziale, contributi e IRPEF del mese.'
+                  );
+                  return;
+                }
+
+                setStipendioAliquotaContributivaFiduciario(
+                  String(calibrazione.aliquotaContributiva)
+                );
+                setStipendioAliquotaFiscaleFiduciario(
+                  String(calibrazione.aliquotaFiscale)
+                );
+
+                Alert.alert(
+                  'Calibrazione completata ✅',
+                  'Il profilo è stato ricavato dal cedolino. Ora salva la configurazione.'
+                );
+              }}
+              style={{
+                marginTop: 16,
+                backgroundColor: '#3154ff',
+                borderRadius: 12,
+                paddingVertical: 13,
+                alignItems: 'center',
+              }}
+            >
+              <Text
+                style={{
+                  color: 'white',
+                  fontWeight: '900',
+                  fontSize: 12,
+                }}
+              >
+                CALIBRA DAL CEDOLINO
+              </Text>
+            </TouchableOpacity>
+
+            <Text
+              style={{
+                color: '#FFD66B',
+                fontSize: 9,
+                lineHeight: 13,
+                marginTop: 10,
+              }}
+            >
+              La calibrazione serve solo alla stima del netto.
+              Ore, straordinari e competenze lorde non vengono modificati.
+            </Text>
+          </View>
         </View>
       ) : null}
 
@@ -11698,6 +13677,14 @@ if (screen === 'configuraStipendio') {
                   altreImponibiliFiduciario: stipendioAltreImponibiliFiduciario,
                   altreEsentiFiduciario: stipendioAltreEsentiFiduciario,
                   trattenuteFiduciario: stipendioTrattenuteFiduciario,
+                  aliquotaContributivaFiduciario: stipendioAliquotaContributivaFiduciario,
+                  aliquotaFiscaleFiduciario: stipendioAliquotaFiscaleFiduciario,
+                  addizionaliFiduciario: stipendioAddizionaliFiduciario,
+                  altreTrattenuteFiscaliFiduciario: stipendioAltreTrattenuteFiscaliFiduciario,
+                  imponibilePrevidenzialeFiduciario: stipendioImponibilePrevidenzialeFiduciario,
+                  imponibileFiscaleFiduciario: stipendioImponibileFiscaleFiduciario,
+                  contributiCedolinoFiduciario: stipendioContributiCedolinoFiduciario,
+                  irpefCedolinoFiduciario: stipendioIrpefCedolinoFiduciario,
                 })
               );
 
@@ -11736,13 +13723,20 @@ if (screen === 'configuraStipendio') {
     );
   }
 
+  if (screen === 'chatArchiviate') {
+    return <Screen homePalette={paletteHome}>
+      <Back paletteHome={paletteHome} onPress={() => setScreen('listaChat')} />
+      <ChatArchivedContent paletteHome={paletteHome} />
+    </Screen>;
+  }
+
   if (screen === 'listaChat') {
     return (
-      <Screen>
-        <Back onPress={() => setScreen('home')} />
+      <Screen homePalette={paletteHome}>
+        <Back paletteHome={paletteHome} onPress={() => setScreen(origineSocial ? 'social' : 'home')} />
 
         <Text style={{
-          color: 'white',
+          color: coloreStileTema(paletteHome, 'white', 'color'),
           fontSize: 30,
           fontWeight: '900',
           marginBottom: 6
@@ -11751,55 +13745,35 @@ if (screen === 'configuraStipendio') {
         </Text>
 
         <Text style={{
-          color: '#9fb2d9',
+          color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
           fontSize: 15,
           marginBottom: 22
         }}>
           Messaggi con i tuoi colleghi
         </Text>
 
-        {colleghi.length === 0 ? (
-          <Text style={{ color: '#9fb2d9', fontSize: 16 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Apri Archiviate" onPress={() => setScreen('chatArchiviate')}
+          style={{ minHeight: 48, padding: 12, marginBottom: 16, borderRadius: 14, backgroundColor: coloreHome(paletteHome, 'surface', '#101C2D') }}>
+          <Text style={{ color: coloreHome(paletteHome, 'text', '#FFFFFF') }}>Archiviate · non disponibili in questa versione</Text>
+        </TouchableOpacity>
+
+        {conversazioniUniche(colleghi, utenteAutenticato?.id).length === 0 ? (
+          <Text style={{ color: coloreStileTema(paletteHome, '#9fb2d9', 'color'), fontSize: 16 }}>
             Nessun collega disponibile
           </Text>
         ) : (
-          colleghi.map((c) => (
-            <TouchableOpacity
-              key={c.id}
-              onPress={() => {
+          conversazioniUniche(colleghi, utenteAutenticato?.id).map((c) => (
+            <ChatConversationActions
+              key={chiaveConversazionePersonale(utenteAutenticato?.id, c.altro_user_id)}
+              identity={chiaveConversazionePersonale(utenteAutenticato?.id, c.altro_user_id)}
+              paletteHome={paletteHome}
+              onOpen={() => {
                 setCollegaSelezionato(c);
                 setChatMessaggio('');
                 setScreen('chatCollega');
               }}
-              onLongPress={() => {
-                Alert.alert(
-                  'Elimina conversazione',
-                  'Vuoi eliminare definitivamente tutti i messaggi di questa conversazione?',
-                  [
-                    { text: 'Annulla', style: 'cancel' },
-                    {
-                      text: 'Elimina',
-                      style: 'destructive',
-                      onPress: async () => {
-                        try {
-                          await eliminaConversazione(c.altro_user_id);
-                          setChatColleghiIds(prev => prev.filter(id => id !== c.altro_user_id));
-                          setChatMessaggi([]);
-                          Alert.alert('Conversazione eliminata');
-                        } catch (e) {
-                          Alert.alert(
-                            'Errore',
-                            e?.message || 'Non è stato possibile eliminare la conversazione.'
-                          );
-                        }
-                      },
-                    },
-                  ]
-                );
-
-              }}
               style={{
-          backgroundColor: '#1B2058',
+          backgroundColor: coloreStileTema(paletteHome, '#1B2058', 'backgroundColor'),
 
           borderRadius: 28,
           paddingHorizontal: 18,
@@ -11807,9 +13781,9 @@ if (screen === 'configuraStipendio') {
           marginBottom: 16,
 
           borderWidth: 1.15,
-          borderColor: '#6CDFF4',
+          borderColor: coloreStileTema(paletteHome, '#6CDFF4', 'borderColor'),
 
-          shadowColor: '#53DFF7',
+          shadowColor: coloreStileTema(paletteHome, '#53DFF7', 'shadowColor'),
           shadowOpacity: 0.42,
           shadowRadius: 18,
           shadowOffset: { width: 0, height: 7 },
@@ -11831,14 +13805,14 @@ if (screen === 'configuraStipendio') {
               width: 48,
               height: 48,
               borderRadius: 24,
-              backgroundColor: '#203D78',
+              backgroundColor: coloreStileTema(paletteHome, '#203D78', 'backgroundColor'),
               borderWidth: 1.4,
-              borderColor: '#6DEAFF',
+              borderColor: coloreStileTema(paletteHome, '#6DEAFF', 'borderColor'),
               alignItems: 'center',
               justifyContent: 'center',
               marginRight: 13,
 
-              shadowColor: '#59E8FF',
+              shadowColor: coloreStileTema(paletteHome, '#59E8FF', 'shadowColor'),
               shadowOpacity: 0.55,
               shadowRadius: 12,
               shadowOffset: { width: 0, height: 3 },
@@ -11846,7 +13820,7 @@ if (screen === 'configuraStipendio') {
           >
             <Text
               style={{
-                color: '#ECFDFF',
+                color: coloreStileTema(paletteHome, '#ECFDFF', 'color'),
                 fontSize: 14,
                 fontWeight: '900',
                 letterSpacing: 0.6,
@@ -11872,7 +13846,7 @@ if (screen === 'configuraStipendio') {
               numberOfLines={1}
               ellipsizeMode="tail"
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 18,
                 fontWeight: '900',
                 letterSpacing: -0.35,
@@ -11889,7 +13863,7 @@ if (screen === 'configuraStipendio') {
               numberOfLines={1}
               ellipsizeMode="tail"
               style={{
-                color: '#9CC7E4',
+                color: coloreStileTema(paletteHome, '#9CC7E4', 'color'),
                 fontSize: 10.5,
                 fontWeight: '700',
                 marginTop: 3,
@@ -11904,7 +13878,7 @@ if (screen === 'configuraStipendio') {
           {/* ORARIO */}
           <Text
             style={{
-              color: '#A9DDEB',
+              color: coloreStileTema(paletteHome, '#A9DDEB', 'color'),
               fontSize: 9.5,
               fontWeight: '800',
               marginLeft: 10,
@@ -11932,7 +13906,7 @@ if (screen === 'configuraStipendio') {
             marginTop: 12,
             paddingTop: 10,
             borderTopWidth: 1,
-            borderTopColor: 'rgba(108,223,244,0.14)',
+            borderTopColor: coloreStileTema(paletteHome, 'rgba(108,223,244,0.14)', 'borderTopColor'),
           }}
         >
           <Text
@@ -11943,9 +13917,9 @@ if (screen === 'configuraStipendio') {
               minWidth: 0,
 
               color:
-                (riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0
+                coloreStileTema(paletteHome, (riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0
                   ? '#F4FDFF'
-                  : '#A7BAD0',
+                  : '#A7BAD0', 'color'),
 
               fontSize: 12.5,
 
@@ -11968,21 +13942,21 @@ if (screen === 'configuraStipendio') {
                 paddingHorizontal: 6,
                 marginLeft: 10,
 
-                backgroundColor: '#5CEAFF',
+                backgroundColor: coloreStileTema(paletteHome, '#5CEAFF', 'backgroundColor'),
                 borderWidth: 1,
-                borderColor: '#D2FBFF',
+                borderColor: coloreStileTema(paletteHome, '#D2FBFF', 'borderColor'),
 
                 alignItems: 'center',
                 justifyContent: 'center',
 
-                shadowColor: '#5CEAFF',
+                shadowColor: coloreStileTema(paletteHome, '#5CEAFF', 'shadowColor'),
                 shadowOpacity: 0.75,
                 shadowRadius: 8,
               }}
             >
               <Text
                 style={{
-                  color: '#082239',
+                  color: coloreStileTema(paletteHome, '#082239', 'color'),
                   fontSize: 10,
                   fontWeight: '900',
                 }}
@@ -11996,398 +13970,13 @@ if (screen === 'configuraStipendio') {
           ) : null}
         </View>
 
-      </TouchableOpacity>
+      </ChatConversationActions>
           ))
         )}
       </Screen>
     );
   }
 
-
-  if (screen === 'listaChat') {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#080D22' }}>
-        <ScrollView
-          contentContainerStyle={{
-            padding: 22,
-            paddingBottom: 50
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => setScreen('home')}
-            style={{ marginBottom: 20 }}
-          >
-            <Text style={{ color: 'white', fontSize: 28 }}>‹</Text>
-          </TouchableOpacity>
-
-          <Text
-            style={{
-              color: 'white',
-              fontSize: 30,
-              fontWeight: '800',
-              marginBottom: 4
-            }}
-          >
-            💬 Chat
-          </Text>
-
-          <View
-        style={{
-        backgroundColor: 'rgba(44,38,108,0.72)',
-        borderRadius: 30,
-        paddingHorizontal: 21,
-        paddingVertical: 20,
-        marginBottom: 22,
-
-        borderWidth: 1.2,
-        borderColor: 'rgba(133,119,255,0.90)',
-
-        shadowColor: '#776BFF',
-        shadowOpacity: 0.62,
-        shadowRadius: 28,
-        shadowOffset: { width: 0, height: 7 },
-
-        elevation: 12,
-      }}
-      >
-        <Text
-          style={{
-            color: '#84DFFF',
-            fontSize: 10,
-            fontWeight: '900',
-            letterSpacing: 1.5,
-            marginBottom: 5,
-          }}
-        >
-          MESSAGGI
-        </Text>
-
-        <Text
-          style={{
-              color: '#FFFFFF',
-              fontSize: 27,
-              fontWeight: '900',
-              letterSpacing: -0.8,
-
-              textShadowColor: '#5DE8FF',
-              textShadowOffset: { width: 0, height: 0 },
-              textShadowRadius: 16,
-            }}
-        >
-          Le tue conversazioni
-        </Text>
-
-            {/* STATISTICHE HEADER CHAT */}
-            <Text
-              style={{
-                color: '#AEEAFF',
-                fontSize: 11.5,
-                fontWeight: '800',
-                marginTop: 7,
-                letterSpacing: 0.35,
-
-                textShadowColor: 'rgba(83,216,255,0.22)',
-                textShadowOffset: { width: 0, height: 0 },
-                textShadowRadius: 7,
-              }}
-            >
-              {`${chatColleghiIds.length} ${
-                chatColleghiIds.length === 1
-                  ? 'conversazione'
-                  : 'conversazioni'
-              } · ${Object.values(riepilogoChat || {}).reduce(
-                (tot, chat) => tot + (chat?.nonLetti || 0),
-                0
-              )} non ${
-                Object.values(riepilogoChat || {}).reduce(
-                  (tot, chat) => tot + (chat?.nonLetti || 0),
-                  0
-                ) === 1
-                  ? 'letto'
-                  : 'letti'
-              }`}
-            </Text>
-
-
-        <Text
-          style={{
-              color: '#8192A6',
-              fontSize: 12,
-              fontWeight: '500',
-              marginTop: 5,
-            }}
-        >
-          Conversazioni con i tuoi colleghi
-        </Text>
-      </View>
-
-          {colleghi.length === 0 ? (
-            <Text style={{ color: '#9fb2d9', fontSize: 16 }}>
-              Nessun collega disponibile.
-            </Text>
-          ) : (
-            colleghi
-              .filter((c) => chatColleghiIds.includes(c.altro_user_id))
-    .sort((a, b) => {
-      const dataA = riepilogoChat[a.altro_user_id]?.created_at
-        ? new Date(riepilogoChat[a.altro_user_id].created_at).getTime()
-        : 0;
-
-      const dataB = riepilogoChat[b.altro_user_id]?.created_at
-        ? new Date(riepilogoChat[b.altro_user_id].created_at).getTime()
-        : 0;
-
-      return dataB - dataA;
-    })
-              .map((c) => (
-              <TouchableOpacity
-                key={c.id}
-                onPress={() => {
-                  setCollegaSelezionato(c);
-                  setChatMessaggio('');
-                  setScreen('chatCollega');
-                }}
-                style={{
-          backgroundColor: '#FF00AA',
-          borderRadius: 34,
-          paddingHorizontal: 20,
-          paddingVertical: 20,
-          marginBottom: 18,
-          borderWidth: 4,
-          borderColor: '#00FFFF',
-          shadowColor: '#00FFFF',
-          shadowOpacity: 1,
-          shadowRadius: 25,
-          shadowOffset: { width: 0, height: 0 },
-          elevation: 15,
-        }}
-              >
-                {/* AVATAR CONVERSAZIONE */}
-        <View
-          style={{
-              width: 50,
-              height: 50,
-              borderRadius: 25,
-
-              backgroundColor:
-                (riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0
-                  ? 'rgba(37,112,154,0.90)'
-                  : 'rgba(69,60,142,0.86)',
-
-              borderWidth: 1.4,
-
-              borderColor:
-                (riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0
-                  ? '#82F3FF'
-                  : '#A296FF',
-
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 11,
-
-              shadowColor:
-                (riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0
-                  ? '#5DEBFF'
-                  : '#8C7CFF',
-
-              shadowOpacity: 0.78,
-              shadowRadius: 15,
-              shadowOffset: { width: 0, height: 4 },
-
-              elevation: 10,
-            }}
-        >
-          <View
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 19,
-              backgroundColor: '#102A46',
-              borderWidth: 1,
-              borderColor: '#2A6C91',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 10,
-            }}
-          >
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 18,
-                fontWeight: '900',
-                letterSpacing: -0.35,
-
-                textShadowColor:
-                  (riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0
-                    ? 'rgba(93,235,255,0.40)'
-                    : 'rgba(140,124,255,0.24)',
-
-                textShadowOffset: { width: 0, height: 0 },
-                textShadowRadius: 10,
-              }}
-            >
-              {`${c.profilo?.nome?.charAt(0) || ''}${c.profilo?.cognome?.charAt(0) || ''}`.toUpperCase() || 'GPG'}
-            </Text>
-          </View>
-
-          <View style={{ flex: 1 }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                color: '#FFFFFF',
-                fontSize: 16.5,
-                fontWeight: '900',
-                letterSpacing: -0.25,
-              }}
-            >
-              {c.profilo?.nome || 'Collega'} {c.profilo?.cognome || ''}
-            </Text>
-          </View>
-        </View>
-
-                <Text
-                  style={{
-            color: '#9CCDE9',
-            fontSize: 10.5,
-            fontWeight: '600',
-            marginTop: 4,
-            letterSpacing: 0.2,
-          }}
-                >
-                  {[c.profilo?.azienda, c.profilo?.codice_gpg]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-
-            {(() => {
-              const r = riepilogoChat[c.altro_user_id];
-
-              if (!r) {
-                return (
-                  <Text
-                    style={{
-                      color: '#6F89A9',
-                      fontSize: 12,
-                      marginTop: 9,
-                    }}
-                  >
-                    Nessun messaggio recente
-                  </Text>
-                );
-              }
-
-              const ora = r.created_at
-                ? new Date(r.created_at).toLocaleTimeString('it-IT', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
-                : '';
-
-              return (
-                <View
-                  style={{
-                    marginTop: 8,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      flex: 1,
-                      color:
-                        r.nonLetti > 0
-                          ? '#F4FDFF'
-                          : '#A4B7C9',
-
-                      fontSize: 13,
-
-                      fontWeight:
-                        r.nonLetti > 0
-                          ? '700'
-                          : '500',
-
-                      marginRight: 8,
-                      marginTop: 3,
-                    }}
-                  >
-                    {r.ultimoMessaggio || 'Messaggio'}
-                  </Text>
-
-                  <View
-                    style={{
-                      alignItems: 'flex-end',
-                      gap: 5,
-                    }}
-                  >
-                    
-
-                    {r.nonLetti > 0 ? (
-                      <View
-                        style={{
-                          minWidth: 22,
-                          height: 22,
-                          borderRadius: 11,
-                          paddingHorizontal: 6,
-                          backgroundColor: '#5CEAFF',
-                          borderWidth: 1,
-                          borderColor: '#C6FAFF',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-
-                          shadowColor: '#5CEAFF',
-                          shadowOpacity: 0.70,
-                          shadowRadius: 9,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: '#062033',
-                            fontSize: 10,
-                            fontWeight: '900',
-                          }}
-                        >
-                          {r.nonLetti}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })()}
-
-
-                {c.profilo?.sede ? (
-                  <Text
-                    style={{
-                      color: '#9fb2d9',
-                      marginTop: 3,
-                      fontSize: 12.5
-                    }}
-                  >
-                    📍 {c.profilo.sede}
-                  </Text>
-                ) : null}
-              
-
-        {/* SEPARATORE CONVERSAZIONE */}
-        <View
-          style={{
-            height: 1,
-            backgroundColor: '#315378',
-            marginLeft: 54,
-            marginRight: 4,
-            opacity: 0.35,
-          }}
-        />
-</TouchableOpacity>
-            ))
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
 
   if (screen === 'chatCollega') {
     const mioFallback = false;
@@ -12401,16 +13990,16 @@ if (screen === 'configuraStipendio') {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
-        <SafeAreaView style={[styles.safe, { flex: 1, backgroundColor: '#0B1E2D' }]}>
+        <SafeAreaView style={[stiliTema.safe, { flex: 1, backgroundColor: coloreStileTema(paletteHome, '#0B1E2D', 'backgroundColor', 'background') }]}>
         {/* BACK CHAT PREMIUM */}
       <View
         style={{
           alignSelf: 'flex-start',
-          backgroundColor: '#0B1E2D',
+          backgroundColor: coloreStileTema(paletteHome, '#0B1E2D', 'backgroundColor'),
           borderRadius: 15,
           borderWidth: 1,
-          borderColor: '#315276',
-          shadowColor: '#42CFFF',
+          borderColor: coloreStileTema(paletteHome, '#315276', 'borderColor'),
+          shadowColor: coloreStileTema(paletteHome, '#42CFFF', 'shadowColor'),
           shadowOpacity: 0.12,
           shadowRadius: 9,
           marginBottom: 12,
@@ -12430,7 +14019,7 @@ if (screen === 'configuraStipendio') {
           <Ionicons
             name="chevron-back"
             size={28}
-            color="#FFFFFF"
+            color={coloreStileTema(paletteHome, "#FFFFFF", 'color')}
           />
         </TouchableOpacity>
       </View>
@@ -12456,12 +14045,12 @@ if (screen === 'configuraStipendio') {
               height: 54,
               borderRadius: 27,
               marginRight: 12,
-              backgroundColor: '#284cff',
+              backgroundColor: coloreStileTema(paletteHome, '#284cff', 'backgroundColor'),
               alignItems: 'center',
               justifyContent: 'center',
             }}>
               <Text style={{
-                color: 'white',
+                color: coloreStileTema(paletteHome, 'white', 'color'),
                 fontWeight: '900',
                 fontSize: 17,
               }}>
@@ -12471,13 +14060,13 @@ if (screen === 'configuraStipendio') {
           )}
 
           <View style={{
-        backgroundColor: '#0D1728',
+        backgroundColor: coloreStileTema(paletteHome, '#0D1728', 'backgroundColor'),
         borderRadius: 22,
         padding: 16,
         marginBottom: 18,
         borderWidth: 1.2,
-        borderColor: '#29435F',
-        shadowColor: '#1B6FFF',
+        borderColor: coloreStileTema(paletteHome, '#29435F', 'borderColor'),
+        shadowColor: coloreStileTema(paletteHome, '#1B6FFF', 'shadowColor'),
         shadowOpacity: 0.04,
         shadowRadius: 14,
         shadowOffset: { width: 0, height: 6 },
@@ -12489,13 +14078,13 @@ if (screen === 'configuraStipendio') {
               width: 38,
               height: 38,
               borderRadius: 19,
-              backgroundColor: '#102A46',
+              backgroundColor: coloreStileTema(paletteHome, '#102A46', 'backgroundColor'),
               borderWidth: 1.2,
-              borderColor: '#53D8FF',
+              borderColor: coloreStileTema(paletteHome, '#53D8FF', 'borderColor'),
               alignItems: 'center',
               justifyContent: 'center',
               marginRight: 10,
-              shadowColor: '#53D8FF',
+              shadowColor: coloreStileTema(paletteHome, '#53D8FF', 'shadowColor'),
               shadowOpacity: 0.22,
               shadowRadius: 8,
               shadowOffset: { width: 0, height: 2 },
@@ -12507,9 +14096,9 @@ if (screen === 'configuraStipendio') {
               width: 48,
               height: 48,
               borderRadius: 24,
-              backgroundColor: '#183554',
+              backgroundColor: coloreStileTema(paletteHome, '#183554', 'backgroundColor'),
               borderWidth: 1,
-              borderColor: '#315B80',
+              borderColor: coloreStileTema(paletteHome, '#315B80', 'borderColor'),
               alignItems: 'center',
               justifyContent: 'center',
               marginRight: 13,
@@ -12517,7 +14106,7 @@ if (screen === 'configuraStipendio') {
           >
             <Text
               style={{
-                color: '#A9ECFF',
+                color: coloreStileTema(paletteHome, '#A9ECFF', 'color'),
                 fontSize: 13,
                 fontWeight: '900',
                 letterSpacing: 0.5,
@@ -12528,7 +14117,7 @@ if (screen === 'configuraStipendio') {
           </View>
 
           <View style={{
-        backgroundColor: 'transparent',
+        backgroundColor: coloreStileTema(paletteHome, 'transparent', 'backgroundColor'),
         borderRadius: 0,
         paddingHorizontal: 2,
         paddingVertical: 8,
@@ -12539,7 +14128,7 @@ if (screen === 'configuraStipendio') {
             <Text
               numberOfLines={1}
               style={{
-                color: '#F6F8FB',
+                color: coloreStileTema(paletteHome, '#F6F8FB', 'color'),
                 fontSize: 18.5,
                 fontWeight: '900',
                 letterSpacing: -0.3,
@@ -12564,7 +14153,7 @@ if (screen === 'configuraStipendio') {
               numberOfLines={1}
               ellipsizeMode="tail"
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 17,
                 fontWeight: '900',
                 letterSpacing: -0.25,
@@ -12577,7 +14166,7 @@ if (screen === 'configuraStipendio') {
               numberOfLines={1}
               ellipsizeMode="tail"
               style={{
-                color: '#83B9DD',
+                color: coloreStileTema(paletteHome, '#83B9DD', 'color'),
                 fontSize: 10,
                 fontWeight: '600',
                 marginTop: 2,
@@ -12593,7 +14182,7 @@ if (screen === 'configuraStipendio') {
 
 
             <Text style={{
-              color: '#9BAFC4',
+              color: coloreStileTema(paletteHome, '#9BAFC4', 'color'),
               fontSize: 12,
               fontWeight: '700',
               marginTop: 4,
@@ -12609,11 +14198,11 @@ if (screen === 'configuraStipendio') {
         style={{
           display: 'none',
           height: 1,
-          backgroundColor: '#53D8FF',
+          backgroundColor: coloreStileTema(paletteHome, '#53D8FF', 'backgroundColor'),
           opacity: 0.24,
           marginHorizontal: 4,
           marginBottom: 8,
-          shadowColor: '#53D8FF',
+          shadowColor: coloreStileTema(paletteHome, '#53D8FF', 'shadowColor'),
           shadowOpacity: 0.25,
           shadowRadius: 6,
         }}
@@ -12621,7 +14210,7 @@ if (screen === 'configuraStipendio') {
 <ScrollView
           style={{
           flex: 1,
-          backgroundColor: '#10283A',
+          backgroundColor: coloreStileTema(paletteHome, '#10283A', 'backgroundColor'),
           borderRadius: 14,
           marginBottom: 10,
           borderWidth: 0,
@@ -12649,7 +14238,7 @@ if (screen === 'configuraStipendio') {
               paddingVertical: 40,
             }}>
               <Text style={{
-                color: '#5a8cff',
+                color: coloreStileTema(paletteHome, '#5a8cff', 'color'),
                 fontWeight: '900',
                 fontSize: 12,
               }}>
@@ -12657,7 +14246,7 @@ if (screen === 'configuraStipendio') {
               </Text>
 
               <Text style={{
-                color: mioFallback ? '#BFD4F2' : '#73869A',
+                color: coloreStileTema(paletteHome, mioFallback ? '#BFD4F2' : '#73869A', 'color'),
                 fontSize: 8.5,
                 marginTop: 5,
                 alignSelf: 'flex-end',
@@ -12720,13 +14309,13 @@ if (screen === 'configuraStipendio') {
                       paddingHorizontal: 6,
                       paddingVertical: 2,
                       borderRadius: 0,
-                      backgroundColor: 'transparent',
+                      backgroundColor: coloreStileTema(paletteHome, 'transparent', 'backgroundColor'),
                       borderWidth: 0,
                     }}
                   >
                     <Text
                       style={{
-                        color: '#61778D',
+                        color: coloreStileTema(paletteHome, '#61778D', 'color'),
                         fontSize: 8.5,
                         fontWeight: '800',
                         letterSpacing: 1.0,
@@ -12766,7 +14355,7 @@ if (screen === 'configuraStipendio') {
             }}
                   style={{
               alignSelf: mio ? 'flex-end' : 'flex-start',
-              backgroundColor: mio ? '#1D6FD8' : '#152230',
+              backgroundColor: coloreStileTema(paletteHome, mio ? '#1D6FD8' : '#152230', 'backgroundColor'),
               borderRadius: 19,
               borderTopRightRadius: mio ? 6 : 19,
               borderTopLeftRadius: mio ? 19 : 6,
@@ -12775,15 +14364,15 @@ if (screen === 'configuraStipendio') {
               marginBottom: 12,
               maxWidth: '76%',
               borderWidth: 1,
-              borderColor: mio ? '#347ED9' : '#26394B',
-              shadowColor: '#000000',
+              borderColor: coloreStileTema(paletteHome, mio ? '#347ED9' : '#26394B', 'borderColor'),
+              shadowColor: coloreStileTema(paletteHome, '#000000', 'shadowColor'),
               shadowOpacity: 0.05,
               shadowRadius: 5,
               shadowOffset: { width: 0, height: 2 },
             }}
                 >
                   <Text style={{
-                color: '#F2F6FA',
+                color: coloreStileTema(paletteHome, '#F2F6FA', 'color'),
                 fontSize: 14,
                 lineHeight: 19,
                 fontWeight: '500',
@@ -12793,7 +14382,7 @@ if (screen === 'configuraStipendio') {
                   </Text>
 
                   <Text style={{
-                color: mio ? '#D2E2F2' : '#8798AA',
+                color: coloreStileTema(paletteHome, mio ? '#D2E2F2' : '#8798AA', 'color'),
                 fontSize: 9,
                 marginTop: 5,
                 alignSelf: 'flex-end',
@@ -12818,7 +14407,7 @@ if (screen === 'configuraStipendio') {
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
-          backgroundColor: 'transparent',
+          backgroundColor: coloreStileTema(paletteHome, 'transparent', 'backgroundColor'),
           borderRadius: 0,
           paddingHorizontal: 0,
           paddingTop: 6,
@@ -12831,16 +14420,16 @@ if (screen === 'configuraStipendio') {
             value={chatMessaggio}
             onChangeText={setChatMessaggio}
             placeholder="Scrivi un messaggio..."
-            placeholderTextColor="#7184aa"
+            placeholderTextColor={coloreStileTema(paletteHome, "#7184aa", 'placeholderTextColor')}
             style={{
             flex: 1,
             minHeight: 46,
             maxHeight: 105,
-            backgroundColor: '#111C29',
-            color: '#F5F7FA',
+            backgroundColor: coloreStileTema(paletteHome, '#111C29', 'backgroundColor'),
+            color: coloreStileTema(paletteHome, '#F5F7FA', 'color'),
             borderRadius: 22,
             borderWidth: 1,
-            borderColor: '#23384B',
+            borderColor: coloreStileTema(paletteHome, '#23384B', 'borderColor'),
             paddingHorizontal: 16,
             paddingVertical: 11,
             fontSize: 14,
@@ -12878,18 +14467,18 @@ if (screen === 'configuraStipendio') {
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: '#1769E0',
+              backgroundColor: coloreStileTema(paletteHome, '#1769E0', 'backgroundColor'),
               alignItems: 'center',
               justifyContent: 'center',
               borderWidth: 0,
-              shadowColor: '#1769E0',
+              shadowColor: coloreStileTema(paletteHome, '#1769E0', 'shadowColor'),
               shadowOpacity: 0.10,
               shadowRadius: 6,
               shadowOffset: { width: 0, height: 3 },
             }}
           >
             <Text style={{
-              color: 'white',
+              color: coloreStileTema(paletteHome, 'white', 'color'),
               fontSize: 21,
             }}>
               ➤
@@ -12907,7 +14496,7 @@ if (screen === 'configuraStipendio') {
      ===================================================== */
   if (screen === 'rapportoServizio') {
     return (
-      <RapportoServizioScreen
+      <RapportoServizioScreen paletteHome={paletteHome}
         onBack={() => setScreen('strumenti')}
         postazioni={postazioniSalvate}
       />
@@ -12917,6 +14506,7 @@ if (screen === 'configuraStipendio') {
   if (screen === 'consegneServizio') {
     return (
       <ConsegneServizioScreen
+        paletteHome={paletteHome}
         onBack={() => setScreen('strumenti')}
         postazioni={postazioniSalvate}
         colleghi={colleghi}
@@ -12931,88 +14521,88 @@ if (screen === 'configuraStipendio') {
   
   if (screen === 'occhioGpgGame') {
     return (
-      <OcchioGpgGameScreen
-        onBack={() => setScreen('passatempo')}
+      <OcchioGpgGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'cctvChallengeGame') {
     return (
-      <CctvChallengeGameScreen
-        onBack={() => setScreen('passatempo')}
+      <CctvChallengeGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'falsoAllarmeGame') {
     return (
-      <FalsoAllarmeGameScreen
-        onBack={() => setScreen('passatempo')}
+      <FalsoAllarmeGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'pattugliaNotturnaGame') {
     return (
-      <PattugliaNotturnaGameScreen
-        onBack={() => setScreen('passatempo')}
+      <PattugliaNotturnaGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'codiceRadioGame') {
     return (
-      <CodiceRadioGameScreen
-        onBack={() => setScreen('passatempo')}
+      <CodiceRadioGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'controlloTargaGame') {
     return (
-      <ControlloTargaGameScreen
-        onBack={() => setScreen('passatempo')}
+      <ControlloTargaGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'mazzoChiaviGame') {
     return (
-      <MazzoChiaviGameScreen
-        onBack={() => setScreen('passatempo')}
+      <MazzoChiaviGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'fineTurnoGame') {
     return (
-      <FineTurnoGameScreen
-        onBack={() => setScreen('passatempo')}
+      <FineTurnoGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'nonAddormentartiGame') {
     return (
-      <NonAddormentartiGameScreen
-        onBack={() => setScreen('passatempo')}
+      <NonAddormentartiGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'sfidaColleghiGame') {
     return (
-      <SfidaColleghiGameScreen
-        onBack={() => setScreen('passatempo')}
+      <SfidaColleghiGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
 
   if (screen === 'trovaAnomaliaGame') {
     return (
-      <TrovaAnomaliaGameScreen
-        onBack={() => setScreen('passatempo')}
+      <TrovaAnomaliaGameScreen paletteHome={paletteHome}
+        onBack={leaveMinigame}
       />
     );
   }
@@ -13020,7 +14610,7 @@ if (screen === 'configuraStipendio') {
   if (screen === 'briscolaGame') {
     return (
       <BriscolaGame
-        onBack={() => setScreen('passatempo')}
+        onBack={leaveMinigame}
       />
     );
   }
@@ -13029,7 +14619,36 @@ if (screen === 'configuraStipendio') {
   if (screen === 'scopaGame') {
     return (
       <ScopaGame
-        onBack={() => setScreen('passatempo')}
+        onBack={leaveMinigame}
+      />
+    );
+  }
+
+
+  if (screen === 'scopaOnline') {
+    return (
+      <GiocoColleghiScreen
+        gioco="scopa"
+        colleghi={colleghi}
+        partitaInizialeId={partitaOnlinePushId}
+        onBack={() => {
+          setPartitaOnlinePushId(null);
+          setScreen('passatempo');
+        }}
+      />
+    );
+  }
+
+  if (screen === 'briscolaOnline') {
+    return (
+      <GiocoColleghiScreen
+        gioco="briscola"
+        colleghi={colleghi}
+        partitaInizialeId={partitaOnlinePushId}
+        onBack={() => {
+          setPartitaOnlinePushId(null);
+          setScreen('passatempo');
+        }}
       />
     );
   }
@@ -13154,16 +14773,13 @@ if (screen === 'configuraStipendio') {
     );
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         {Platform.OS === 'android' && (
           <View style={{ height: 14 }} />
         )}
 
         <Back
-          onPress={() => {
-            setSnakeRunning(false);
-            setScreen('passatempo');
-          }}
+          onPress={leaveMinigame}
         />
 
         <View
@@ -13416,7 +15032,7 @@ if (screen === 'configuraStipendio') {
   if (screen === 'blockGame') {
     return (
       <BlockGame
-        onBack={() => setScreen('passatempo')}
+        onBack={leaveMinigame}
       />
     );
   }
@@ -13424,12 +15040,12 @@ if (screen === 'configuraStipendio') {
   if (screen === 'pongGame') {
     return (
       <PongGame
-        onBack={() => setScreen('passatempo')}
+        onBack={leaveMinigame}
       />
     );
   }
 
-  if (screen === 'spacePatrolGame') return <SpacePatrolGame onBack={() => setScreen('passatempo')} />;
+  if (screen === 'spacePatrolGame') return <SpacePatrolGame onBack={leaveMinigame} />;
 
   if (screen === 'campoMinatoGame') {
     const mineCellSize = 31;
@@ -13447,12 +15063,9 @@ if (screen === 'configuraStipendio') {
       contaBandiereMine(mineCampo);
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back
-          onPress={() => {
-            setMineAvviato(false);
-            setScreen('passatempo');
-          }}
+          onPress={leaveMinigame}
         />
 
         <ScrollView
@@ -13825,6 +15438,21 @@ if (screen === 'configuraStipendio') {
     const passatempoScrollRef = React.createRef();
 
     const giochiPassatempo = [
+    {
+      id: 'scopa',
+      titolo: 'SCOPA',
+      sottotitolo: 'La classica sfida a Scopa',
+      icona: 'diamond-outline',
+      colore: '#F3C969',
+    },
+    {
+      id: 'briscola',
+      titolo: 'BRISCOLA',
+      sottotitolo: 'Sfida il computer a carte',
+      icona: 'albums-outline',
+      colore: '#65E49A',
+    },
+
       {
         id: 'snake',
         titolo: 'SNAKE',
@@ -13939,26 +15567,12 @@ if (screen === 'configuraStipendio') {
       colore: '#2DD4BF',
     },
 
-    {
-      id: 'briscola',
-      titolo: 'BRISCOLA',
-      sottotitolo: 'Sfida il computer a carte',
-      icona: 'albums-outline',
-      colore: '#65E49A',
-    },
 
-    {
-      id: 'scopa',
-      titolo: 'SCOPA',
-      sottotitolo: 'La classica sfida a Scopa',
-      icona: 'diamond-outline',
-      colore: '#F3C969',
-    },
 ];
 
     return (
-      <Screen showScrollTop>
-        <Back onPress={() => setScreen('strumenti')} />
+      <Screen homePalette={paletteHome} showScrollTop>
+        <Back onPress={leaveMinigame} />
 
         <View
           style={{
@@ -14120,13 +15734,53 @@ if (screen === 'configuraStipendio') {
 
 
               if (gioco.id === 'briscola') {
-                setScreen('briscolaGame');
+                Alert.alert(
+                  'Briscola',
+                  'Come vuoi giocare?',
+                  [
+                    {
+                      text: 'Contro il computer',
+                      onPress: () => setScreen('briscolaGame'),
+                    },
+                    {
+                      text: 'Sfida un collega',
+                      onPress: () => {
+                        setPartitaOnlinePushId(null);
+                        setScreen('briscolaOnline');
+                      },
+                    },
+                    {
+                      text: 'Annulla',
+                      style: 'cancel',
+                    },
+                  ]
+                );
                 return;
               }
 
 
         if (gioco.id === 'scopa') {
-          setScreen('scopaGame');
+          Alert.alert(
+            'Scopa',
+            'Come vuoi giocare?',
+            [
+              {
+                text: 'Contro il computer',
+                onPress: () => setScreen('scopaGame'),
+              },
+              {
+                text: 'Sfida un collega',
+                onPress: () => {
+                  setPartitaOnlinePushId(null);
+                  setScreen('scopaOnline');
+                },
+              },
+              {
+                text: 'Annulla',
+                style: 'cancel',
+              },
+            ]
+          );
           return;
         }
 
@@ -14215,7 +15869,7 @@ Alert.alert(
               textAlign: 'center',
             }}
           >
-            🎮 Giochi offline · nessun costo · nessuna pubblicità
+            🎮 Giochi offline e sfide tra colleghi · nessun costo · nessuna pubblicità
           </Text>
         </View>
       </Screen>
@@ -14273,7 +15927,7 @@ Alert.alert(
     };
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <ScrollView
           ref={passatempoScrollRef}
           showsVerticalScrollIndicator={false}
@@ -15465,8 +17119,8 @@ if (screen === 'strumenti') {
 ];
 
     return (
-      <Screen>
-        <Back onPress={() => setScreen('home')} />
+      <Screen homePalette={paletteHome}>
+        <Back paletteHome={paletteHome} onPress={() => setScreen('home')} />
 
         <View
           style={{
@@ -15475,12 +17129,12 @@ if (screen === 'strumenti') {
             padding: 20,
             borderRadius: 26,
 
-            backgroundColor: 'rgba(23,31,85,0.92)',
+            backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surfaceRaised', 'rgba(23,31,85,0.92)'), 'backgroundColor'),
 
             borderWidth: 1,
-            borderColor: 'rgba(100,199,255,0.42)',
+            borderColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'border', 'rgba(100,199,255,0.42)'), 'borderColor'),
 
-            shadowColor: '#5CDFFF',
+            shadowColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#5CDFFF'), 'shadowColor'),
             shadowOpacity: 0.17,
             shadowRadius: 17,
             shadowOffset: { width: 0, height: 7 },
@@ -15488,7 +17142,7 @@ if (screen === 'strumenti') {
         >
           <Text
             style={{
-              color: '#70DEFF',
+              color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#70DEFF'), 'color'),
               fontSize: 10,
               fontWeight: '900',
               letterSpacing: 1.4,
@@ -15499,7 +17153,7 @@ if (screen === 'strumenti') {
 
           <Text
             style={{
-              color: '#FFFFFF',
+              color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
               fontSize: 27,
               fontWeight: '900',
               marginTop: 6,
@@ -15511,7 +17165,7 @@ if (screen === 'strumenti') {
 
           <Text
             style={{
-              color: '#A9C0DD',
+              color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'textMuted', '#A9C0DD'), 'color'),
               fontSize: 13,
               fontWeight: '600',
               lineHeight: 19,
@@ -15542,12 +17196,12 @@ if (screen === 'strumenti') {
 
                 borderRadius: 23,
 
-                backgroundColor: 'rgba(10,29,61,0.94)',
+                backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surface', 'rgba(10,29,61,0.94)'), 'backgroundColor'),
 
                 borderWidth: 1,
-                borderColor: `${item.colore}70`,
+                borderColor: coloreStileTema(paletteHome, `${item.colore}70`, 'borderColor'),
 
-                shadowColor: item.colore,
+                shadowColor: coloreStileTema(paletteHome, item.colore, 'shadowColor'),
                 shadowOpacity: 0.12,
                 shadowRadius: 10,
                 shadowOffset: { width: 0, height: 5 },
@@ -15564,22 +17218,22 @@ if (screen === 'strumenti') {
                   alignItems: 'center',
                   justifyContent: 'center',
 
-                  backgroundColor: 'rgba(32,55,98,0.85)',
+                  backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surfaceRaised', 'rgba(32,55,98,0.85)'), 'backgroundColor'),
 
                   borderWidth: 1,
-                  borderColor: `${item.colore}80`,
+                  borderColor: coloreStileTema(paletteHome, `${item.colore}80`, 'borderColor'),
                 }}
               >
                 <Ionicons
                   name={item.icon}
                   size={23}
-                  color={item.colore}
+                  color={coloreStileTema(paletteHome, item.colore, 'color')}
                 />
               </View>
 
               <Text
                 style={{
-                  color: '#FFFFFF',
+                  color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                   fontSize: 15,
                   fontWeight: '900',
                   marginTop: 13,
@@ -15590,7 +17244,7 @@ if (screen === 'strumenti') {
 
               <Text
                 style={{
-                  color: '#8EA8C5',
+                  color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'textMuted', '#8EA8C5'), 'color'),
                   fontSize: 10.5,
                   fontWeight: '600',
                   lineHeight: 15,
@@ -15614,22 +17268,22 @@ if (screen === 'strumenti') {
 
             borderRadius: 18,
 
-            backgroundColor: 'rgba(18,37,65,0.72)',
+            backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surface', 'rgba(18,37,65,0.72)'), 'backgroundColor'),
 
             borderWidth: 1,
-            borderColor: 'rgba(76,126,171,0.28)',
+            borderColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'border', 'rgba(76,126,171,0.28)'), 'borderColor'),
           }}
         >
           <Ionicons
             name="shield-checkmark-outline"
             size={19}
-            color="#69D8FF"
+            color={coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#69D8FF'), 'color')}
           />
 
           <Text
             style={{
               flex: 1,
-              color: '#819CB7',
+              color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'textMuted', '#819CB7'), 'color'),
               fontSize: 10,
               lineHeight: 15,
               fontWeight: '700',
@@ -15669,7 +17323,7 @@ if (screen === 'strumenti') {
       );
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back
           onPress={() => {
             setDocumentoSelezionato(null);
@@ -16475,7 +18129,7 @@ if (screen === 'strumenti') {
 
     if (!emergenza) {
       return (
-        <Screen>
+        <Screen homePalette={paletteHome}>
           <Back
             onPress={() =>
               setScreen('emergenzeServizio')
@@ -16506,7 +18160,7 @@ if (screen === 'strumenti') {
     }
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back
           onPress={() => {
             setEmergenzaSelezionata(null);
@@ -16992,7 +18646,7 @@ if (screen === 'strumenti') {
     ];
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back
           onPress={() =>
             setScreen('regoleGiuramento')
@@ -17271,7 +18925,16 @@ if (screen === 'strumenti') {
   if (screen === 'calendarioColleghi') {
     return (
       <CalendarioColleghiScreen
-        onBack={() => setScreen('home')}
+        onBack={() => setScreen(origineSocial ? 'social' : 'home')}
+        backLabel={origineSocial ? 'Social' : 'Home'}
+        onHome={() => { setOrigineSocial(false); setScreen('home'); }}
+        onGestioneColleghi={() => {
+          setScreen('colleghi');
+          aggiornaColleghi().catch(error => Alert.alert('Errore', error.message));
+        }}
+        profilo={profilo}
+        fotoProfilo={fotoProfilo}
+        palette={paletteHome}
       />
     );
   }
@@ -17300,7 +18963,7 @@ if (screen === 'strumenti') {
   if (screen === 'postazioni') {
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('strumenti')} />
 
         <View
@@ -17602,7 +19265,7 @@ if (screen === 'strumenti') {
   if (screen === 'postazioneDettaglio') {
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back
           onPress={chiudiDettaglioPostazione}
         />
@@ -18182,6 +19845,32 @@ if (screen === 'strumenti') {
                             <TouchableOpacity
                               activeOpacity={0.78}
                               onPress={() =>
+                                modificaAttivitaPostazione(item)
+                              }
+                              style={{
+                                width: 36,
+                                height: 36,
+                                marginLeft: 8,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: 12,
+                                backgroundColor:
+                                  'rgba(22,72,96,0.58)',
+                                borderWidth: 1,
+                                borderColor:
+                                  'rgba(101,220,255,0.18)',
+                              }}
+                            >
+                              <Ionicons
+                                name="pencil-outline"
+                                size={16}
+                                color="#7FDBFF"
+                              />
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                              activeOpacity={0.78}
+                              onPress={() =>
                                 eliminaAttivitaPostazione(
                                   item.id
                                 )
@@ -18386,9 +20075,34 @@ if (screen === 'strumenti') {
                 marginLeft: 6,
               }}
             >
-              AGGIUNGI ATTIVITÀ
+              {postazioneAttivitaInModificaId
+                ? 'SALVA MODIFICHE'
+                : 'AGGIUNGI ATTIVITÀ'}
             </Text>
           </TouchableOpacity>
+
+          {postazioneAttivitaInModificaId ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={annullaModificaAttivitaPostazione}
+              style={{
+                alignSelf: 'center',
+                marginTop: 10,
+                paddingVertical: 6,
+                paddingHorizontal: 12,
+              }}
+            >
+              <Text
+                style={{
+                  color: '#7890AE',
+                  fontSize: 10,
+                  fontWeight: '900',
+                }}
+              >
+                ANNULLA MODIFICA
+              </Text>
+            </TouchableOpacity>
+          ) : null}
 
           {postazioneAttivitaDraft ? (
             <View
@@ -18738,7 +20452,7 @@ if (screen === 'strumenti') {
     ];
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('strumenti')} />
 
         <View
@@ -19159,88 +20873,6 @@ if (screen === 'strumenti') {
     };
 
 
-    /* ===== PREVISIONE PROSSIMO SERVIZIO ===== */
-
-    const adessoServizio = new Date();
-
-    const prossimiServiziMeteo = (turniMese || [])
-      .filter((r) =>
-        r?.tipo === 'turno' &&
-        r?.inizio &&
-        r?.giorno
-      )
-      .map((r) => {
-        const [hi, mi] = String(r.inizio)
-          .split(':')
-          .map(Number);
-
-        const [hf, mf] = String(r.fine || r.inizio)
-          .split(':')
-          .map(Number);
-
-        let inizioTurno = new Date(
-          adessoServizio.getFullYear(),
-          adessoServizio.getMonth(),
-          Number(r.giorno),
-          Number.isFinite(hi) ? hi : 0,
-          Number.isFinite(mi) ? mi : 0,
-          0,
-          0
-        );
-
-        /*
-          Se il record possiede una data completa, la preferiamo.
-          Così la funzione resta compatibile anche con eventuali
-          turni salvati con data ISO.
-        */
-        if (r.data) {
-          const dataRecord = new Date(r.data);
-
-          if (!Number.isNaN(dataRecord.getTime())) {
-            inizioTurno = new Date(
-              dataRecord.getFullYear(),
-              dataRecord.getMonth(),
-              dataRecord.getDate(),
-              Number.isFinite(hi) ? hi : 0,
-              Number.isFinite(mi) ? mi : 0,
-              0,
-              0
-            );
-          }
-        }
-
-        const fineTurno = new Date(inizioTurno);
-
-        fineTurno.setHours(
-          Number.isFinite(hf) ? hf : 0,
-          Number.isFinite(mf) ? mf : 0,
-          0,
-          0
-        );
-
-        /*
-          Turno notturno:
-          23:30 → 05:30 = giorno successivo.
-        */
-        if (fineTurno <= inizioTurno) {
-          fineTurno.setDate(fineTurno.getDate() + 1);
-        }
-
-        return {
-          turno: r,
-          inizio: inizioTurno,
-          fine: fineTurno,
-        };
-      })
-      .filter((x) => x.fine >= adessoServizio)
-      .sort((a, b) => a.inizio - b.inizio);
-
-    const prossimoServizioMeteo =
-      prossimiServiziMeteo.length > 0
-        ? prossimiServiziMeteo[0]
-        : null;
-
-
     const operativitaProssimoTurno =
       String(
         prossimoServizioMeteo?.turno?.luogo || ''
@@ -19424,7 +21056,7 @@ if (screen === 'strumenti') {
     })();
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('strumenti')} />
 
         <View
@@ -20782,7 +22414,7 @@ if (screen === 'strumenti') {
     };
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('strumenti')} />
 
         {/* HERO */}
@@ -21652,7 +23284,7 @@ if (screen === 'strumenti') {
     ];
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('strumenti')} />
 
         <View
@@ -21999,7 +23631,7 @@ if (screen === 'strumenti') {
     ];
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('strumenti')} />
 
         <View
@@ -22213,7 +23845,7 @@ if (screen === 'strumenti') {
      ===================================================== */
   if (screen === 'giuramentoGpg') {
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('regoleGiuramento')} />
 
         <View
@@ -22391,7 +24023,7 @@ if (screen === 'strumenti') {
     ];
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('regoleGiuramento')} />
 
         <Text
@@ -22494,7 +24126,7 @@ if (screen === 'strumenti') {
     ];
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('regoleGiuramento')} />
 
         <Text
@@ -22619,7 +24251,7 @@ if (
     const pagina = dati[screen];
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('strumenti')} />
 
         <View
@@ -22709,17 +24341,17 @@ if (screen === 'profiloCollega') {
       null;
 
     return (
-      <Screen>
-        <Back
+      <Screen homePalette={paletteHome}>
+        <Back paletteHome={paletteHome}
           onPress={() => {
             setCollegaSelezionato(null);
-            setScreen('home');
+            setScreen(origineSocial ? 'profiliSocial' : 'colleghi');
           }}
         />
 
         <Text
           style={{
-            color: '#5a8cff',
+            color: coloreStileTema(paletteHome, '#5a8cff', 'color'),
             fontSize: 12,
             fontWeight: '900',
             marginBottom: 8,
@@ -22749,10 +24381,10 @@ if (screen === 'profiloCollega') {
                 width: 118,
               height: 118,
               borderRadius: 59,
-                backgroundColor: '#122C62',
+                backgroundColor: coloreStileTema(paletteHome, '#122C62', 'backgroundColor'),
               borderWidth: 2,
-              borderColor: '#67E7FF',
-              shadowColor: '#49DFFF',
+              borderColor: coloreStileTema(paletteHome, '#67E7FF', 'borderColor'),
+              shadowColor: coloreStileTema(paletteHome, '#49DFFF', 'shadowColor'),
               shadowOpacity: 0.50,
               shadowRadius: 18,
               shadowOffset: { width: 0, height: 5 },
@@ -22762,7 +24394,7 @@ if (screen === 'profiloCollega') {
             >
               <Text
                 style={{
-                  color: 'white',
+                  color: coloreStileTema(paletteHome, 'white', 'color'),
                   fontSize: 30,
                   fontWeight: '900',
                 }}
@@ -22781,14 +24413,14 @@ if (screen === 'profiloCollega') {
           borderRadius: 14,
           marginTop: 14,
           marginBottom: 5,
-          backgroundColor: 'rgba(67, 105, 198, 0.18)',
+          backgroundColor: coloreStileTema(paletteHome, 'rgba(67, 105, 198, 0.18)', 'backgroundColor'),
           borderWidth: 1,
-          borderColor: 'rgba(104, 232, 255, 0.35)',
+          borderColor: coloreStileTema(paletteHome, 'rgba(104, 232, 255, 0.35)', 'borderColor'),
         }}
       >
         <Text
           style={{
-            color: '#86E7FF',
+            color: coloreStileTema(paletteHome, '#86E7FF', 'color'),
             fontSize: 9,
             fontWeight: '900',
             letterSpacing: 1.1,
@@ -22800,7 +24432,7 @@ if (screen === 'profiloCollega') {
 
       <Text
           style={{
-              color: '#FFFFFF',
+              color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
               width: '100%',
               fontSize: 28,
               fontWeight: '900',
@@ -22818,7 +24450,7 @@ if (screen === 'profiloCollega') {
 
         <Text
           style={{
-              color: '#B3C7DF',
+              color: coloreStileTema(paletteHome, '#B3C7DF', 'color'),
               width: '100%',
               fontSize: 14,
               fontWeight: '700',
@@ -22832,15 +24464,15 @@ if (screen === 'profiloCollega') {
 
         <View
         style={{
-          backgroundColor: 'rgba(8, 38, 60, 0.92)',
+          backgroundColor: coloreStileTema(paletteHome, 'rgba(8, 38, 60, 0.92)', 'backgroundColor'),
           borderRadius: 24,
           padding: 17,
           marginBottom: 15,
 
           borderWidth: 1,
-          borderColor: 'rgba(80, 230, 196, 0.42)',
+          borderColor: coloreStileTema(paletteHome, 'rgba(80, 230, 196, 0.42)', 'borderColor'),
 
-          shadowColor: '#39E0C0',
+          shadowColor: coloreStileTema(paletteHome, '#39E0C0', 'shadowColor'),
           shadowOpacity: 0.14,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 5 },
@@ -22858,10 +24490,10 @@ if (screen === 'profiloCollega') {
               width: 9,
               height: 9,
               borderRadius: 5,
-              backgroundColor: '#58E9B5',
+              backgroundColor: coloreStileTema(paletteHome, '#58E9B5', 'backgroundColor'),
               marginRight: 8,
 
-              shadowColor: '#58E9B5',
+              shadowColor: coloreStileTema(paletteHome, '#58E9B5', 'shadowColor'),
               shadowOpacity: 0.85,
               shadowRadius: 7,
               shadowOffset: { width: 0, height: 0 },
@@ -22870,7 +24502,7 @@ if (screen === 'profiloCollega') {
 
           <Text
             style={{
-              color: '#8BD8C6',
+              color: coloreStileTema(paletteHome, '#8BD8C6', 'color'),
               fontSize: 10,
               fontWeight: '900',
               letterSpacing: 1,
@@ -22882,7 +24514,7 @@ if (screen === 'profiloCollega') {
 
         <Text
           style={{
-            color: '#FFFFFF',
+            color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
             fontSize: 16,
             fontWeight: '900',
           }}
@@ -22892,9 +24524,9 @@ if (screen === 'profiloCollega') {
 
         <Text
           style={{
-            color: c?.insieme_da && c?.insieme_a
+            color: coloreStileTema(paletteHome, c?.insieme_da && c?.insieme_a
               ? '#67F0BB'
-              : '#91A8BE',
+              : '#91A8BE', 'color'),
             fontSize: 13,
             fontWeight: '700',
             marginTop: 5,
@@ -22914,7 +24546,7 @@ if (screen === 'profiloCollega') {
       >
         <Text
           style={{
-            color: '#7898B9',
+            color: coloreStileTema(paletteHome, '#7898B9', 'color'),
             fontSize: 10,
             fontWeight: '900',
             letterSpacing: 1,
@@ -22935,14 +24567,14 @@ if (screen === 'profiloCollega') {
             style={{
               flex: 1,
               minHeight: 96,
-              backgroundColor: 'rgba(13, 34, 72, 0.94)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(13, 34, 72, 0.94)', 'backgroundColor'),
               borderRadius: 21,
               padding: 13,
 
               borderWidth: 1,
-              borderColor: 'rgba(77, 191, 235, 0.38)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(77, 191, 235, 0.38)', 'borderColor'),
 
-              shadowColor: '#42CFFF',
+              shadowColor: coloreStileTema(paletteHome, '#42CFFF', 'shadowColor'),
               shadowOpacity: 0.11,
               shadowRadius: 9,
             }}
@@ -22953,7 +24585,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={{
-                color: '#789DBD',
+                color: coloreStileTema(paletteHome, '#789DBD', 'color'),
                 fontSize: 8.5,
                 fontWeight: '900',
                 letterSpacing: 0.8,
@@ -22966,7 +24598,7 @@ if (screen === 'profiloCollega') {
             <Text
               numberOfLines={2}
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 12,
                 fontWeight: '900',
                 marginTop: 4,
@@ -22982,14 +24614,14 @@ if (screen === 'profiloCollega') {
             style={{
               flex: 1,
               minHeight: 96,
-              backgroundColor: 'rgba(20, 31, 75, 0.94)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(20, 31, 75, 0.94)', 'backgroundColor'),
               borderRadius: 21,
               padding: 13,
 
               borderWidth: 1,
-              borderColor: 'rgba(111, 123, 239, 0.38)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(111, 123, 239, 0.38)', 'borderColor'),
 
-              shadowColor: '#6D74FF',
+              shadowColor: coloreStileTema(paletteHome, '#6D74FF', 'shadowColor'),
               shadowOpacity: 0.10,
               shadowRadius: 9,
             }}
@@ -23000,7 +24632,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={{
-                color: '#8994C4',
+                color: coloreStileTema(paletteHome, '#8994C4', 'color'),
                 fontSize: 8.5,
                 fontWeight: '900',
                 letterSpacing: 0.8,
@@ -23013,7 +24645,7 @@ if (screen === 'profiloCollega') {
             <Text
               numberOfLines={1}
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 12,
                 fontWeight: '900',
                 marginTop: 4,
@@ -23038,12 +24670,12 @@ if (screen === 'profiloCollega') {
 
             borderRadius: 21,
 
-            backgroundColor: 'rgba(11, 40, 69, 0.90)',
+            backgroundColor: coloreStileTema(paletteHome, 'rgba(11, 40, 69, 0.90)', 'backgroundColor'),
 
             borderWidth: 1,
-            borderColor: 'rgba(78, 204, 236, 0.40)',
+            borderColor: coloreStileTema(paletteHome, 'rgba(78, 204, 236, 0.40)', 'borderColor'),
 
-            shadowColor: '#42D9FF',
+            shadowColor: coloreStileTema(paletteHome, '#42D9FF', 'shadowColor'),
             shadowOpacity: 0.12,
             shadowRadius: 10,
             shadowOffset: { width: 0, height: 4 },
@@ -23060,10 +24692,10 @@ if (screen === 'profiloCollega') {
 
               marginRight: 12,
 
-              backgroundColor: 'rgba(54, 159, 207, 0.16)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(54, 159, 207, 0.16)', 'backgroundColor'),
 
               borderWidth: 1,
-              borderColor: 'rgba(96, 224, 255, 0.35)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(96, 224, 255, 0.35)', 'borderColor'),
             }}
           >
             <Text style={{ fontSize: 19 }}>
@@ -23074,7 +24706,7 @@ if (screen === 'profiloCollega') {
           <View style={{ flex: 1 }}>
             <Text
               style={{
-                color: '#7FA8C7',
+                color: coloreStileTema(paletteHome, '#7FA8C7', 'color'),
                 fontSize: 9,
                 fontWeight: '900',
                 letterSpacing: 1,
@@ -23086,7 +24718,7 @@ if (screen === 'profiloCollega') {
             <Text
               numberOfLines={2}
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 14,
                 fontWeight: '900',
                 marginTop: 4,
@@ -23112,10 +24744,10 @@ if (screen === 'profiloCollega') {
 
               borderRadius: 19,
 
-              backgroundColor: 'rgba(12, 34, 62, 0.82)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(12, 34, 62, 0.82)', 'backgroundColor'),
 
               borderWidth: 1,
-              borderColor: 'rgba(72, 157, 211, 0.30)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(72, 157, 211, 0.30)', 'borderColor'),
             }}
           >
             <Text
@@ -23130,7 +24762,7 @@ if (screen === 'profiloCollega') {
             <View>
               <Text
                 style={{
-                  color: '#7898B9',
+                  color: coloreStileTema(paletteHome, '#7898B9', 'color'),
                   fontSize: 8.5,
                   fontWeight: '900',
                   letterSpacing: 0.9,
@@ -23141,7 +24773,7 @@ if (screen === 'profiloCollega') {
 
               <Text
                 style={{
-                  color: '#FFFFFF',
+                  color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                   fontSize: 14,
                   fontWeight: '900',
                   marginTop: 3,
@@ -23163,7 +24795,7 @@ if (screen === 'profiloCollega') {
             setScreen('chatCollega');
           }}
           style={{
-            backgroundColor: '#0D7FA3',
+            backgroundColor: coloreStileTema(paletteHome, '#0D7FA3', 'backgroundColor'),
             borderRadius: 21,
             minHeight: 56,
             paddingVertical: 15,
@@ -23172,9 +24804,9 @@ if (screen === 'profiloCollega') {
             marginTop: 20,
 
             borderWidth: 1.2,
-            borderColor: '#72E7FF',
+            borderColor: coloreStileTema(paletteHome, '#72E7FF', 'borderColor'),
 
-            shadowColor: '#45D9FF',
+            shadowColor: coloreStileTema(paletteHome, '#45D9FF', 'shadowColor'),
             shadowOpacity: 0.38,
             shadowRadius: 16,
             shadowOffset: { width: 0, height: 7 },
@@ -23184,7 +24816,7 @@ if (screen === 'profiloCollega') {
         >
           <Text
             style={{
-              color: '#FFFFFF',
+              color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
               fontSize: 14,
               fontWeight: '900',
               letterSpacing: 0.7,
@@ -23205,15 +24837,15 @@ if (screen === 'profiloCollega') {
             alignItems: 'center',
             justifyContent: 'center',
 
-            backgroundColor: 'rgba(47,71,112,0.58)',
+            backgroundColor: coloreStileTema(paletteHome, 'rgba(47,71,112,0.58)', 'backgroundColor'),
 
             borderWidth: 1,
-            borderColor: 'rgba(124,155,200,0.35)',
+            borderColor: coloreStileTema(paletteHome, 'rgba(124,155,200,0.35)', 'borderColor'),
           }}
         >
           <Text
             style={{
-              color: '#9EB5CE',
+              color: coloreStileTema(paletteHome, '#9EB5CE', 'color'),
               fontSize: 13,
               fontWeight: '900',
               letterSpacing: 0.6,
@@ -23242,7 +24874,7 @@ if (screen === 'profiloCollega') {
             }
           }}
           style={{
-            backgroundColor: '#176BE5',
+            backgroundColor: coloreStileTema(paletteHome, '#176BE5', 'backgroundColor'),
             borderRadius: 21,
             minHeight: 56,
             paddingVertical: 15,
@@ -23253,9 +24885,9 @@ if (screen === 'profiloCollega') {
             marginTop: 20,
 
             borderWidth: 1.2,
-            borderColor: '#68E8FF',
+            borderColor: coloreStileTema(paletteHome, '#68E8FF', 'borderColor'),
 
-            shadowColor: '#45D9FF',
+            shadowColor: coloreStileTema(paletteHome, '#45D9FF', 'shadowColor'),
             shadowOpacity: 0.38,
             shadowRadius: 16,
             shadowOffset: { width: 0, height: 7 },
@@ -23265,7 +24897,7 @@ if (screen === 'profiloCollega') {
         >
           <Text
             style={{
-              color: '#FFFFFF',
+              color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
               fontSize: 14,
               fontWeight: '900',
               letterSpacing: 0.7,
@@ -23285,12 +24917,12 @@ if (screen === 'profiloCollega') {
           marginTop: 26,
           paddingTop: 18,
           borderTopWidth: 1,
-          borderTopColor: 'rgba(143,165,204,0.18)',
+          borderTopColor: coloreStileTema(paletteHome, 'rgba(143,165,204,0.18)', 'borderTopColor'),
         }}
       >
         <Text
           style={{
-            color: '#7184AA',
+            color: coloreStileTema(paletteHome, '#7184AA', 'color'),
             fontSize: 9,
             fontWeight: '900',
             letterSpacing: 1,
@@ -23386,16 +25018,16 @@ if (screen === 'profiloCollega') {
               justifyContent: 'center',
 
               backgroundColor:
-                'rgba(160,108,22,0.16)',
+                coloreStileTema(paletteHome, 'rgba(160,108,22,0.16)', 'backgroundColor'),
 
               borderWidth: 1,
               borderColor:
-                'rgba(255,190,72,0.48)',
+                coloreStileTema(paletteHome, 'rgba(255,190,72,0.48)', 'borderColor'),
             }}
           >
             <Text
               style={{
-                color: '#FFD174',
+                color: coloreStileTema(paletteHome, '#FFD174', 'color'),
                 fontSize: 12,
                 fontWeight: '900',
               }}
@@ -23472,16 +25104,16 @@ if (screen === 'profiloCollega') {
               justifyContent: 'center',
 
               backgroundColor:
-                'rgba(140,25,45,0.18)',
+                coloreStileTema(paletteHome, 'rgba(140,25,45,0.18)', 'backgroundColor'),
 
               borderWidth: 1,
               borderColor:
-                'rgba(255,83,105,0.48)',
+                coloreStileTema(paletteHome, 'rgba(255,83,105,0.48)', 'borderColor'),
             }}
           >
             <Text
               style={{
-                color: '#FF7A8D',
+                color: coloreStileTema(paletteHome, '#FF7A8D', 'color'),
                 fontSize: 12,
                 fontWeight: '900',
               }}
@@ -23493,7 +25125,7 @@ if (screen === 'profiloCollega') {
 
         <Text
           style={{
-            color: '#657B99',
+            color: coloreStileTema(paletteHome, '#657B99', 'color'),
             fontSize: 8.5,
             lineHeight: 13,
             marginTop: 9,
@@ -23513,7 +25145,7 @@ if (screen === 'profiloCollega') {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(1,6,16,0.96)',
+            backgroundColor: coloreStileTema(paletteHome, 'rgba(1,6,16,0.96)', 'backgroundColor'),
             zIndex: 999,
             elevation: 30,
             alignItems: 'center',
@@ -23551,14 +25183,14 @@ if (screen === 'profiloCollega') {
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: 14,
-                backgroundColor: 'rgba(15,29,55,0.94)',
+                backgroundColor: coloreStileTema(paletteHome, 'rgba(15,29,55,0.94)', 'backgroundColor'),
                 borderWidth: 1,
-                borderColor: 'rgba(96,225,255,0.52)',
+                borderColor: coloreStileTema(paletteHome, 'rgba(96,225,255,0.52)', 'borderColor'),
               }}
             >
               <Text
                 style={{
-                  color: '#FFFFFF',
+                  color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                   fontSize: 24,
                   fontWeight: '800',
                 }}
@@ -23573,12 +25205,12 @@ if (screen === 'profiloCollega') {
                 aspectRatio: 1,
                 borderRadius: 30,
                 overflow: 'hidden',
-                backgroundColor: '#071326',
+                backgroundColor: coloreStileTema(paletteHome, '#071326', 'backgroundColor'),
 
                 borderWidth: 1.5,
-                borderColor: 'rgba(96,229,255,0.64)',
+                borderColor: coloreStileTema(paletteHome, 'rgba(96,229,255,0.64)', 'borderColor'),
 
-                shadowColor: '#55E4FF',
+                shadowColor: coloreStileTema(paletteHome, '#55E4FF', 'shadowColor'),
                 shadowOpacity: 0.44,
                 shadowRadius: 26,
                 shadowOffset: { width: 0, height: 0 },
@@ -23598,7 +25230,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 18,
                 fontWeight: '900',
                 textAlign: 'center',
@@ -23610,7 +25242,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={{
-                color: '#8EA8C5',
+                color: coloreStileTema(paletteHome, '#8EA8C5', 'color'),
                 fontSize: 11,
                 fontWeight: '700',
                 marginTop: 5,
@@ -23626,13 +25258,54 @@ if (screen === 'profiloCollega') {
     );
   }
 
+  if (screen === 'impostazioni') {
+    return <SettingsScreen paletteHome={paletteHome} onBack={() => setScreen('home')}
+      onSelect={id => {
+        if (id === 'appearance') { setRitornoAspetto('impostazioni'); setScreen('aspettoColori'); }
+        else if (id === 'biometrics') setScreen('impostazioniBiometria');
+        else if (id === 'logout') return logout();
+        else if (id === 'delete-account') return eliminaAccount();
+        else if (id === 'legal-support') setScreen('impostazioniLegale');
+        else if (id === 'feedback') setScreen('impostazioniFeedback');
+      }} />;
+  }
+  if (['impostazioniBiometria', 'impostazioniLegale', 'impostazioniFeedback'].includes(screen)) {
+    const titolo = { impostazioniBiometria: 'Accesso biometrico', impostazioniLegale: 'Legale e assistenza', impostazioniFeedback: 'Aiutaci a migliorare' }[screen];
+    return <SettingsDetailScreen title={titolo} paletteHome={paletteHome}
+      onBack={() => setScreen('impostazioni')} onHome={() => setScreen('home')}>
+      {screen === 'impostazioniBiometria' && <BiometriaImpostazioni biometriaAbilitata={biometriaAbilitata} cambiaBiometria={cambiaBiometria} paletteHome={paletteHome} />}
+      {screen === 'impostazioniLegale' && <LegaleAssistenzaImpostazioni paletteHome={paletteHome} />}
+      {screen === 'impostazioniFeedback' && <>
+        <Text style={{ color: coloreHome(paletteHome, 'text', '#FFFFFF'), fontSize: 16, lineHeight: 24, marginBottom: 20 }}>
+          L’invio di suggerimenti dall’app non è disponibile. Per segnalazioni e assistenza puoi usare il contatto già presente in Legale e assistenza.
+        </Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Apri Legale e assistenza" onPress={() => setScreen('impostazioniLegale')}
+          style={{ minHeight: 48, padding: 14, borderRadius: 14, backgroundColor: coloreHome(paletteHome, 'surface', '#101C2D'), marginBottom: 20 }}>
+          <Text style={{ color: coloreHome(paletteHome, 'text', '#FFFFFF'), fontWeight: '700' }}>Legale e assistenza</Text>
+        </TouchableOpacity>
+      </>}
+    </SettingsDetailScreen>;
+  }
+
+  if (screen === 'aspettoColori') {
+    return <AspettoColoriScreen onBack={() => setScreen(ritornoAspetto)} backLabel={ritornoAspetto === 'impostazioni' ? 'Impostazioni' : 'Profilo'} archivio={archivioAspettoRef.current} onSalvato={setPreferenzaAspetto} paletteAttuale={paletteHome} classica={ritornoAspetto === 'profile'}
+      renderAnteprima={(paletteAnteprima, preferenzaAnteprima) => <HomeScreen decorationLayer={<ThemeScenery preference={preferenzaAnteprima} />} paletteHome={paletteAnteprima}
+        profilo={profilo} fotoProfilo={fotoProfilo} numeroNotifiche={numeroNotifiche} turni={turni}
+        ore={oreStipendioMese} extra={extraStipendioMese} notti={statistiche.notti}
+        periodo={new Date(anno, mese, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })}
+        onProfile={() => {}} onNotifications={() => {}} onSocial={() => {}} onSettings={() => {}}
+        onCalendar={() => {}} onNavigate={() => {}} onColleghi={() => {}} onAddShift={() => {}}
+        etaServizio={null} etaServizioLoading={false} etaTurno={null} />}
+    />;
+  }
+
   if (
     screen ===
     'profile'
   ) {
     return (
-      <Screen>
-        <Back
+      <Screen homePalette={paletteHome}>
+        <Back paletteHome={paletteHome}
           onPress={() =>
             setScreen(
               'home'
@@ -23640,34 +25313,23 @@ if (screen === 'profiloCollega') {
           }
         />
 
-        <TouchableOpacity style={styles.syncButton} onPress={() => setScreen('feedbackOfficial')}>
-          <Text style={styles.syncText}>Aiutaci a migliorare · Invia email</Text>
-        </TouchableOpacity>
         <Text
-          style={
-            styles.title
-          }
+          style={[stiliTema.title, { color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'text', '#FFFFFF'), 'color') }]}
         >
           Il mio profilo
         </Text>
 
         <Text
-          style={
-            styles.subtitle
-          }
+          style={[stiliTema.subtitle, { color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'textMuted', '#8FA6C9'), 'color') }]}
         >
           Identità professionale
         </Text>
 
         <View
-          style={
-            styles.profileHero
-          }
+          style={[stiliTema.profileHero, { backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surfaceRaised', 'rgba(30,39,104,0.92)'), 'backgroundColor'), borderColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#756CFF'), 'borderColor'), shadowColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#7367FF'), 'shadowColor') }]}
         >
           <TouchableOpacity
-            style={
-              styles.profileAvatar
-            }
+            style={[stiliTema.profileAvatar, { backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surface', '#17355A'), 'backgroundColor'), borderColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#62E8FF'), 'borderColor') }]}
             onPress={
               scegliFotoProfilo
             }
@@ -23679,13 +25341,13 @@ if (screen === 'profiloCollega') {
                     fotoProfilo,
                 }}
                 style={
-                  styles.profileAvatarImage
+                  stiliTema.profileAvatarImage
                 }
               />
             ) : (
               <Text
                 style={
-                  styles.profileAvatarText
+                  stiliTema.profileAvatarText
                 }
               >
                 {iniziali}
@@ -23694,12 +25356,12 @@ if (screen === 'profiloCollega') {
 
             <View
               style={
-                styles.cameraBadge
+                stiliTema.cameraBadge
               }
             >
               <Text
                 style={
-                  styles.cameraBadgeText
+                  stiliTema.cameraBadgeText
                 }
               >
                 📷
@@ -23710,38 +25372,30 @@ if (screen === 'profiloCollega') {
 
           <Text
             style={
-              styles.photoHint
+              stiliTema.photoHint
             }
           >
             Tocca per scegliere la foto
           </Text>
 
           <Text
-            style={
-              styles.profileName
-            }
+            style={[stiliTema.profileName, { color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'text', '#FFFFFF'), 'color') }]}
           >
             {profilo.nome}{' '}
             {profilo.cognome}
           </Text>
 
           <Text
-            style={
-              styles.profileRole
-            }
+            style={[stiliTema.profileRole, { color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'textMuted', '#B5CBE1'), 'color') }]}
           >
             {profilo.ruolo}
           </Text>
 
           <View
-            style={
-              styles.companyBadge
-            }
+            style={[stiliTema.companyBadge, { backgroundColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'surfaceRaised', 'rgba(58,78,174,0.72)'), 'backgroundColor'), borderColor: coloreStileTema(paletteHome, coloreHome(paletteHome, 'accent', '#638FEF'), 'borderColor') }]}
           >
             <Text
-              style={
-                styles.companyBadgeText
-              }
+              style={[stiliTema.companyBadgeText, { color: coloreStileTema(paletteHome, coloreHome(paletteHome, 'text', '#BDEEFF'), 'color') }]}
             >
               {profilo.azienda}
             </Text>
@@ -23750,13 +25404,13 @@ if (screen === 'profiloCollega') {
 
         <Text
           style={
-            styles.profileSectionTitle
+            stiliTema.profileSectionTitle
           }
         >
           DATI PERSONALI
         </Text>
 
-        <Field profile
+        <Field paletteHome={paletteHome} profile
           label="NOME"
           value={
             nomeDraft
@@ -23766,7 +25420,7 @@ if (screen === 'profiloCollega') {
           }
         />
 
-        <Field profile
+        <Field paletteHome={paletteHome} profile
           label="COGNOME"
           value={
             cognomeDraft
@@ -23776,9 +25430,7 @@ if (screen === 'profiloCollega') {
           }
         />
 
-        
-
-        <Field profile
+        <Field paletteHome={paletteHome} profile
           label="AZIENDA"
           value={
             aziendaDraft
@@ -23789,14 +25441,14 @@ if (screen === 'profiloCollega') {
         />
 
       {/* MATRICOLA PROFILO */}
-      <View style={styles.profileFieldWrap}>
-        <Text style={styles.profileFieldLabel}>
+      <View style={stiliTema.profileFieldWrap}>
+        <Text style={stiliTema.profileFieldLabel}>
           MATRICOLA
         </Text>
 
         <View
           style={[
-            styles.profileFieldInput,
+            stiliTema.profileFieldInput,
             {
               flexDirection: 'row',
               alignItems: 'center',
@@ -23809,11 +25461,11 @@ if (screen === 'profiloCollega') {
               value={matricolaDraft}
               onChangeText={setMatricolaDraft}
               placeholder="Inserisci matricola"
-              placeholderTextColor="#7899B8"
+              placeholderTextColor={coloreStileTema(paletteHome, "#7899B8", 'placeholderTextColor')}
               autoCapitalize="characters"
               autoCorrect={false}
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 15,
                 fontWeight: '800',
                 letterSpacing: 0.4,
@@ -23824,7 +25476,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={{
-                color: '#7899B8',
+                color: coloreStileTema(paletteHome, '#7899B8', 'color'),
                 fontSize: 9,
                 fontWeight: '600',
                 marginTop: 3,
@@ -23839,12 +25491,12 @@ if (screen === 'profiloCollega') {
               width: 34,
               height: 34,
               borderRadius: 17,
-              backgroundColor: 'rgba(92,234,255,0.10)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(92,234,255,0.10)', 'backgroundColor'),
               borderWidth: 1,
-              borderColor: 'rgba(92,234,255,0.45)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(92,234,255,0.45)', 'borderColor'),
               alignItems: 'center',
               justifyContent: 'center',
-              shadowColor: '#5CEAFF',
+              shadowColor: coloreStileTema(paletteHome, '#5CEAFF', 'shadowColor'),
               shadowOpacity: 0.22,
               shadowRadius: 7,
             }}
@@ -23854,10 +25506,9 @@ if (screen === 'profiloCollega') {
         </View>
       </View>
 
-
         <Text
           style={
-            styles.profileSectionTitle
+            stiliTema.profileSectionTitle
           }
         >
           RUOLO
@@ -23865,16 +25516,16 @@ if (screen === 'profiloCollega') {
 
         <View
           style={
-            styles.roleRow
+            stiliTema.roleRow
           }
         >
           <TouchableOpacity
             style={[
-              styles.roleButton,
+              stiliTema.roleButton,
 
               ruoloDraft ===
                 'Guardia Particolare Giurata' &&
-                styles.roleButtonActive,
+                stiliTema.roleButtonActive,
             ]}
             onPress={() =>
               setRuoloDraft(
@@ -23884,11 +25535,11 @@ if (screen === 'profiloCollega') {
           >
             <Text
               style={[
-                styles.roleButtonText,
+                stiliTema.roleButtonText,
 
                 ruoloDraft ===
                   'Guardia Particolare Giurata' &&
-                  styles.roleButtonTextActive,
+                  stiliTema.roleButtonTextActive,
               ]}
             >
               👮🏻‍♂️ GPG
@@ -23896,7 +25547,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={
-                styles.roleDescription
+                stiliTema.roleDescription
               }
             >
               Guardia Particolare Giurata
@@ -23905,11 +25556,11 @@ if (screen === 'profiloCollega') {
 
           <TouchableOpacity
             style={[
-              styles.roleButton,
+              stiliTema.roleButton,
 
               ruoloDraft ===
                 'Operatore Fiduciario' &&
-                styles.roleButtonActive,
+                stiliTema.roleButtonActive,
             ]}
             onPress={() =>
               setRuoloDraft(
@@ -23919,11 +25570,11 @@ if (screen === 'profiloCollega') {
           >
             <Text
               style={[
-                styles.roleButtonText,
+                stiliTema.roleButtonText,
 
                 ruoloDraft ===
                   'Operatore Fiduciario' &&
-                  styles.roleButtonTextActive,
+                  stiliTema.roleButtonTextActive,
               ]}
             >
               🛡️ Fiduciario
@@ -23931,7 +25582,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={
-                styles.roleDescription
+                stiliTema.roleDescription
               }
             >
               Servizi fiduciari
@@ -23939,7 +25590,7 @@ if (screen === 'profiloCollega') {
           </TouchableOpacity>
         </View>
 
-        <Field profile
+        <Field paletteHome={paletteHome} profile
           label="SEDE / ZONA"
           value={
             sedeDraft
@@ -23949,7 +25600,7 @@ if (screen === 'profiloCollega') {
           }
         />
 
-          <Field
+          <Field paletteHome={paletteHome}
             profile
             label="PUNTO DI PARTENZA ABITUALE"
             value={puntoPartenzaDraft}
@@ -23958,7 +25609,7 @@ if (screen === 'profiloCollega') {
 
           <Text
             style={{
-              color: '#8fa5cc',
+              color: coloreStileTema(paletteHome, '#8fa5cc', 'color'),
               fontSize: 11,
               marginTop: -4,
               marginBottom: 10,
@@ -23967,7 +25618,7 @@ if (screen === 'profiloCollega') {
             Facoltativo · casa, parcheggio o altro punto da cui parti di solito
           </Text>
 
-      <Field
+      <Field paletteHome={paletteHome}
         profile
         label="IN SERVIZIO DAL"
         value={inServizioDalDraft}
@@ -23978,8 +25629,6 @@ if (screen === 'profiloCollega') {
         keyboardType="number-pad"
       />
 
-
-        
       {/* PANNELLO IDENTITA PROFESSIONALE */}
       <View
         style={{
@@ -23987,11 +25636,11 @@ if (screen === 'profiloCollega') {
           marginBottom: 8,
           padding: 16,
           borderRadius: 26,
-          backgroundColor: 'rgba(22, 28, 74, 0.88)',
+          backgroundColor: coloreStileTema(paletteHome, 'rgba(22, 28, 74, 0.88)', 'backgroundColor'),
           borderWidth: 1.2,
-          borderColor: 'rgba(111, 111, 255, 0.72)',
+          borderColor: coloreStileTema(paletteHome, 'rgba(111, 111, 255, 0.72)', 'borderColor'),
 
-          shadowColor: '#706CFF',
+          shadowColor: coloreStileTema(paletteHome, '#706CFF', 'shadowColor'),
           shadowOpacity: 0.25,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 6 },
@@ -23999,7 +25648,7 @@ if (screen === 'profiloCollega') {
       >
         <Text
           style={{
-            color: '#8FE8FF',
+            color: coloreStileTema(paletteHome, '#8FE8FF', 'color'),
             fontSize: 10,
             fontWeight: '900',
             letterSpacing: 1.25,
@@ -24026,11 +25675,11 @@ if (screen === 'profiloCollega') {
               minHeight: 82,
               padding: 11,
               borderRadius: 19,
-              backgroundColor: 'rgba(37, 49, 111, 0.78)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(37, 49, 111, 0.78)', 'backgroundColor'),
               borderWidth: 1,
-              borderColor: 'rgba(92,234,255,0.46)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(92,234,255,0.46)', 'borderColor'),
 
-              shadowColor: '#5CEAFF',
+              shadowColor: coloreStileTema(paletteHome, '#5CEAFF', 'shadowColor'),
               shadowOpacity: 0.15,
               shadowRadius: 8,
             }}
@@ -24039,7 +25688,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={{
-                color: '#7FA5C2',
+                color: coloreStileTema(paletteHome, '#7FA5C2', 'color'),
                 fontSize: 8,
                 fontWeight: '800',
                 marginTop: 7,
@@ -24052,7 +25701,7 @@ if (screen === 'profiloCollega') {
             <Text
               numberOfLines={1}
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 11,
                 fontWeight: '900',
                 marginTop: 3,
@@ -24069,11 +25718,11 @@ if (screen === 'profiloCollega') {
               minHeight: 82,
               padding: 11,
               borderRadius: 19,
-              backgroundColor: 'rgba(43, 38, 105, 0.78)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(43, 38, 105, 0.78)', 'backgroundColor'),
               borderWidth: 1,
-              borderColor: 'rgba(135,122,255,0.55)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(135,122,255,0.55)', 'borderColor'),
 
-              shadowColor: '#8075FF',
+              shadowColor: coloreStileTema(paletteHome, '#8075FF', 'shadowColor'),
               shadowOpacity: 0.14,
               shadowRadius: 8,
             }}
@@ -24082,7 +25731,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={{
-                color: '#8C91C7',
+                color: coloreStileTema(paletteHome, '#8C91C7', 'color'),
                 fontSize: 8,
                 fontWeight: '800',
                 marginTop: 7,
@@ -24096,7 +25745,7 @@ if (screen === 'profiloCollega') {
               numberOfLines={1}
               ellipsizeMode="tail"
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 11,
                 fontWeight: '900',
                 marginTop: 3,
@@ -24113,11 +25762,11 @@ if (screen === 'profiloCollega') {
               minHeight: 82,
               padding: 11,
               borderRadius: 19,
-              backgroundColor: 'rgba(29, 58, 99, 0.78)',
+              backgroundColor: coloreStileTema(paletteHome, 'rgba(29, 58, 99, 0.78)', 'backgroundColor'),
               borderWidth: 1,
-              borderColor: 'rgba(92,198,255,0.45)',
+              borderColor: coloreStileTema(paletteHome, 'rgba(92,198,255,0.45)', 'borderColor'),
 
-              shadowColor: '#5CCAFF',
+              shadowColor: coloreStileTema(paletteHome, '#5CCAFF', 'shadowColor'),
               shadowOpacity: 0.14,
               shadowRadius: 8,
             }}
@@ -24126,7 +25775,7 @@ if (screen === 'profiloCollega') {
 
             <Text
               style={{
-                color: '#7CAAC8',
+                color: coloreStileTema(paletteHome, '#7CAAC8', 'color'),
                 fontSize: 8,
                 fontWeight: '800',
                 marginTop: 7,
@@ -24139,7 +25788,7 @@ if (screen === 'profiloCollega') {
             <Text
               numberOfLines={1}
               style={{
-                color: '#FFFFFF',
+                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
                 fontSize: 11,
                 fontWeight: '900',
                 marginTop: 3,
@@ -24153,55 +25802,9 @@ if (screen === 'profiloCollega') {
         </View>
       </View>
 
-      <View
-        style={{
-          marginTop: 12,
-          marginBottom: 8,
-          padding: 16,
-          borderRadius: 22,
-          backgroundColor: 'rgba(15, 38, 68, 0.86)',
-          borderWidth: 1,
-          borderColor: 'rgba(83, 216, 255, 0.32)',
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Ionicons name="finger-print-outline" size={27} color="#69E7FF" />
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>
-              Accesso biometrico
-            </Text>
-            <Text style={{ color: '#8FA5CC', fontSize: 10.5, lineHeight: 15, marginTop: 3 }}>
-              Protegge la sessione salvata con Face ID, Touch ID o biometria Android. La password non viene memorizzata.
-            </Text>
-          </View>
-        </View>
-
         <TouchableOpacity
-          onPress={cambiaBiometria}
-          style={{
-            marginTop: 13,
-            minHeight: 44,
-            borderRadius: 14,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: biometriaAbilitata
-              ? 'rgba(255, 100, 126, 0.18)'
-              : 'rgba(40, 76, 255, 0.82)',
-            borderWidth: 1,
-            borderColor: biometriaAbilitata
-              ? 'rgba(255, 100, 126, 0.42)'
-              : 'rgba(111, 134, 255, 0.72)',
-          }}
-        >
-          <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>
-            {biometriaAbilitata ? 'DISATTIVA' : 'ATTIVA'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-<TouchableOpacity
           style={
-            styles.saveButton
+            stiliTema.saveButton
           }
           onPress={
             salvaProfilo
@@ -24209,211 +25812,17 @@ if (screen === 'profiloCollega') {
         >
           <Text
             style={
-              styles.saveText
+              stiliTema.saveText
             }
           >
             SALVA PROFILO
           </Text>
         </TouchableOpacity>
 
-          <TouchableOpacity
-            style={{
-          minHeight: 52,
-
-          marginTop: 12,
-          marginBottom: 8,
-
-          paddingHorizontal: 16,
-          paddingVertical: 13,
-
-          borderRadius: 20,
-
-          backgroundColor: 'rgba(67, 25, 43, 0.38)',
-
-          borderWidth: 1,
-          borderColor: 'rgba(255, 100, 126, 0.38)',
-
-          alignItems: 'center',
-          justifyContent: 'center',
-
-          shadowColor: '#FF657E',
-          shadowOpacity: 0.10,
-          shadowRadius: 8,
-          shadowOffset: { width: 0, height: 4 },
-        }}
-            onPress={logout}
-          >
-            <Text style={{ color: "white", fontWeight: "700", fontSize: 16 }}>
-              ESCI DALL'ACCOUNT
-            </Text>
-          </TouchableOpacity>
-
-
-          {/* ===== LEGALE E ASSISTENZA ===== */}
-          <View
-            style={{
-              marginTop: 18,
-              marginBottom: 4,
-              padding: 14,
-              borderRadius: 20,
-              backgroundColor: 'rgba(15, 31, 58, 0.72)',
-              borderWidth: 1,
-              borderColor: 'rgba(100, 145, 205, 0.22)',
-            }}
-          >
-            <Text
-              style={{
-                color: '#8FA5CC',
-                fontSize: 10,
-                fontWeight: '900',
-                letterSpacing: 1,
-                marginBottom: 10,
-              }}
-            >
-              LEGALE E ASSISTENZA
-            </Text>
-
-            <TouchableOpacity
-              activeOpacity={0.82}
-              onPress={() =>
-                Linking.openURL(
-                  'https://andrea23488.github.io/Vigilanza-gpg/privacy.html'
-                )
-              }
-              style={{
-                minHeight: 46,
-                borderRadius: 15,
-                paddingHorizontal: 13,
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: 'rgba(70, 110, 175, 0.14)',
-                borderWidth: 1,
-                borderColor: 'rgba(95, 150, 220, 0.24)',
-                marginBottom: 8,
-              }}
-            >
-              <Text style={{ fontSize: 17, marginRight: 10 }}>🔒</Text>
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 13,
-                  fontWeight: '800',
-                  flex: 1,
-                }}
-              >
-                Privacy Policy
-              </Text>
-              <Ionicons
-                name="open-outline"
-                size={16}
-                color="#8FA5CC"
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.82}
-              onPress={() =>
-                Linking.openURL(
-                  'https://andrea23488.github.io/Vigilanza-gpg/terms.html'
-                )
-              }
-              style={{
-                minHeight: 46,
-                borderRadius: 15,
-                paddingHorizontal: 13,
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: 'rgba(70, 110, 175, 0.14)',
-                borderWidth: 1,
-                borderColor: 'rgba(95, 150, 220, 0.24)',
-                marginBottom: 8,
-              }}
-            >
-              <Text style={{ fontSize: 17, marginRight: 10 }}>📄</Text>
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 13,
-                  fontWeight: '800',
-                  flex: 1,
-                }}
-              >
-                Termini d'uso
-              </Text>
-              <Ionicons
-                name="open-outline"
-                size={16}
-                color="#8FA5CC"
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.82}
-              onPress={() =>
-                Linking.openURL(
-                  'mailto:vigilanzagpg.app@gmail.com?subject=Assistenza%20Vigilanza%20GPG'
-                )
-              }
-              style={{
-                minHeight: 46,
-                borderRadius: 15,
-                paddingHorizontal: 13,
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: 'rgba(70, 110, 175, 0.14)',
-                borderWidth: 1,
-                borderColor: 'rgba(95, 150, 220, 0.24)',
-              }}
-            >
-              <Text style={{ fontSize: 17, marginRight: 10 }}>✉️</Text>
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 13,
-                  fontWeight: '800',
-                  flex: 1,
-                }}
-              >
-                Assistenza
-              </Text>
-              <Ionicons
-                name="mail-outline"
-                size={16}
-                color="#8FA5CC"
-              />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.82}
-            onPress={eliminaAccount}
-            style={{
-              marginTop: 14,
-              paddingVertical: 18,
-              borderRadius: 18,
-              backgroundColor: 'rgba(120, 20, 35, 0.30)',
-              borderWidth: 1,
-              borderColor: 'rgba(255, 80, 100, 0.55)',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text
-              style={{
-                color: '#FF7A8A',
-                fontWeight: '900',
-                fontSize: 16,
-                letterSpacing: 0.5,
-              }}
-            >
-              ELIMINA ACCOUNT
-            </Text>
-          </TouchableOpacity>
-
         {fotoProfilo && (
           <TouchableOpacity
             style={
-              styles.removePhotoButton
+              stiliTema.removePhotoButton
             }
             onPress={
               rimuoviFotoProfilo
@@ -24421,7 +25830,7 @@ if (screen === 'profiloCollega') {
           >
             <Text
               style={
-                styles.removePhotoText
+                stiliTema.removePhotoText
               }
             >
               Rimuovi foto profilo
@@ -24431,12 +25840,12 @@ if (screen === 'profiloCollega') {
 
         <View
           style={
-            styles.savedBox
+            stiliTema.savedBox
           }
         >
           <Text
             style={
-              styles.savedBoxTitle
+              stiliTema.savedBoxTitle
             }
           >
             ✓ Profilo locale
@@ -24444,7 +25853,7 @@ if (screen === 'profiloCollega') {
 
           <Text
             style={
-              styles.savedBoxText
+              stiliTema.savedBoxText
             }
           >
             Nome, azienda, ruolo, sede e foto vengono memorizzati sul dispositivo.
@@ -24454,15 +25863,155 @@ if (screen === 'profiloCollega') {
     );
   }
 
-  if (screen === 'feedbackOfficial') return <FeedbackScreen onBack={tornaHome} />;
-  if (screen === 'gpgComparison') return <GpgComparisonScreen records={turni}
-    accountId={utenteAutenticato?.id} year={anno} monthIndex={mese} grossEuro={totaleCompetenzeStimate} netEstimateEuro={nettoStimatoMese}
-    onBack={() => setScreen('stipendio')} />;
-  if (screen === 'calendar') return <OfficialCalendar anno={anno} mese={mese} records={turni}
-    coordinator={rapidCoordinator.current} onBack={tornaHome} summary={{ore: oreStipendioMese, extra: extraStipendioMese, notti: statistiche.notti}}
-    onPrevious={mesePrecedente} onNext={meseSuccessivo}
-    onDay={g => apriGiornoCalendario(g, turniMese.filter(t => Number(t.giorno) === g))}
-    onRefresh={() => caricaTurni()} />;
+  if (
+    screen ===
+    'calendar'
+  ) {
+    const impegniMese = impegniPersonali.filter(
+      (x) =>
+        Number(x.anno) === Number(anno) &&
+        Number(x.mese) === Number(mese + 1)
+    );
+
+    const turniGiornoAgenda = turniMese
+      .filter(
+        (t) =>
+          Number(t.giorno) ===
+          Number(giornoAgendaSelezionato)
+      )
+      .map((record) => ({
+        tipoAgenda: 'lavoro',
+        record,
+        ordine:
+          record.tipo === 'turno'
+            ? record.inizio || '00:00'
+            : '00:00',
+      }));
+
+    const personaliGiornoAgenda = impegniDelGiorno(
+      impegniPersonali,
+      anno,
+      mese + 1,
+      giornoAgendaSelezionato
+    ).map((evento) => ({
+      tipoAgenda: 'personale',
+      evento,
+      ordine:
+        evento.tuttoIlGiorno
+          ? '00:00'
+          : evento.inizio || '23:59',
+    }));
+
+    const timelineAgenda = [
+      ...(filtroAgenda === 'personale'
+        ? []
+        : turniGiornoAgenda),
+      ...(filtroAgenda === 'lavoro'
+        ? []
+        : personaliGiornoAgenda),
+    ].sort((a, b) =>
+      String(a.ordine).localeCompare(
+        String(b.ordine)
+      )
+    );
+
+    return (
+      <CalendarScreen
+        anno={anno} mese={mese} records={turniMese} tuttiTurni={turni} impegniPersonali={impegniMese}
+        filtroAgenda={filtroAgenda} giornoSelezionato={giornoAgendaSelezionato}
+        paletteHome={paletteHome} turniRapidi={turniRapidi} nomeTipo={nomeTipo}
+        summary={{
+          ore: `${statistiche.ore}h`,
+          extra: !haOverrideGpgMese ? `${statistiche.extraOre}h` : formattaOreGpg(statistiche.extraOre),
+          notti: statistiche.notti,
+        }}
+        operazioniRapide={operazioniRapideRef.current}
+        diagnosticsIdentity={PRIVATE_IPHONE_DIAGNOSTICS}
+        diagnoseDeletion={PRIVATE_IPHONE_DIAGNOSTICS ? (rows, onProgress) => diagnosticaEliminazioneTurni({
+          expectedRows: rows, onProgress, expectedUserId: contestoRapidiRef.current?.userId,
+          preconditions: { ...operazioniRapideRef.current.getState(),
+            offline: contestoRapidiRef.current?.offline, saving: contestoRapidiRef.current?.saving },
+        }) : null}
+        onManualDay={apriGiornoCalendario}
+        onOpenShift={record => {
+          setAnno(Number(record.anno)); setMese(Number(record.mese) - 1);
+          return modificaGiorno(record);
+        }}
+        onOpenPersonal={evento => modificaImpegnoPersonale(evento)}
+        onOpenShiftList={() => { setRitornoListaTurni('calendar'); setScreen('turni'); }}
+        onAddToDay={g => apriSceltaAgenda(g)}
+        onConfigureQuickShifts={() => { setGestisciTurniRapidi(true); setScreen('modelliTurniRapidi'); }}
+        onSelectDay={(g) => { setGiorno(Number(g)); setGiornoAgendaSelezionato(Number(g)); }}
+        onMonthChange={(delta) => delta < 0 ? mesePrecedente() : meseSuccessivo()}
+        onBack={tornaHome}
+        overlay={<KeyboardDoneOverlay />}
+      >
+        <TouchableOpacity
+          style={stiliTema.syncButton}
+          onPress={() =>
+            caricaTurni()
+          }
+        >
+          <Text style={stiliTema.syncText}>
+            ↻ Aggiorna calendario
+          </Text>
+        </TouchableOpacity>
+
+        <SceltaAgendaModal
+          visible={
+            sceltaAgendaVisibile
+          }
+          onClose={() =>
+            setSceltaAgendaVisibile(
+              false
+            )
+          }
+          onTurno={() => {
+            setSceltaAgendaVisibile(
+              false
+            );
+            nuovoGiorno(
+              giornoAgendaSelezionato
+            );
+          }}
+          onPersonale={() =>
+            nuovoImpegnoPersonale(
+              giornoAgendaSelezionato
+            )
+          }
+        />
+
+        <ImpegnoPersonaleModal
+          visible={
+            editorPersonaleVisibile
+          }
+          evento={
+            impegnoPersonaleInModifica
+          }
+          dataDefault={{
+            anno,
+            mese: mese + 1,
+            giorno:
+              giornoAgendaSelezionato,
+          }}
+          onClose={() => {
+            setEditorPersonaleVisibile(
+              false
+            );
+            setImpegnoPersonaleInModifica(
+              null
+            );
+          }}
+          onSave={
+            salvaImpegnoPersonale
+          }
+          onDelete={
+            eliminaImpegnoPersonaleConConferma
+          }
+        />
+      </CalendarScreen>
+    );
+  }
 
   if (screen === 'giornoTurni') {
     const recordsGiorno = turniMese
@@ -24484,7 +26033,7 @@ if (screen === 'profiloCollega') {
     };
 
     return (
-      <Screen>
+      <Screen homePalette={paletteHome}>
         <Back onPress={() => setScreen('calendar')} />
 
         <Text style={styles.title}>Turni del giorno</Text>
@@ -24594,6 +26143,77 @@ if (screen === 'profiloCollega') {
     );
   }
 
+  if (screen === 'modelliTurniRapidi') {
+  const confermaEliminazioneTurnoRapido = (voce) =>
+    Alert.alert(
+      'Elimina turno rapido',
+      `Vuoi eliminare “${voce.nome}”?`,
+      [
+        { text: 'Annulla', style: 'cancel' },
+        {
+          text: 'Elimina',
+          style: 'destructive',
+          onPress: () =>
+            eliminaTurnoRapidoPersonalizzato(voce.id),
+        },
+      ]
+    );
+
+  const confermaRipristinoTurniRapidi = () =>
+    Alert.alert(
+      'Ripristina turni rapidi',
+      'Vuoi ripristinare la lista predefinita?',
+      [
+        { text: 'Annulla', style: 'cancel' },
+        {
+          text: 'Ripristina',
+          onPress: ripristinaTurniRapidiPredefiniti,
+        },
+      ]
+    );
+
+    return (
+      <Screen homePalette={paletteHome}>
+        <Back onPress={() => setScreen('calendar')} />
+            <TurniRapidiSection
+              soloGestione
+              styles={styles}
+              Field={Field}
+              gestisciTurniRapidi={gestisciTurniRapidi}
+              setGestisciTurniRapidi={setGestisciTurniRapidi}
+              turniRapidi={turniRapidi}
+              turnoRapido={turnoRapido}
+              modificaTurnoRapido={modificaTurnoRapido}
+              turnoRapidoInModifica={turnoRapidoInModifica}
+              confermaEliminazioneTurnoRapido={confermaEliminazioneTurnoRapido}
+              turnoRapidoNome={turnoRapidoNome}
+              setTurnoRapidoNome={setTurnoRapidoNome}
+              turnoRapidoInizio={turnoRapidoInizio}
+              setTurnoRapidoInizio={setTurnoRapidoInizio}
+              turnoRapidoFine={turnoRapidoFine}
+              setTurnoRapidoFine={setTurnoRapidoFine}
+              turnoRapidoOperativita={turnoRapidoOperativita}
+              setTurnoRapidoOperativita={setTurnoRapidoOperativita}
+              turnoRapidoPostazione={turnoRapidoPostazione}
+              setTurnoRapidoPostazione={setTurnoRapidoPostazione}
+              salvaTurnoRapidoPersonalizzato={salvaTurnoRapidoPersonalizzato}
+              azzeraEditorTurnoRapido={azzeraEditorTurnoRapido}
+              turnoRapidoPeriodoId={turnoRapidoPeriodoId}
+              setTurnoRapidoPeriodoId={setTurnoRapidoPeriodoId}
+              turnoRapidoDalGiorno={turnoRapidoDalGiorno}
+              setTurnoRapidoDalGiorno={setTurnoRapidoDalGiorno}
+              turnoRapidoAlGiorno={turnoRapidoAlGiorno}
+              setTurnoRapidoAlGiorno={setTurnoRapidoAlGiorno}
+              turnoRapidoGiorniSettimana={turnoRapidoGiorniSettimana}
+              alternaGiornoSettimanaTurnoRapido={alternaGiornoSettimanaTurnoRapido}
+              salvataggioTurniPeriodo={salvataggioTurniPeriodo}
+              applicaTurnoRapidoAlPeriodo={applicaTurnoRapidoAlPeriodo}
+              confermaRipristinoTurniRapidi={confermaRipristinoTurniRapidi}
+            />
+      </Screen>
+    );
+  }
+
   if (
     screen ===
     'edit'
@@ -24677,8 +26297,9 @@ if (screen === 'profiloCollega') {
     );
 
 
+
     return (
-      <Screen scrollRef={editScreenScrollRef}>
+      <Screen homePalette={paletteHome} scrollRef={editScreenScrollRef}>
         <Back
           onPress={
             () => {
@@ -24910,200 +26531,19 @@ if (screen === 'profiloCollega') {
                   marginTop: 3,
                 }}
               >
-                {Number(extra || 0) > 0 ? `${extra}h` : '0h'}
+                {isFiduciario ? (Number(extra || 0) > 0 ? `${extra}h` : '0h') : modalitaExtraGpg === 'manuale' ? `${oreExtraGpg} h ${minutiExtraGpg} min` : 'Automatico'}
               </Text>
             </View>
           </View>
         </View>
       )}
 
-<Text
-          style={
-            styles.label
-          }
-        >
-          TIPO GIORNATA
-        </Text>
-
-        <View
-          style={
-            styles.types
-          }
-        >
-          {[
-            [
-              'turno',
-              'Turno',
-            ],
-
-            [
-              'riposo',
-              'Riposo',
-            ],
-
-            [
-              'ferie',
-              'Ferie',
-            ],
-
-            [
-              'malattia',
-              'Malattia',
-            ],
-
-            [
-              'permesso',
-              'Permesso',
-            ],
-
-            [
-              'congedo80',
-              'Congedo parentale 80%',
-            ],
-
-            [
-              'congedo30',
-              'Congedo parentale 30%',
-            ],
-
-            [
-              'legge104',
-              'Permesso L.104',
-            ],
-          ].map(
-            ([
-              id,
-              nome,
-            ]) => (
-              <TouchableOpacity
-                key={
-                  id
-                }
-                style={[
-                  styles.type,
-
-                  tipo ===
-                    id &&
-                    styles.typeSelected,
-                ]}
-                onPress={() =>
-                  setTipo(
-                    id
-                  )
-                }
-              >
-                <Text
-                  style={[
-                    styles.typeText,
-
-                    tipo ===
-                      id &&
-                      styles.typeTextSelected,
-                  ]}
-                >
-                  {nome}
-                </Text>
-              </TouchableOpacity>
-            )
-          )}
-        </View>
+        <TipoGiornataSection tipo={tipo} setTipo={setTipo} styles={styles} />
 
         {tipo ===
           'turno' && (
           <>
-            <Text
-              style={
-                styles.label
-              }
-            >
-              TURNO RAPIDO
-            </Text>
 
-            <View
-              style={
-                styles.quickRow
-              }
-            >
-              <Quick
-                title="06–14"
-                onPress={() =>
-                  turnoRapido(
-                    '06:00',
-                    '14:00'
-                  )
-                }
-              />
-
-              <Quick
-                title="14–22"
-                onPress={() =>
-                  turnoRapido(
-                    '14:00',
-                    '22:00'
-                  )
-                }
-              />
-
-              <Quick
-                title="22–06"
-                onPress={() =>
-                  turnoRapido(
-                    '22:00',
-                    '06:00'
-                  )
-                }
-              />
-
-      <Quick
-        title="07–15"
-        onPress={() =>
-          turnoRapido(
-            '07:00',
-            '15:00'
-          )
-        }
-      />
-
-      <Quick
-        title="15–23"
-        onPress={() =>
-          turnoRapido(
-            '15:00',
-            '23:00'
-          )
-        }
-      />
-
-      <Quick
-        title="23–07"
-        onPress={() =>
-          turnoRapido(
-            '23:00',
-            '07:00'
-          )
-        }
-      />
-
-      <Quick
-        title="06–18"
-        onPress={() =>
-          turnoRapido(
-            '06:00',
-            '18:00'
-          )
-        }
-      />
-
-      <Quick
-        title="18–06"
-        onPress={() =>
-          turnoRapido(
-            '18:00',
-            '06:00'
-          )
-        }
-      />
-            </View>
 
             <View
               style={
@@ -25482,16 +26922,31 @@ if (screen === 'profiloCollega') {
           </Text>
       </View>
 
-            <Field
-              label="ORE STRAORDINARIE"
-              value={
-                extra
-              }
-              onChange={
-                setExtra
-              }
-              keyboardType="decimal-pad"
-            />
+            {isFiduciario ? (
+              <Field label="ORE STRAORDINARIE" value={extra} onChange={setExtra} keyboardType="decimal-pad" />
+            ) : (
+              <View>
+                <Text style={styles.label}>STRAORDINARIO GPG</Text>
+                <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
+                  {['automatico', 'manuale'].map(modalita => (
+                    <TouchableOpacity key={modalita}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: modalitaExtraGpg === modalita }}
+                      onPress={() => setModalitaExtraGpg(modalita)}
+                      style={{ padding: 12, borderRadius: 10,
+                        backgroundColor: modalitaExtraGpg === modalita ? '#245FDA' : '#10213A' }}>
+                      <Text style={{ color: '#FFFFFF' }}>{modalita === 'automatico' ? 'Automatico' : 'Manuale'}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+                {modalitaExtraGpg === 'manuale' ? (
+                  <View>
+                    <Field label="ORE STRAORDINARIE" value={oreExtraGpg} onChange={setOreExtraGpg} keyboardType="number-pad" />
+                    <Field label="MINUTI STRAORDINARI (0–59)" value={minutiExtraGpg} onChange={setMinutiExtraGpg} keyboardType="number-pad" />
+                  </View>
+                ) : <Text style={{ color: '#8fa5cc', marginBottom: 12 }}>Calcolato dalle ore retribuite e dalle soglie impostate nello stipendio.</Text>}
+              </View>
+            )}
 
             <Field
               label="MINUTI AGGIUNTIVI RETRIBUITI"
@@ -25539,6 +26994,171 @@ if (screen === 'profiloCollega') {
           </>
         )}
 
+        {tipo === 'turno' && (
+          <View
+            style={{
+              backgroundColor: '#0B1930',
+              borderRadius: 20,
+              borderWidth: 1,
+              borderColor: 'rgba(105,223,255,0.25)',
+              padding: 15,
+              marginBottom: 18,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                marginBottom: 12,
+              }}
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={19}
+                color="#79DFFF"
+              />
+
+              <View style={{ flex: 1, marginLeft: 9 }}>
+                <Text
+                  style={{
+                    color: '#FFFFFF',
+                    fontSize: 13,
+                    fontWeight: '900',
+                  }}
+                >
+                  Avvisami prima del turno
+                </Text>
+
+                <Text
+                  style={{
+                    color: '#7890AE',
+                    fontSize: 10,
+                    marginTop: 2,
+                  }}
+                >
+                  {etichettaPromemoriaTurno(
+                    promemoriaTurnoMinuti
+                  )}
+                </Text>
+              </View>
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: 8,
+              }}
+            >
+              {[
+                [0, 'Nessuno'],
+                [30, '30 min'],
+                [60, '1 ora'],
+                [120, '2 ore'],
+                [180, '3 ore'],
+              ].map(([valore, label]) => {
+                const attivo =
+                  Number(promemoriaTurnoMinuti) ===
+                    Number(valore) &&
+                  !promemoriaTurnoPersonalizzato;
+
+                return (
+                  <TouchableOpacity
+                    key={String(valore)}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setPromemoriaTurnoMinuti(
+                        Number(valore)
+                      );
+
+                      setPromemoriaTurnoPersonalizzato('');
+                    }}
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 9,
+                      borderRadius: 13,
+                      backgroundColor: attivo
+                        ? 'rgba(18,126,165,0.94)'
+                        : '#10213A',
+                      borderWidth: 1,
+                      borderColor: attivo
+                        ? '#79DFFF'
+                        : 'rgba(105,223,255,0.14)',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: attivo
+                          ? '#FFFFFF'
+                          : '#AFC0D7',
+                        fontSize: 10,
+                        fontWeight: '900',
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={{ marginTop: 12 }}>
+              <Text
+                style={{
+                  color: '#7890AE',
+                  fontSize: 9,
+                  fontWeight: '900',
+                  marginBottom: 6,
+                }}
+              >
+                PERSONALIZZATO · MINUTI PRIMA
+              </Text>
+
+              <TextInput
+                value={promemoriaTurnoPersonalizzato}
+                onChangeText={(valore) => {
+                  const pulito = String(valore || '')
+                    .replace(/[^0-9]/g, '');
+
+                  setPromemoriaTurnoPersonalizzato(
+                    pulito
+                  );
+
+                  const minuti = Math.max(
+                    0,
+                    Math.min(
+                      10080,
+                      Number(pulito || 0)
+                    )
+                  );
+
+                  setPromemoriaTurnoMinuti(minuti);
+                }}
+                placeholder="Es. 90"
+                placeholderTextColor="#557087"
+                keyboardType="number-pad"
+                style={{
+                  minHeight: 48,
+                  color: '#FFFFFF',
+                  paddingHorizontal: 12,
+                  borderRadius: 14,
+                  backgroundColor: 'rgba(6,21,45,0.94)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(83,151,188,0.29)',
+                  fontSize: 13,
+                  fontWeight: '900',
+                }}
+              />
+            </View>
+          </View>
+        )}
+
+        {(saving || !!esitoSalvataggioManuale) && (
+          <Text testID="manual-shift-save-feedback" accessibilityLiveRegion="polite"
+            style={{ color: paletteHome?.text || COLORS.white, marginBottom: 12 }}>
+            {saving ? 'Operazione in corso…' : esitoSalvataggioManuale}
+          </Text>
+        )}
         <TouchableOpacity
           style={[
             styles.saveButton,
@@ -25546,9 +27166,10 @@ if (screen === 'profiloCollega') {
             saving &&
               styles.disabled,
           ]}
-          onPress={
-            salvaGiornata
-          }
+          onPress={() => {
+            Keyboard.dismiss();
+            salvaGiornata();
+          }}
           disabled={
             saving
           }
@@ -25643,7 +27264,7 @@ if (screen === 'profiloCollega') {
       return fineMinuti <= inizioMinuti;
     }).length;
     return (
-      <Screen
+      <Screen homePalette={paletteHome}
       showScrollTop
       contentOffset={{
         x: 0,
@@ -25669,7 +27290,7 @@ if (screen === 'profiloCollega') {
     >
         <Back
           onPress={
-            tornaHome
+            ritornoListaTurni === 'calendar' ? tornaCalendario : tornaHome
           }
         />
 
@@ -26168,7 +27789,8 @@ if (screen === 'profiloCollega') {
                       ? `${ore}h`
                       : `${ore}h ${String(min).padStart(2, '0')}m`;
 
-                  const extra = Number(t.extra || 0);
+                  const manualeSchedaGpg = !isFiduciario && t.straordinario_manuale_minuti != null;
+                  const extra = manualeSchedaGpg ? t.straordinario_manuale_minuti / 60 : Number(t.extra || 0);
 
                   return (
                     <View
@@ -26198,7 +27820,7 @@ if (screen === 'profiloCollega') {
                             marginTop: 2,
                           }}
                         >
-                          +{extra}h EXTRA
+                          +{!manualeSchedaGpg ? `${extra}h` : formattaOreGpg(extra)} EXTRA
                         </Text>
                       )}
                     </View>
@@ -26352,2188 +27974,118 @@ if (screen === 'profiloCollega') {
   }
 
 
-  /* ===== HOME V2 IDEA 3 ===== */
-  if (true) {
-    const turnoHomeV2 = turnoInCorso || turnoOggi;
-
-    const meseHomeV2 = new Date()
-      .toLocaleDateString('it-IT', {
-        month: 'long',
-        year: 'numeric',
-      })
-      .toUpperCase();
-
-    const avanzamentoHomeV2 = Math.round(
-      (
-        new Date().getDate() /
-        new Date(
-          new Date().getFullYear(),
-          new Date().getMonth() + 1,
-          0
-        ).getDate()
-      ) * 100
-    );
-
-    const minutiEtaHomeV2 =
-      Number(etaServizio?.minuti || 0);
-
-    const ritardoHomeV2 =
-      Number(etaServizio?.ritardo_traffico || 0);
-
-    return (
-      <Screen>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingBottom: 125,
-          }}
-        >
-
-          {/* ================= HEADER ================= */}
-          <View
-            style={{
-              paddingHorizontal: Platform.OS === 'android' ? 15 : 18,
-              paddingTop: Platform.OS === 'android' ? 12 : 6,
-              paddingBottom: Platform.OS === 'android' ? 14 : 10,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <TouchableOpacity
-                onPress={apriProfilo}
-                activeOpacity={0.85}
-                style={{
-                  flex: 1,
-                  paddingRight: Platform.OS === 'android' ? 8 : 0,
-                }}
-              >
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.80}
-                  style={{
-                    color: '#FFFFFF',
-                    fontSize: Platform.OS === 'android' ? 21 : 23,
-                    fontWeight: '900',
-                  }}
-                >
-                  {profilo.nome ? `Ciao ${profilo.nome} 👋` : 'Ciao 👋'}
-                </Text>
-
-                <Text
-                  numberOfLines={2}
-                  style={{
-                    color: Platform.OS === 'android' ? '#C8D4EA' : '#AEB9D6',
-                    fontSize: Platform.OS === 'android' ? 11 : 12,
-                    fontWeight: '700',
-                    marginTop: 4,
-                    lineHeight: Platform.OS === 'android' ? 15 : undefined,
-                  }}
-                >
-                  {[profilo.azienda, profilo.ruolo]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-
-                <View
-                  style={{
-                    alignSelf: 'flex-start',
-                    marginTop: 9,
-                    backgroundColor: 'rgba(24,190,88,0.17)',
-                    borderRadius: 18,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: '#42F56C',
-                      fontSize: 11,
-                      fontWeight: '900',
-                    }}
-                  >
-                    {turnoInCorso ? '● IN SERVIZIO' : '○ FUORI SERVIZIO'}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-
-      <TouchableOpacity
-        onPress={async () => {
-          try {
-            const [datiChat, datiConsegne] = await Promise.all([
-              caricaRiepilogoConversazioni(),
-              caricaConsegneRicevute(),
-            ]);
-
-            console.log("CONSEGNE RICEVUTE >>>", datiConsegne);
-
-            setRiepilogoChat(datiChat || {});
-            setConsegneRicevute(datiConsegne || []);
-          } catch (error) {
-            console.log(
-              'Errore aggiornamento Centro Notifiche:',
-              error
-            );
-          }
-
-          setScreen('centroNotifiche');
-        }}
-              activeOpacity={0.8}
-              style={{
-                width: 46,
-                height: 46,
-                borderRadius: 23,
-                backgroundColor: 'rgba(255,255,255,0.08)',
-                borderWidth: 1,
-                borderColor: 'rgba(141,184,255,0.30)',
-                alignItems: 'center',
-                justifyContent: 'center',
-                position: 'relative',
-                marginRight: 10,
-              }}
-            >
-              <Ionicons
-                name="notifications-outline"
-                size={24}
-                color="#FFFFFF"
-              />
-
-              {numeroNotifiche > 0 && (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: -4,
-                    right: -4,
-                    minWidth: 20,
-                    height: 20,
-                    paddingHorizontal: 5,
-                    borderRadius: 10,
-                    backgroundColor: '#FF3B30',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderWidth: 2,
-                    borderColor: '#101A3D',
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: '#FFFFFF',
-                      fontSize: 10,
-                      fontWeight: '900',
-                    }}
-                  >
-                    {numeroNotifiche > 99 ? '99+' : numeroNotifiche}
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-                onPress={apriProfilo}
-                activeOpacity={0.85}
-                style={{
-                  width: 58,
-                  height: 58,
-                  borderRadius: 29,
-                  borderWidth: 2,
-                  borderColor: '#8DB8FF',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                  backgroundColor: '#142044',
-                }}
-              >
-                {fotoProfilo ? (
-                  <Image
-                    source={{ uri: fotoProfilo }}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                    }}
-                  />
-                ) : (
-                  <Ionicons
-                    name="person"
-                    size={27}
-                    color="#FFFFFF"
-                  />
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* ================= TURNO ================= */}
-          <View
-            style={{
-              marginHorizontal: 28,
-              marginTop: 7,
-              paddingHorizontal: 18,
-              paddingVertical: 8,
-              borderRadius: 25,
-
-              backgroundColor: turnoInCorso
-                ? '#06170E'
-                : '#09182C',
-
-              borderWidth: 1.5,
-              borderColor: turnoInCorso
-                ? '#55F47C'
-                : '#42CFFF',
-
-              shadowColor: turnoInCorso
-                ? '#55F47C'
-                : '#42CFFF',
-
-              shadowOpacity: turnoInCorso ? 0.28 : 0.14,
-              shadowRadius: 17,
-              shadowOffset: {
-                width: 0,
-                height: 7,
-              },
-            }}
-          >
-            <TouchableOpacity
-              activeOpacity={0.86}
-              onPress={() => setScreen('calendar')}
-            >
-              <Text
-                style={{
-                  color: '#4BE66B',
-                  textAlign: 'center',
-                  fontSize: 12,
-                  fontWeight: '900',
-                  letterSpacing: 0.4,
-                }}
-              >
-                TURNO DI OGGI
-              </Text>
-
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                style={{
-                  color: '#FFFFFF',
-                  textAlign: 'center',
-                  fontSize: 28,
-                  fontWeight: '900',
-                  marginTop: 7,
-                }}
-              >
-                {turnoHomeV2?.tipo === 'turno'
-                  ? `${turnoHomeV2.inizio || '--:--'} - ${turnoHomeV2.fine || '--:--'}`
-                  : turnoHomeV2?.tipo === 'riposo'
-                  ? 'RIPOSO'
-                  : 'NESSUN TURNO'}
-              </Text>
-
-              <Text
-                style={{
-                  color: '#C8D0E0',
-                  textAlign: 'center',
-                  fontSize: 13,
-                  fontWeight: '700',
-                  marginTop: 5,
-                }}
-              >
-                📍 {turnoHomeV2?.luogo || 'Luogo non indicato'}
-              </Text>
-            </TouchableOpacity>
-
-            {/* separatore */}
-            <View
-              style={{
-                height: 1,
-                backgroundColor: 'rgba(85,244,124,0.18)',
-                marginTop: 10,
-                marginBottom: 8,
-              }}
-            />
-
-            {/* COUNTDOWN */}
-            <View
-              style={{
-                alignItems: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  color: '#55F47C',
-                  fontSize: 10,
-                  fontWeight: '900',
-                  letterSpacing: 1.2,
-                }}
-              >
-                {countdownLabel}
-              </Text>
-
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 21,
-                  fontWeight: '900',
-                  marginTop: 2,
-                }}
-              >
-                {countdownTurno}
-              </Text>
-            </View>
-
-            {/* PERCORSO + TRAFFICO */}
-              <View
-                style={{
-                  height: 1,
-                  backgroundColor: 'rgba(85,244,124,0.18)',
-                  marginTop: 8,
-                  marginBottom: 7,
-                }}
-              />
-
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={async () => {
-                  const partenza = String(
-                    profilo?.punto_partenza || ''
-                  ).trim();
-
-                  const turnoPercorso =
-                    turnoInCorso ||
-                    turnoOggi ||
-                    prossimoServizioMeteo?.turno ||
-                    null;
-
-                  const destinazione = String(
-                    turnoPercorso?.indirizzo_servizio || ''
-                  ).trim();
-
-                  if (!partenza) {
-                    Alert.alert(
-                      'Punto di partenza mancante',
-                      'Inserisci il tuo punto di partenza abituale nel profilo.'
-                    );
-                    return;
-                  }
-
-                  if (!destinazione) {
-                    Alert.alert(
-                      'Indirizzo del servizio mancante',
-                      'Apri il prossimo turno e inserisci l’indirizzo del servizio.'
-                    );
-                    return;
-                  }
-
-                  try {
-                    const url =
-                      'https://www.google.com/maps/dir/?api=1' +
-                      '&origin=' +
-                      encodeURIComponent(partenza) +
-                      '&destination=' +
-                      encodeURIComponent(destinazione) +
-                      '&travelmode=driving';
-
-                    await Linking.openURL(url);
-                  } catch (error) {
-                    Alert.alert(
-                      'Percorso non disponibile',
-                      'Non riesco ad aprire le indicazioni stradali in questo momento.'
-                    );
-                  }
-                }}
-              style={{
-                minHeight: 38,
-                flexDirection: 'row',
-                alignItems: 'center',
-              }}
-            >
-              <View
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 11,
-                  backgroundColor: 'rgba(71,221,255,0.11)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons
-                  name="car-outline"
-                  size={21}
-                  color="#63DFFF"
-                />
-              </View>
-
-              <View
-                style={{
-                  flex: 1,
-                  marginLeft: 11,
-                }}
-              >
-                <Text
-                  style={{
-                    color: '#FFFFFF',
-                    fontSize: 13,
-                    fontWeight: '800',
-                  }}
-                >
-                  {etaServizioLoading
-                    ? 'Calcolo traffico in corso...'
-                    : minutiEtaHomeV2 > 0
-                    ? `${minutiEtaHomeV2} min${
-                        ritardoHomeV2 > 0
-                          ? ` · traffico +${ritardoHomeV2} min`
-                          : ' · traffico regolare'
-                      }`
-                    : 'Percorso al servizio'}
-                </Text>
-
-                {!etaServizioLoading && minutiEtaHomeV2 <= 0 ? (
-                  <Text
-                    style={{
-                      color: '#8FA5CC',
-                      fontSize: 10,
-                      marginTop: 2,
-                    }}
-                  >
-                    Apri indicazioni stradali
-                  </Text>
-                ) : null}
-              </View>
-
-              <Ionicons
-                name="chevron-forward"
-                size={19}
-                color="#8FEAFF"
-              />
-              </TouchableOpacity>
-          </View>
-
-          {/* ===== CTA AGGIUNGI TURNO HOME ===== */}
-<TouchableOpacity
-  activeOpacity={0.85}
-  onPress={() => {
-    const oggiReale = new Date();
-
-    const domani = new Date(oggiReale);
-    domani.setDate(domani.getDate() + 1);
-
-    Alert.alert(
-      'Aggiungi turno',
-      'Quando vuoi inserire il turno?',
-      [
-        {
-          text: 'Oggi',
-          onPress: () => {
-            setMese(oggiReale.getMonth());
-            setAnno(oggiReale.getFullYear());
-            nuovoGiorno(oggiReale.getDate());
-          },
-        },
-        {
-          text: 'Domani',
-          onPress: () => {
-            setMese(domani.getMonth());
-            setAnno(domani.getFullYear());
-            nuovoGiorno(domani.getDate());
-          },
-        },
-        {
-          text: 'Scegli dal calendario',
-          onPress: () => {
-            setEditingId(null);
-            setMese(oggiReale.getMonth());
-            setAnno(oggiReale.getFullYear());
-            setScreen('calendar');
-          },
-        },
-        {
-          text: 'Annulla',
-          style: 'cancel',
-        },
-      ]
-    );
-  }}
-  style={{
-    marginHorizontal: 16,
-    marginTop: 7,
-    marginBottom: 7,
-    height: 42,
-    borderRadius: 18,
-    borderWidth: 1.2,
-    borderColor: 'rgba(105,223,255,0.70)',
-    backgroundColor: 'rgba(49,103,210,0.16)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  }}
->
-  <Ionicons
-    name="add-circle-outline"
-    size={21}
-    color="#69DFFF"
-  />
-  <Text
-    style={{
-      color: '#FFFFFF',
-      fontSize: 13,
-      fontWeight: '900',
-      marginLeft: 8,
-      letterSpacing: 0.35,
-    }}
-  >
-    {(turnoInCorso || turnoOggi)
-      ? 'AGGIUNGI TURNO'
-      : 'AGGIUNGI IL TURNO DI OGGI'}
-  </Text>
-</TouchableOpacity>
-
-{/* ================= MESE ================= */}
-          <TouchableOpacity
-            activeOpacity={0.86}
-            onPress={() => setScreen('calendar')}
-            style={{
-              marginHorizontal: 16,
-              marginTop: 7,
-              paddingHorizontal: 14,
-              paddingVertical: 9,
-              borderRadius: 19,
-
-              backgroundColor: '#0B1930',
-
-              borderWidth: 1,
-              borderColor: 'rgba(78,112,255,0.60)',
-            }}
-          >
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 13,
-                  fontWeight: '900',
-                }}
-              >
-                {meseHomeV2}
-              </Text>
-
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 12,
-                  fontWeight: '900',
-                }}
-              >
-                AVANZ. {avanzamentoHomeV2}%
-              </Text>
-            </View>
-
-            <View
-              style={{
-                height: 5,
-                borderRadius: 10,
-                backgroundColor: '#19264A',
-                marginTop: 6,
-                overflow: 'hidden',
-              }}
-            >
-              <View
-                style={{
-                  height: '100%',
-                  width: `${avanzamentoHomeV2}%`,
-                  borderRadius: 10,
-                  backgroundColor: '#72FF45',
-                }}
-              />
-            </View>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                marginTop: 8,
-              }}
-            >
-              <View
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                }}
-              >
-                <Text
-                  style={{
-                    color: '#FFFFFF',
-                    fontSize: 17,
-                    fontWeight: '900',
-                  }}
-                >
-                  {Number(oreStipendioMese || 0).toFixed(1)}h
-                </Text>
-
-                <Text
-                  style={{
-                    color: '#9DA9C8',
-                    fontSize: 9,
-                    fontWeight: '800',
-                  }}
-                >
-                  LAVORATE
-                </Text>
-              </View>
-
-              <View
-                style={{
-                  width: 1,
-                  backgroundColor: 'rgba(160,180,220,0.25)',
-                }}
-              />
-
-              <View
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                }}
-              >
-                <Text
-                  style={{
-                    color: '#FFFFFF',
-                    fontSize: 17,
-                    fontWeight: '900',
-                  }}
-                >
-                  {Number(extraStipendioMese || 0).toFixed(0)}h
-                </Text>
-
-                <Text
-                  style={{
-                    color: '#9DA9C8',
-                    fontSize: 9,
-                    fontWeight: '800',
-                  }}
-                >
-                  EXTRA
-                </Text>
-              </View>
-
-              <View
-                style={{
-                  width: 1,
-                  backgroundColor: 'rgba(160,180,220,0.25)',
-                }}
-              />
-
-              <View
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                }}
-              >
-                <Text
-                  style={{
-                    color: '#FFFFFF',
-                    fontSize: 19,
-                    fontWeight: '900',
-                  }}
-                >
-                  {giornateStipendioMese.length}
-                </Text>
-
-                <Text
-                  style={{
-                    color: '#9DA9C8',
-                    fontSize: 9,
-                    fontWeight: '800',
-                  }}
-                >
-                  GIORNI
-                </Text>
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* ================= STIPENDIO ================= */}
-          <TouchableOpacity
-            activeOpacity={0.84}
-            onPress={() => setScreen('stipendio')}
-            style={{
-              marginHorizontal: 16,
-              marginTop: 7,
-              minHeight: 50,
-              paddingHorizontal: 16,
-              borderRadius: 18,
-              backgroundColor: '#0B1930',
-              borderWidth: 1,
-              borderColor: '#315C87',
-              flexDirection: 'row',
-              alignItems: 'center',
-            }}
-          >
-            <Ionicons
-              name="wallet-outline"
-              size={23}
-              color="#55E86E"
-            />
-
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 15,
-                fontWeight: '900',
-                marginLeft: 13,
-                flex: 1,
-              }}
-            >
-              STIPENDIO
-            </Text>
-
-            <Ionicons
-              name="chevron-forward"
-              size={21}
-              color="#FFFFFF"
-            />
-          </TouchableOpacity>
-
-          {/* ================= STRUMENTI ================= */}
-          <TouchableOpacity
-            activeOpacity={0.84}
-            onPress={() => setScreen('strumenti')}
-            style={{
-              marginHorizontal: 16,
-              marginTop: 6,
-              minHeight: 50,
-              paddingHorizontal: 16,
-              borderRadius: 18,
-              backgroundColor: 'rgba(16,38,78,0.95)',
-              borderWidth: 1,
-              borderColor: 'rgba(91,218,255,0.42)',
-              flexDirection: 'row',
-              alignItems: 'center',
-            }}
-          >
-            <Ionicons
-              name="briefcase-outline"
-              size={23}
-              color="#63DFFF"
-            />
-
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 15,
-                fontWeight: '900',
-                marginLeft: 13,
-                flex: 1,
-              }}
-            >
-              STRUMENTI
-            </Text>
-
-            <Ionicons
-              name="chevron-forward"
-              size={21}
-              color="#63DFFF"
-            />
-          </TouchableOpacity>
-
-          {/* HOME_CALENDARIO_CONDIVISO */}
-          <TouchableOpacity
-            onPress={() => setScreen('calendarioColleghi')}
-            activeOpacity={0.84}
-            style={{
-              marginHorizontal: 16,
-              marginTop: 6,
-              minHeight: 50,
-              paddingHorizontal: 16,
-              borderRadius: 18,
-              backgroundColor: '#0B1930',
-              borderWidth: 1,
-              borderColor: '#315C87',
-              flexDirection: 'row',
-              alignItems: 'center',
-            }}
-          >
-            <Ionicons
-              name="calendar-outline"
-              size={23}
-              color="#63DFFF"
-            />
-
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 15,
-                fontWeight: '900',
-                marginLeft: 13,
-                flex: 1,
-              }}
-            >
-              CALENDARIO COLLEGHI
-            </Text>
-
-            <Ionicons
-              name="chevron-forward"
-              size={21}
-              color="#63DFFF"
-            />
-          </TouchableOpacity>
-
-
-          {/* ================= BARRA RAPIDA ================= */}
-          <View
-            style={{
-              marginHorizontal: 16,
-              marginTop: 7,
-              marginBottom: 8,
-              minHeight: 68,
-              borderRadius: 21,
-              borderWidth: 1,
-              borderColor: '#31516F',
-              backgroundColor: '#071526',
-
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-around',
-
-              paddingHorizontal: 8,
-              paddingVertical: 10,
-            }}
-          >
-            {/* TURNI */}
-            <TouchableOpacity
-              onPress={() => setScreen('turni')}
-              activeOpacity={0.75}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-              }}
-            >
-              <Ionicons
-                name="calendar-outline"
-                size={25}
-                color="#55E86E"
-              />
-
-              <Text
-                style={{
-                  color: '#55E86E',
-                  fontSize: 9,
-                  fontWeight: '900',
-                  marginTop: 6,
-                }}
-              >
-                TURNI
-              </Text>
-            </TouchableOpacity>
-
-            {/* CALENDARIO */}
-            <TouchableOpacity
-              onPress={() => setScreen('calendar')}
-              activeOpacity={0.75}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-              }}
-            >
-              <Ionicons
-                name="calendar-number-outline"
-                size={25}
-                color="#7FDBFF"
-              />
-
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 9,
-                  fontWeight: '900',
-                  marginTop: 6,
-                }}
-              >
-                CALENDARIO
-              </Text>
-            </TouchableOpacity>
-
-            {/* COLLEGHI */}
-            <TouchableOpacity
-              onPress={async () => {
-                try {
-                  setScreen('colleghi');
-                  await aggiornaColleghi();
-                } catch (e) {
-                  console.log(
-                    'Errore apertura colleghi Home V2:',
-                    e
-                  );
-                }
-              }}
-              activeOpacity={0.75}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-              }}
-            >
-              <Ionicons
-                name="people-outline"
-                size={25}
-                color="#7FDBFF"
-              />
-
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 9,
-                  fontWeight: '900',
-                  marginTop: 6,
-                }}
-              >
-                COLLEGHI
-              </Text>
-            </TouchableOpacity>
-
-            {/* CHAT */}
-            <TouchableOpacity
-              onPress={() => setScreen('listaChat')}
-              activeOpacity={0.75}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-              }}
-            >
-              <Ionicons
-                name="chatbubble-ellipses-outline"
-                size={25}
-                color="#7FDBFF"
-              />
-
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 9,
-                  fontWeight: '900',
-                  marginTop: 6,
-                }}
-              >
-                CHAT
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-        </ScrollView>
-      </Screen>
-    );
+  if (screen === 'social') {
+    return <SocialScreen paletteHome={paletteHome}
+      onBack={() => { setOrigineSocial(false); setScreen('home'); }}
+      onSelect={id => {
+        const destinazioni = { 'shared-shifts': 'calendarioColleghi', chat: 'listaChat',
+          'colleague-profiles': 'profiliSocial', 'find-colleague': 'cercaCollegaSocial' };
+        setScreen(destinazioni[id]);
+        if (id === 'chat' || id === 'colleague-profiles') {
+          aggiornaColleghi().catch(error => Alert.alert('Errore', error.message));
+        }
+      }} />;
+  }
+  if (screen === 'profiliSocial' || screen === 'cercaCollegaSocial') {
+    return <ColleghiSocialScreen key={screen} paletteHome={paletteHome}
+      ricerca={screen === 'cercaCollegaSocial'} colleghi={colleghi} loading={loadingColleghi}
+      cerca={cercaColleghi} onBack={() => setScreen('social')}
+      onProfile={c => { setCollegaSelezionato(c); setScreen('profiloCollega'); }}
+      onGestione={() => { setScreen('colleghi'); aggiornaColleghi().catch(error => Alert.alert('Errore', error.message)); }} />;
   }
 
-  return (
-    <Screen>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 }}
-      >
+  /* Home isolata: solo presentazione e navigazione, motori invariati. */
+  if (screen === 'feedbackOfficial') return <FeedbackScreen onBack={tornaHome} />;
 
-        {/* HEADER WOW */}
-<View
-  style={{
-    paddingHorizontal: Platform.OS === 'android' ? 15 : 18,
-    paddingTop: Platform.OS === 'android' ? 12 : 6,
-    paddingBottom: Platform.OS === 'android' ? 14 : 10,
-  }}
->
-  <View style={{flexDirection:'row',alignItems:'center'}}>
-
-    <TouchableOpacity
-      onPress={apriProfilo}
-      style={{flex:1, paddingRight: Platform.OS === 'android' ? 8 : 0}}
-    >
-      <Text
-        style={{
-          color:'#FFFFFF',
-          fontSize: Platform.OS === 'android' ? 17 : 19,
-          fontWeight:'700'
-        }}
-      >
-        Buon servizio,
-      </Text>
-
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.82}
-        style={{
-          color:'#FFFFFF',
-          fontSize: Platform.OS === 'android' ? 24 : 27,
-          fontWeight:'900',
-          lineHeight: Platform.OS === 'android' ? 27 : 29,
-        }}
-      >
-        {profilo.nome} 👋
-      </Text>
-
-      <Text
-        numberOfLines={2}
-        style={{
-          color: Platform.OS === 'android' ? '#C8D4EA' : '#AEB9D6',
-          fontSize: Platform.OS === 'android' ? 11.5 : 13,
-          fontWeight:'700',
-          marginTop:5,
-          lineHeight: Platform.OS === 'android' ? 15 : undefined,
-        }}
-      >
-        {profilo.azienda}{' • '}{profilo.ruolo}
-      </Text>
-    </TouchableOpacity>
-
-    <TouchableOpacity
-      activeOpacity={0.8}
-        onPress={async () => {
-          try {
-            const [datiChat, datiConsegne] = await Promise.all([
-              caricaRiepilogoConversazioni(),
-              caricaConsegneRicevute(),
-            ]);
-          console.log("CONSEGNE RICEVUTE >>>", datiConsegne);
-
-            setRiepilogoChat(datiChat || {});
-            setConsegneRicevute(datiConsegne || []);
-          } catch (error) {
-            console.log(
-              'Errore aggiornamento Centro Notifiche:',
-              error
-            );
-          }
-
-          setScreen('centroNotifiche');
-        }}
-      style={{
-        width:46,
-        height:46,
-        borderRadius:23,
-        backgroundColor:'rgba(255,255,255,0.08)',
-        borderWidth:1,
-        borderColor:'rgba(141,184,255,0.30)',
-        alignItems:'center',
-        justifyContent:'center',
-        position:'relative',
-        marginRight:12
+  if (screen === 'home') {
+    const oreHome = `${Number(oreStipendioMese || 0).toFixed(1)} h`;
+    const extraHome = !haOverrideGpgMese ? `${Number(extraStipendioMese || 0).toFixed(1)} h` : formattaOreGpg(extraStipendioMese);
+    const periodoHome = new Date(anno, mese, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+    return <HomeScreen diagnosticsIdentity={PRIVATE_IPHONE_DIAGNOSTICS}
+      decorationLayer={<ThemeScenery preference={preferenzaAspetto} />}
+      paletteHome={paletteHome}
+      profilo={profilo}
+      fotoProfilo={fotoProfilo}
+      numeroNotifiche={numeroNotifiche}
+      etaServizio={etaServizio}
+      etaServizioLoading={etaServizioLoading}
+      etaTurno={turnoInCorso || turnoOggi || prossimoServizioMeteo?.turno || null}
+      turni={turni}
+      ore={oreHome}
+      extra={extraHome}
+      notti={statistiche.notti}
+      periodo={periodoHome}
+      monthlySummary={{
+        month: periodoHome, year: anno, monthIndex: mese,
+        hours: oreHome, extra: extraHome,
+        days: new Set(giornateStipendioMese.map(chiaveDataTurno).filter(Boolean)).size,
       }}
-    >
-      <Ionicons name="notifications-outline" size={24} color="#FFFFFF" />
-
-      {numeroNotifiche > 0 && (
-        <View style={{
-          position:'absolute',
-          top:-4,
-          right:-4,
-          minWidth:20,
-          height:20,
-          paddingHorizontal:5,
-          borderRadius:10,
-          backgroundColor:'#FF3B30',
-          alignItems:'center',
-          justifyContent:'center',
-          borderWidth:2,
-          borderColor:'#101A3D'
-        }}>
-          <Text style={{color:'#FFFFFF',fontSize:10,fontWeight:'900'}}>
-            {numeroNotifiche > 99 ? '99+' : numeroNotifiche}
-          </Text>
-        </View>
-      )}
-    </TouchableOpacity>
-
-    <TouchableOpacity
-      onPress={apriProfilo}
-      style={{
-        width:52,
-        height:52,
-        borderRadius:26,
-        borderWidth:2,
-        borderColor:'#8DB8FF',
-        alignItems:'center',
-        justifyContent:'center',
-        overflow:'hidden',
-        backgroundColor:'#142044'
+      onCalendar={() => setScreen('calendar')}
+      onProfile={apriProfilo}
+      onSocial={() => { setOrigineSocial(true); setScreen('social'); }}
+      onSettings={() => setScreen('impostazioni')}
+      onNavigate={destinazione => {
+        if (destinazione === 'turni') setRitornoListaTurni('home');
+        if (destinazione === 'aspettoColori') setRitornoAspetto('profile');
+        setScreen(destinazione);
       }}
-    >
-      {fotoProfilo ? (
-        <Image
-          source={{uri:fotoProfilo}}
-          style={{width:'100%',height:'100%'}}
-        />
-      ) : (
-        <Ionicons name="person" size={30} color="#FFFFFF" />
-      )}
-    </TouchableOpacity>
-
-  </View>
-
-  <View style={{
-    alignSelf:'flex-start',
-    marginTop:13,
-    backgroundColor:'rgba(41,255,102,0.10)',
-    borderRadius:20,
-    paddingHorizontal:12,
-    paddingVertical:7
-  }}>
-    <Text style={{color:'#42F56C',fontWeight:'900',fontSize:12}}>
-      {turnoInCorso ? '● IN SERVIZIO' : '🌿 FUORI SERVIZIO'}
-    </Text>
-  </View>
-</View>
-
-{/* MESE */}
-        <View style={{
-        marginHorizontal: 16,
-        marginBottom: 17,
-        padding: 18,
-        borderRadius: 24,
-        backgroundColor: '#101A3D',
-        borderWidth: 1.2,
-        borderColor: '#526BFF',
-        shadowColor: '#526BFF',
-        shadowOpacity: 0.25,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 8 },
-      }}>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
-            <Text style={{color:'#FFFFFF',fontSize:18,fontWeight:'900'}}>
-              AGOSTO 2026
-            </Text>
-            <Ionicons name="calendar-outline" size={23} color="#C9B6FF" />
-          </View>
-
-          <View style={{flexDirection:'row',marginTop:10,gap:8}}>
-            <View style={{flex:1,backgroundColor:'#0B1638',borderRadius:15,padding:9}}>
-              <Ionicons name="time-outline" size={24} color="#9FB1FF" />
-              <Text style={{color:'white',fontSize:23,fontWeight:'900',marginTop:5}}>
-                169,5h
-              </Text>
-              <Text style={{color:'#B8C1DA',fontSize:10,fontWeight:'800'}}>LAVORATE</Text>
-            </View>
-
-            <View style={{flex:1,backgroundColor:'#0B1638',borderRadius:15,padding:9}}>
-              <Ionicons name="star-outline" size={24} color="#FFD24A" />
-              <Text style={{color:'white',fontSize:23,fontWeight:'900',marginTop:5}}>
-                38h
-              </Text>
-              <Text style={{color:'#B8C1DA',fontSize:10,fontWeight:'800'}}>EXTRA</Text>
-            </View>
-
-            <View style={{flex:1,backgroundColor:'#0B1638',borderRadius:15,padding:9}}>
-              <Ionicons name="calendar-number-outline" size={24} color="#FFB7EA" />
-              <Text style={{color:'white',fontSize:23,fontWeight:'900',marginTop:5}}>
-                19
-              </Text>
-              <Text style={{color:'#B8C1DA',fontSize:10,fontWeight:'800'}}>GIORNI</Text>
-            </View>
-          </View>
-
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',marginTop:10}}>
-            <Text style={{color:'#AEB9D6',fontSize:10,fontWeight:'800'}}>
-              AVANZAMENTO MESE
-            </Text>
-
-            <Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'900'}}>
-              {Math.round((new Date().getDate() / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()) * 100)}%
-            </Text>
-          </View>
-
-          <View style={{height:6,borderRadius:10,backgroundColor:'#19264A',marginTop:4,overflow:'hidden'}}>
-              <View style={{
-                height:'100%',
-                width:`${Math.round((new Date().getDate() / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()) * 100)}%`,
-                borderRadius:10,
-                backgroundColor:'#9CFF45'
-              }}/>
-            <View style={{width:'68%',height:'100%',borderRadius:10,backgroundColor:'#53E36D'}} />
-          </View>
-        </View>
-
-        {/* TURNO OGGI */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setScreen('calendar')}
-          style={{
-        marginHorizontal: 16,
-        marginBottom: 16,
-        padding: 18,
-        borderRadius: 23,
-
-        backgroundColor: turnoInCorso
-          ? '#07160F'
-          : '#09182C',
-
-        borderWidth: 1.5,
-
-        borderColor: turnoInCorso
-          ? '#5AF47C'
-          : '#42CFFF',
-
-        shadowColor: turnoInCorso
-          ? '#5AF47C'
-          : '#42CFFF',
-
-        shadowOpacity: turnoInCorso ? 0.32 : 0.18,
-        shadowRadius: 17,
-        shadowOffset: { width: 0, height: 7 },
+      onColleghi={async () => {
+        setScreen('colleghi');
+        try { await aggiornaColleghi(); }
+        catch (error) { console.log('Errore apertura colleghi:', error); }
       }}
-        >
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end'}}>
-            <View style={{flex:1}}>
-              <Text style={{color:'#4BE66B',fontSize:12,fontWeight:'900'}}>
-                TURNO DI OGGI
-              </Text>
-
-        <Text
-                style={{
-                  color:
-                    t.tipo === 'congedo30' ? '#FFB45C' :
-                    t.tipo === 'congedo80' ? '#72DDFF' :
-                    t.tipo === 'legge104' ? '#C999FF' :
-                    t.tipo === 'ferie' ? '#8FB0FF' :
-                    t.tipo === 'malattia' ? '#FF98A3' :
-                    t.tipo === 'permesso' ? '#C5D2E6' :
-                    '#55E47B',
-                  fontSize: 18,
-                  fontWeight: '900',
-                }}
-              >
-                {t.tipo === 'congedo30'
-                  ? '🟠 CONGEDO 30%'
-                  : t.tipo === 'congedo80'
-                  ? '🔵 CONGEDO 80%'
-                  : t.tipo === 'legge104'
-                  ? '🟣 LEGGE 104'
-                  : t.tipo === 'ferie'
-                  ? '🏖 FERIE'
-                  : t.tipo === 'malattia'
-                  ? '🩺 MALATTIA'
-                  : t.tipo === 'permesso'
-                  ? '📄 PERMESSO'
-                  : '🌿 RIPOSO'}
-              </Text>
-
-              <Text
-                style={{
-                  color: '#A7CDB2',
-                  fontSize: 12,
-                  fontWeight: '600',
-                  marginTop: 5,
-                }}
-              >
-                {t.tipo === 'congedo30'
-                  ? 'Congedo parentale al 30%'
-                  : t.tipo === 'congedo80'
-                  ? 'Congedo parentale all’80%'
-                  : t.tipo === 'legge104'
-                  ? 'Permesso retribuito L.104'
-                  : t.tipo === 'ferie'
-                  ? 'Ferie'
-                  : t.tipo === 'malattia'
-                  ? 'Assenza per malattia'
-                  : t.tipo === 'permesso'
-                  ? 'Permesso'
-                  : 'Giornata non lavorata'}
-              </Text>
-            </View>
-
-            <View style={{
-          minWidth: 108,
-          paddingHorizontal: 11,
-          paddingVertical: 9,
-          borderRadius: 16,
-          borderWidth: 1.5,
-          borderColor: turnoInCorso ? '#6BFF84' : '#58D7FF',
-          backgroundColor: turnoInCorso
-            ? 'rgba(70,255,105,0.10)'
-            : 'rgba(70,200,255,0.08)',
-          alignItems: 'center',
-          justifyContent: 'center',
-          shadowColor: turnoInCorso ? '#6BFF84' : '#58D7FF',
-          shadowOpacity: 0.25,
-          shadowRadius: 10,
-        }}>
-          <Text style={{
-            color: turnoInCorso ? '#8CFF9D' : '#83E4FF',
-            fontSize: 9,
-            fontWeight: '900',
-            letterSpacing: 0.8,
-          }}>
-            {countdownLabel}
-          </Text>
-
-          <Text style={{
-            color: '#FFFFFF',
-            fontSize: 18,
-            fontWeight: '900',
-            marginTop: 4,
-          }}>
-            {countdownTurno}
-          </Text>
-        </View>
-          </View>
-        </TouchableOpacity>
-
-        
-      {/* ===== HOME DOCUMENTI SCADENZE SAFE ===== */}
-      {(() => {
-        const oggiDocHome = new Date();
-        oggiDocHome.setHours(0, 0, 0, 0);
-
-        const avvisiDocHome = Object.entries(
-          documentiPersonali || {}
-        )
-          .map(([id, doc]) => {
-            const testo = String(
-              doc?.scadenza || ''
-            ).trim();
-
-            const parti = testo.split('/');
-
-            if (parti.length !== 3) {
-              return null;
-            }
-
-            const giorno = Number(parti[0]);
-            const mese = Number(parti[1]);
-            const anno = Number(parti[2]);
-
-            const data = new Date(
-              anno,
-              mese - 1,
-              giorno,
-              23,
-              59,
-              59,
-              999
-            );
-
-            if (
-              Number.isNaN(data.getTime()) ||
-              data.getDate() !== giorno ||
-              data.getMonth() !== mese - 1 ||
-              data.getFullYear() !== anno
-            ) {
-              return null;
-            }
-
-            const giorni = Math.ceil(
-              (data.getTime() -
-                oggiDocHome.getTime()) /
-                86400000
-            );
-
-            return {
-              id,
-              nome:
-                doc?.nome ||
-                'Documento',
-              giorni,
-            };
-          })
-          .filter(Boolean);
-
-        const scaduti =
-          avvisiDocHome.filter(
-            (x) => x.giorni < 0
-          );
-
-        const inScadenza =
-          avvisiDocHome.filter(
-            (x) =>
-              x.giorni >= 0 &&
-              x.giorni <= 30
-          );
-
-        if (
-          scaduti.length === 0 &&
-          inScadenza.length === 0
-        ) {
-          return null;
-        }
-
-        const urgente =
-          scaduti.length > 0;
-
-        const quanti = urgente
-          ? scaduti.length
-          : inScadenza.length;
-
-        return (
-          <TouchableOpacity
-            activeOpacity={0.84}
-            onPress={() =>
-              setScreen('documentiServizio')
-            }
-            style={{
-              marginHorizontal: 16,
-              marginBottom: 9,
-
-              paddingHorizontal: 15,
-              paddingVertical: 9,
-
-              flexDirection: 'row',
-              alignItems: 'center',
-
-              borderRadius: 17,
-
-              backgroundColor: urgente
-                ? 'rgba(77,30,39,0.82)'
-                : 'rgba(72,50,25,0.78)',
-
-              borderWidth: 1,
-
-              borderColor: urgente
-                ? 'rgba(255,107,121,0.34)'
-                : 'rgba(255,183,94,0.32)',
-
-              shadowColor: urgente
-                ? '#FF6F7D'
-                : '#FFB55F',
-
-              shadowOpacity: 0.10,
-              shadowRadius: 9,
-              shadowOffset: {
-                width: 0,
-                height: 4,
-              },
-            }}
-          >
-            <View
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 14,
-
-                alignItems: 'center',
-                justifyContent: 'center',
-
-                backgroundColor: urgente
-                  ? 'rgba(255,102,117,0.12)'
-                  : 'rgba(255,178,85,0.12)',
-              }}
-            >
-              <Ionicons
-                name={
-                  urgente
-                    ? 'alert-circle-outline'
-                    : 'time-outline'
-                }
-                size={21}
-                color={
-                  urgente
-                    ? '#FF828E'
-                    : '#FFB861'
-                }
-              />
-            </View>
-
-            <View
-              style={{
-                flex: 1,
-                marginLeft: 11,
-              }}
-            >
-              <Text
-                style={{
-                  color: urgente
-                    ? '#FF9EA7'
-                    : '#FFC47A',
-
-                  fontSize: 8.5,
-                  fontWeight: '900',
-                  letterSpacing: 0.9,
-                }}
-              >
-                DOCUMENTI
-              </Text>
-
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 12.5,
-                  fontWeight: '900',
-                  marginTop: 3,
-                }}
-              >
-                {urgente
-                  ? `${quanti} ${
-                      quanti === 1
-                        ? 'documento scaduto'
-                        : 'documenti scaduti'
-                    }`
-                  : `${quanti} ${
-                      quanti === 1
-                        ? 'documento in scadenza'
-                        : 'documenti in scadenza'
-                    }`}
-              </Text>
-
-              <Text
-                style={{
-                  color: urgente
-                    ? '#A88287'
-                    : '#A58E73',
-
-                  fontSize: 8.5,
-                  fontWeight: '700',
-                  marginTop: 3,
-                }}
-              >
-                Tocca per controllare lo scadenziario
-              </Text>
-            </View>
-
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={
-                urgente
-                  ? '#D9828A'
-                  : '#C69B67'
-              }
-            />
-          </TouchableOpacity>
-        );
-      })()}
-
-{/* STIPENDIO */}
-        
-<TouchableOpacity
-          activeOpacity={0.85}
-          onPress={async () => {
-            const partenza = String(
-              profilo?.punto_partenza || ''
-            ).trim();
-
-            const turnoPercorso =
-              turnoInCorso ||
-              turnoOggi ||
-              prossimoServizioMeteo?.turno ||
-              null;
-
-            const destinazione = String(
-              turnoPercorso?.indirizzo_servizio || ''
-            ).trim();
-
-            if (!partenza) {
-              Alert.alert(
-                'Punto di partenza mancante',
-                'Inserisci il tuo punto di partenza abituale nel profilo.'
-              );
-              return;
-            }
-
-            if (!destinazione) {
-              Alert.alert(
-                'Indirizzo del servizio mancante',
-                'Apri il prossimo turno e inserisci l’indirizzo del servizio.'
-              );
-              return;
-            }
-
-            try {
-              const url =
-                'https://www.google.com/maps/dir/?api=1' +
-                '&origin=' +
-                encodeURIComponent(partenza) +
-                '&destination=' +
-                encodeURIComponent(destinazione) +
-                '&travelmode=driving';
-
-              await Linking.openURL(url);
-            } catch (error) {
-              Alert.alert(
-                'Percorso non disponibile',
-                'Non riesco ad aprire le indicazioni stradali in questo momento.'
-              );
-            }
-          }}
-          style={{
-            marginTop: 12,
-            backgroundColor: '#10264A',
-            borderWidth: 1,
-            borderColor: '#315D92',
-            borderRadius: 16,
-            paddingVertical: 9,
-            paddingHorizontal: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              flex: 1,
-            }}
-          >
-            <View
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: 12,
-                backgroundColor: '#12365D',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginRight: 11,
-              }}
-            >
-              <Ionicons
-                name="navigate-outline"
-                size={20}
-                color="#6FEAFF"
-              />
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 13,
-                  fontWeight: '900',
-                }}
-              >
-                🗺 PERCORSO AL SERVIZIO
-              </Text>
-
-              <Text
-                style={{
-                  color: '#8FA5CC',
-                  fontSize: 10,
-                  fontWeight: '700',
-                  marginTop: 3,
-                }}
-              >
-                Apri indicazioni stradali
-              </Text>
-            </View>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={18}
-            color="#6FEAFF"
-          />
-        </TouchableOpacity>
-
-{/* ===== TRAFFICO ETA HOME ===== */}
-{etaServizioLoading ? (
-  <View
-    style={{
-      marginHorizontal: 16,
-      marginTop: 7,
-      marginBottom: 5,
-      paddingHorizontal: 13,
-      paddingVertical: 9,
-      borderRadius: 13,
-      backgroundColor: 'rgba(18,54,93,0.42)',
-      borderWidth: 1,
-      borderColor: 'rgba(111,234,255,0.20)',
-    }}
-  >
-    <Text
-      style={{
-        color: '#9FB4D8',
-        fontSize: 11,
-        fontWeight: '800',
+      onNotifications={async () => {
+        try {
+          const [datiChat, datiConsegne] = await Promise.all([
+            caricaRiepilogoConversazioni(), caricaConsegneRicevute(),
+          ]);
+          setRiepilogoChat(datiChat || {});
+          setConsegneRicevute(datiConsegne || []);
+        } catch (error) { console.log('Errore aggiornamento Centro Notifiche:', error); }
+        setScreen('centroNotifiche');
       }}
-    >
-      🚗 Calcolo traffico in corso...
-    </Text>
-  </View>
-) : etaServizio ? (
-  <View
-    style={{
-      marginHorizontal: 16,
-      marginTop: 7,
-      marginBottom: 5,
-      paddingHorizontal: 13,
-      paddingVertical: 10,
-      borderRadius: 13,
-      backgroundColor: 'rgba(18,54,93,0.42)',
-      borderWidth: 1,
-      borderColor: 'rgba(111,234,255,0.20)',
-    }}
-  >
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
+      onAddShift={() => {
+        const oggiReale = new Date();
+        const domani = new Date(oggiReale);
+        domani.setDate(domani.getDate() + 1);
+        const aggiungi = data => {
+          setMese(data.getMonth()); setAnno(data.getFullYear()); nuovoGiorno(data.getDate());
+        };
+        Alert.alert('Aggiungi turno', 'Quando vuoi inserire il turno?', [
+          { text: 'Oggi', onPress: () => aggiungi(oggiReale) },
+          { text: 'Domani', onPress: () => aggiungi(domani) },
+          { text: 'Scegli dal calendario', onPress: () => {
+            setEditingId(null); setMese(oggiReale.getMonth()); setAnno(oggiReale.getFullYear()); setScreen('calendar');
+          } },
+          { text: 'Annulla', style: 'cancel' },
+        ]);
       }}
-    >
-      <Text
-        style={{
-          color: '#FFFFFF',
-          fontSize: 13,
-          fontWeight: '900',
-        }}
-      >
-        🚗 {etaServizio.minuti} min · {Number(etaServizio.km).toFixed(1)} km
-      </Text>
+    />;
+  }
 
-      <Text
-        style={{
-          color: '#6FEAFF',
-          fontSize: 9,
-          fontWeight: '800',
-        }}
-      >
-        LIVE
-      </Text>
-    </View>
-
-    <Text
-      style={{
-        color:
-          etaServizio.ritardo_traffico > 0
-            ? '#FFD45A'
-            : '#63E4A5',
-        fontSize: 10,
-        fontWeight: '800',
-        marginTop: 4,
-      }}
-    >
-      {etaServizio.ritardo_traffico > 0
-        ? `Traffico +${etaServizio.ritardo_traffico} min`
-        : 'Traffico regolare'}
-      {' · '}aggiornato di recente
-    </Text>
-  </View>
-) : null}
-{/* ===== FINE TRAFFICO ETA HOME ===== */}
-
-<TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setScreen('stipendio')}
-          style={{
-        marginHorizontal: 16,
-        marginBottom: 8,
-        backgroundColor: '#0B1930',
-        borderRadius: 17,
-        borderWidth: 1,
-        borderColor: '#3B6EA5',
-        padding: 16,
-        flexDirection: 'row',
-        alignItems: 'center',
-        shadowColor: '#3FCFFF',
-        shadowOpacity: 0.14,
-        shadowRadius: 14,
-        shadowOffset: { width: 0, height: 6 },
-      }}
-        >
-          <Ionicons name="wallet-outline" size={25} color="#55E86E" />
-          <View style={{flex:1,marginLeft:13}}>
-            <Text style={{color:'#FFFFFF',fontSize:14,fontWeight:'900'}}>
-              STIPENDIO
-            </Text>
-            <Text style={{color:'#AEB7CB',fontSize:11,marginTop:3}}>
-              Calcola quanto stai maturando questo mese →
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-
-  
-      {/* ===== STRUMENTI HOME ALTO ===== */}
-      <TouchableOpacity
-        activeOpacity={0.84}
-        onPress={() => setScreen('strumenti')}
-        style={{
-          marginHorizontal: 16,
-          marginBottom: 9,
-          minHeight: 54,
-          paddingHorizontal: 17,
-          paddingVertical: 9,
-
-          flexDirection: 'row',
-          alignItems: 'center',
-
-          borderRadius: 17,
-
-          backgroundColor: 'rgba(16,38,78,0.94)',
-
-          borderWidth: 1,
-          borderColor: 'rgba(91,218,255,0.45)',
-
-          shadowColor: '#49DFFF',
-          shadowOpacity: 0.16,
-          shadowRadius: 12,
-          shadowOffset: {
-            width: 0,
-            height: 5,
-          },
-
-          elevation: 6,
-        }}
-      >
-        <View
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 14,
-            alignItems: 'center',
-            justifyContent: 'center',
-
-            backgroundColor: 'rgba(73,183,255,0.15)',
-            borderWidth: 1,
-            borderColor: 'rgba(99,229,255,0.34)',
-          }}
-        >
-          <Ionicons
-            name="briefcase-outline"
-            size={23}
-            color="#72E7FF"
-          />
-        </View>
-
-        <View
-          style={{
-            flex: 1,
-            marginLeft: 13,
-          }}
-        >
-          <Text
-            style={{
-              color: '#FFFFFF',
-              fontSize: 14,
-              fontWeight: '900',
-              letterSpacing: 0.35,
-            }}
-          >
-            STRUMENTI
-          </Text>
-
-          <Text
-            style={{
-              color: '#8FABC8',
-              fontSize: 10.5,
-              fontWeight: '700',
-              marginTop: 3,
-            }}
-          >
-            Meteo, documenti, emergenze e utility
-          </Text>
-        </View>
-
-        <Ionicons
-          name="chevron-forward"
-          size={19}
-          color="#77BFD9"
-        />
-      </TouchableOpacity>
-
-      {/* COLLEGA */}
-        <View style={{
-        marginHorizontal: 16,
-        marginBottom: 10,
-        padding: 14,
-        borderRadius: 18,
-        backgroundColor: '#0C1728',
-        borderWidth: 1,
-        borderColor: '#2B4568',
-        shadowColor: '#45CFFF',
-        shadowOpacity: 0.09,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 5 },
-      }}>
-          <Text style={{color:'#4BE66B',fontSize:12,fontWeight:'900',marginBottom:10}}>
-            IN SERVIZIO CON TE
-          </Text>
-
-          <Text style={{color:'#FFFFFF',fontSize:14,fontWeight:'700'}}>
-            Nessun collega collegato in servizio oggi
-          </Text>
-
-          <TouchableOpacity onPress={caricaTurni} style={{marginTop:10}}>
-            <Text style={{color:'#4BE66B',fontSize:12,fontWeight:'900'}}>
-              ↻ Aggiorna
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        
-      {/* ACCESSI RAPIDI */}
-      <View style={{
-        marginHorizontal: 16,
-        marginBottom: 20,
-        paddingVertical: 12,
-        paddingHorizontal: 8,
-        borderRadius: 24,
-        backgroundColor: '#081426',
-        borderWidth: 1,
-        borderColor: '#365170',
-        flexDirection: 'row',
-        gap: 6,
-
-        shadowColor: '#4E74FF',
-        shadowOpacity: 0.18,
-        shadowRadius: 17,
-        shadowOffset: { width: 0, height: 6 },
-      }}>
-
-        <TouchableOpacity
-          onPress={() => {
-            setEditingId(null);
-            setScreen('turni');
-          }}
-          style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 11,
-        borderRadius: 17,
-      }}
-        >
-          <Ionicons name="calendar-outline" size={26} color="#7FDBFF" />
-          <Text style={{
-          color: '#D9F5FF',
-          fontSize: 9.5,
-          fontWeight: '900',
-          marginTop: 7,
-          letterSpacing: 0.25,
-        }}>TURNI</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => {
-            setEditingId(null);
-            setScreen('calendar');
-          }}
-          style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 11,
-        borderRadius: 17,
-      }}
-        >
-          <Ionicons name="calendar-number-outline" size={26} color="#7FDBFF" />
-          <Text style={{
-          color: '#D9F5FF',
-          fontSize: 9.5,
-          fontWeight: '900',
-          marginTop: 7,
-          letterSpacing: 0.25,
-        }}>CALENDARIO</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => {
-            setScreen('colleghi');
-            aggiornaColleghi();
-          }}
-          style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 11,
-        borderRadius: 17,
-      }}
-        >
-          <Ionicons name="people-outline" size={26} color="#7FDBFF" />
-          <Text style={{
-          color: '#D9F5FF',
-          fontSize: 9.5,
-          fontWeight: '900',
-          marginTop: 7,
-          letterSpacing: 0.25,
-        }}>COLLEGHI</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={async () => {
-            try {
-              await aggiornaColleghi();
-              const ids = await colleghiConConversazione();
-              setChatColleghiIds(ids);
-              setScreen('listaChat');
-            } catch (e) {
-              Alert.alert('Errore', e?.message || 'Impossibile caricare le conversazioni.');
-            }
-          }}
-          style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 11,
-        borderRadius: 17,
-      }}
-        >
-          <Ionicons name="chatbubble-ellipses-outline" size={26} color="#7FDBFF" />
-          <Text style={{
-          color: '#D9F5FF',
-          fontSize: 9.5,
-          fontWeight: '900',
-          marginTop: 7,
-          letterSpacing: 0.25,
-        }}>CHAT</Text>
-        
-        {/* BADGE NON LETTI NAV CHAT */}
-        {Object.values(riepilogoChat || {}).reduce(
-          (totale, chat) => totale + (chat?.nonLetti || 0),
-          0
-        ) > 0 ? (
-          <View
-            style={{
-              position: 'absolute',
-              top: 3,
-              right: 7,
-              minWidth: 19,
-              height: 19,
-              borderRadius: 10,
-              paddingHorizontal: 5,
-              backgroundColor: '#FF4D6D',
-              borderWidth: 1.5,
-              borderColor: '#FFFFFF',
-              alignItems: 'center',
-              justifyContent: 'center',
-              shadowColor: '#FF4D6D',
-              shadowOpacity: 0.45,
-              shadowRadius: 7,
-            }}
-          >
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 9,
-                lineHeight: 12,
-                fontWeight: '900',
-              }}
-            >
-              {Math.min(
-                99,
-                Object.values(riepilogoChat || {}).reduce(
-                  (totale, chat) => totale + (chat?.nonLetti || 0),
-                  0
-                )
-              )}
-            </Text>
-          </View>
-        ) : null}
-
-      </TouchableOpacity>
-
-      </View>
-
-        {/* ===== STRUMENTI / CENTRO OPERATIVO ===== */}
-        {false && (
-<TouchableOpacity
-          onPress={() => setScreen('strumenti')}
-          activeOpacity={0.84}
-          style={{
-            width: '100%',
-            minHeight: 64,
-            marginTop: -8,
-            paddingHorizontal: 17,
-            paddingVertical: 13,
-
-            flexDirection: 'row',
-            alignItems: 'center',
-
-            borderRadius: 20,
-
-            backgroundColor: 'rgba(16, 38, 78, 0.94)',
-
-            borderWidth: 1,
-            borderColor: 'rgba(91, 218, 255, 0.45)',
-
-            shadowColor: '#49DFFF',
-            shadowOpacity: 0.16,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 5 },
-
-            elevation: 6,
-          }}
-        >
-          <View
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 14,
-              alignItems: 'center',
-              justifyContent: 'center',
-
-              backgroundColor: 'rgba(73, 183, 255, 0.15)',
-              borderWidth: 1,
-              borderColor: 'rgba(99, 229, 255, 0.34)',
-            }}
-          >
-            <Ionicons
-              name="briefcase-outline"
-              size={23}
-              color="#72E7FF"
-            />
-          </View>
-
-          <View
-            style={{
-              flex: 1,
-              marginLeft: 13,
-            }}
-          >
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: 14,
-                fontWeight: '900',
-                letterSpacing: 0.35,
-              }}
-            >
-              STRUMENTI
-            </Text>
-
-            <Text
-              style={{
-                color: '#8FABC8',
-                fontSize: 10.5,
-                fontWeight: '700',
-                marginTop: 3,
-              }}
-            >
-              Meteo, documenti, emergenze e utility
-            </Text>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={19}
-            color="#77BFD9"
-          />
-        </TouchableOpacity>
-)}
-
-      </ScrollView>
-    </Screen>
-  );
+  return <Screen homePalette={paletteHome}><Back onPress={tornaHome} /><Text style={{color:paletteHome.text}}>Schermata non disponibile. Torna alla Home.</Text></Screen>;
 }
 
 function Calendar({
   anno,
   mese,
   records,
+  impegniPersonali = [],
+  filtroAgenda = 'tutto',
+  giornoSelezionato = null,
   onPress,
 }) {
-  const giorni =
-    new Date(
-      anno,
-      mese + 1,
-      0
-    ).getDate();
+  const giorni = new Date(
+    anno,
+    mese + 1,
+    0
+  ).getDate();
 
-  let primo =
-    new Date(
-      anno,
-      mese,
-      1
-    ).getDay();
+  let primo = new Date(
+    anno,
+    mese,
+    1
+  ).getDay();
 
   primo =
     primo === 0
@@ -28542,33 +28094,78 @@ function Calendar({
 
   const celle = [];
 
-  for (
-    let i = 0;
-    i < primo;
-    i++
-  ) {
+  for (let i = 0; i < primo; i++) {
     celle.push(null);
   }
 
-  for (
-    let i = 1;
-    i <= giorni;
-    i++
-  ) {
+  for (let i = 1; i <= giorni; i++) {
     celle.push(i);
   }
 
-  return (
-    <View
-      style={
-        styles.calendar
+  const oggiCalendario = new Date();
+
+  const prossimiTurni = records
+    .filter((r) => {
+      if (
+        r.tipo !== 'turno' ||
+        !r.inizio
+      ) {
+        return false;
       }
-    >
-      <View
-        style={
-          styles.week
-        }
-      >
+
+      const [h, m] = String(r.inizio)
+        .split(':')
+        .map(Number);
+
+      const dataTurno = new Date(
+        anno,
+        mese,
+        Number(r.giorno),
+        h,
+        m,
+        0
+      );
+
+      return dataTurno > oggiCalendario;
+    })
+    .sort((a, b) => {
+      const [ha, ma] = String(a.inizio)
+        .split(':')
+        .map(Number);
+
+      const [hb, mb] = String(b.inizio)
+        .split(':')
+        .map(Number);
+
+      const da = new Date(
+        anno,
+        mese,
+        Number(a.giorno),
+        ha,
+        ma,
+        0
+      );
+
+      const db = new Date(
+        anno,
+        mese,
+        Number(b.giorno),
+        hb,
+        mb,
+        0
+      );
+
+      return da - db;
+    });
+
+  const prossimoTurno =
+    prossimiTurni.length > 0
+      ? prossimiTurni[0]
+      : null;
+
+  return (
+    <View style={styles.calendar}>
+      <View style={styles.week}>
         {[
           'L',
           'M',
@@ -28577,67 +28174,72 @@ function Calendar({
           'V',
           'S',
           'D',
-        ].map(
-          (
-            d,
-            index
-          ) => (
-            <Text
-              key={`week-${index}`}
-              style={
-                styles.weekText
-              }
-            >
-              {d}
-            </Text>
-          )
-        )}
+        ].map((d, index) => (
+          <Text
+            key={`week-${index}`}
+            style={styles.weekText}
+          >
+            {d}
+          </Text>
+        ))}
       </View>
 
-      <View
-        style={
-          styles.grid
-        }
-      >
-        {celle.map(
-          (
-            day,
-            index
-          ) => {
-            if (!day) {
-              return (
-                <View
-                  key={`vuoto-${index}`}
-                  style={
-                    styles.calendarDay
-                  }
-                />
-              );
-            }
+      <View style={styles.grid}>
+        {celle.map((day, index) => {
+          if (!day) {
+            return (
+              <View
+                key={`vuoto-${index}`}
+                style={styles.calendarDay}
+              />
+            );
+          }
 
-            const recordsGiorno =
-              records.filter(
-                (r) =>
-                  Number(
-                    r.giorno
-                  ) ===
-                  Number(
-                    day
-                  )
-              ).sort((a, b) =>
-                String(a?.inizio || '99:99').localeCompare(
-                  String(b?.inizio || '99:99')
+          const recordsGiorno = records
+            .filter(
+              (r) =>
+                Number(r.giorno) ===
+                Number(day)
+            )
+            .sort((a, b) =>
+              String(
+                a?.inizio || '99:99'
+              ).localeCompare(
+                String(
+                  b?.inizio || '99:99'
                 )
-              );
+              )
+            );
 
-            const record =
-              recordsGiorno.find((r) => r.tipo === 'turno') ||
-              recordsGiorno[0] ||
-              null;
+          const personaliGiorno =
+            impegniPersonali.filter(
+              (x) =>
+                Number(x.giorno) ===
+                Number(day)
+            );
 
-            const tipoRiposo =
-            !record ||
-            record.tipo === 'riposo';
+          const mostraLavoro =
+            filtroAgenda !==
+              'personale' &&
+            recordsGiorno.length > 0;
+
+          const mostraPersonale =
+            filtroAgenda !==
+              'lavoro' &&
+            personaliGiorno.length > 0;
+
+          const record =
+            mostraLavoro
+              ? recordsGiorno.find(
+                  (r) =>
+                    r.tipo === 'turno'
+                ) ||
+                recordsGiorno[0] ||
+                null
+              : null;
+
+          const tipoRiposo =
+            record?.tipo === 'riposo';
 
           const tipoFerie =
             record?.tipo === 'ferie';
@@ -28682,14 +28284,19 @@ function Calendar({
 
           const oraInizio =
             record?.inizio
-              ? Number(String(record.inizio).split(':')[0])
+              ? Number(
+                  String(
+                    record.inizio
+                  ).split(':')[0]
+                )
               : null;
 
           const turnoNotte =
             record &&
             record.tipo === 'turno' &&
             oraInizio !== null &&
-            (oraInizio >= 20 || oraInizio < 5);
+            (oraInizio >= 20 ||
+              oraInizio < 5);
 
           const turnoMattina =
             record &&
@@ -28740,71 +28347,37 @@ function Calendar({
               ? 'sunny-outline'
               : null;
 
-          const oggiCalendario = new Date();
-
           const eOggi =
-            Number(day) === oggiCalendario.getDate() &&
-            Number(mese) === oggiCalendario.getMonth() &&
-            Number(anno) === oggiCalendario.getFullYear();
+            Number(day) ===
+              oggiCalendario.getDate() &&
+            Number(mese) ===
+              oggiCalendario.getMonth() &&
+            Number(anno) ===
+              oggiCalendario.getFullYear();
 
-          const prossimiTurni = records
-            .filter((r) => {
-              if (
-                r.tipo !== 'turno' ||
-                !r.inizio
-              ) {
-                return false;
-              }
-
-              const [h, m] = String(r.inizio)
-                .split(':')
-                .map(Number);
-
-              const dataTurno = new Date(
-                anno,
-                mese,
-                Number(r.giorno),
-                h,
-                m,
-                0
-              );
-
-              return dataTurno > oggiCalendario;
-            })
-            .sort((a, b) => {
-              const [ha, ma] = String(a.inizio).split(':').map(Number);
-              const [hb, mb] = String(b.inizio).split(':').map(Number);
-
-              const da = new Date(
-                anno,
-                mese,
-                Number(a.giorno),
-                ha,
-                ma,
-                0
-              );
-
-              const db = new Date(
-                anno,
-                mese,
-                Number(b.giorno),
-                hb,
-                mb,
-                0
-              );
-
-              return da - db;
-            });
-
-          const prossimoTurno =
-            prossimiTurni.length > 0
-              ? prossimiTurni[0]
-              : null;
+          const eSelezionato =
+            Number(day) ===
+            Number(giornoSelezionato);
 
           const eProssimo =
             !eOggi &&
             prossimoTurno &&
-            Number(day) === Number(prossimoTurno.giorno);
+            Number(day) ===
+              Number(
+                prossimoTurno.giorno
+              );
+
+          const soloPersonale =
+            mostraPersonale &&
+            !record;
+
+          const totaleElementi =
+            (mostraLavoro
+              ? recordsGiorno.length
+              : 0) +
+            (mostraPersonale
+              ? personaliGiorno.length
+              : 0);
 
           return (
             <TouchableOpacity
@@ -28826,56 +28399,87 @@ function Calendar({
                 style={{
                   flex: 1,
                   borderRadius: 14,
+
                   borderWidth:
-                    eOggi
+                    eSelezionato
                       ? 2.5
+                      : eOggi
+                      ? 2
                       : eProssimo
                       ? 2
                       : 1,
+
                   borderColor:
-                    eOggi
+                    eSelezionato
+                      ? '#FFFFFF'
+                      : eOggi
                       ? '#6FE8FF'
                       : eProssimo
                       ? '#FFD166'
                       : record
                       ? bordo
+                      : soloPersonale
+                      ? '#7651A8'
                       : '#26354D',
+
                   backgroundColor:
-                    eOggi
+                    eSelezionato
+                      ? record
+                        ? sfondo
+                        : soloPersonale
+                        ? '#261C3C'
+                        : '#17314A'
+                      : eOggi
                       ? '#10395A'
                       : eProssimo
                       ? '#3A3018'
                       : record
                       ? sfondo
+                      : soloPersonale
+                      ? '#211832'
                       : '#111D32',
+
                   alignItems: 'center',
                   justifyContent: 'center',
                   paddingHorizontal: 2,
 
                   shadowColor:
-                    eOggi
+                    eSelezionato
+                      ? '#FFFFFF'
+                      : eOggi
                       ? '#5EDBFF'
                       : eProssimo
                       ? '#FFD166'
                       : record
                       ? colore
+                      : soloPersonale
+                      ? '#B68CFF'
                       : '#000000',
+
                   shadowOpacity:
-                    eOggi
-                      ? 0.75
+                    eSelezionato
+                      ? 0.35
+                      : eOggi
+                      ? 0.65
                       : eProssimo
-                      ? 0.50
-                      : record
+                      ? 0.45
+                      : record ||
+                        soloPersonale
                       ? 0.20
                       : 0.04,
+
                   shadowRadius:
-                    eOggi
-                      ? 16
+                    eSelezionato
+                      ? 10
+                      : eOggi
+                      ? 14
                       : eProssimo
-                      ? 12
-                      : record
+                      ? 10
+                      : record ||
+                        soloPersonale
                       ? 7
                       : 2,
+
                   shadowOffset: {
                     width: 0,
                     height: 3,
@@ -28888,7 +28492,10 @@ function Calendar({
                     fontSize: 15,
                     fontWeight: '900',
                     marginBottom:
-                      record ? 4 : 0,
+                      record ||
+                      mostraPersonale
+                        ? 4
+                        : 0,
                   }}
                 >
                   {day}
@@ -28898,7 +28505,8 @@ function Calendar({
                   tipoRiposo ? (
                     <View
                       style={{
-                        backgroundColor: '#2B3B57',
+                        backgroundColor:
+                          '#2B3B57',
                         paddingHorizontal: 6,
                         paddingVertical: 2,
                         borderRadius: 10,
@@ -28917,9 +28525,11 @@ function Calendar({
                   ) : tipoAssenzaSpeciale ? (
                     <View
                       style={{
-                        backgroundColor: 'rgba(90,120,255,0.18)',
+                        backgroundColor:
+                          'rgba(90,120,255,0.18)',
                         borderWidth: 1,
-                        borderColor: 'rgba(130,160,255,0.45)',
+                        borderColor:
+                          'rgba(130,160,255,0.45)',
                         paddingHorizontal: 6,
                         paddingVertical: 2,
                         borderRadius: 10,
@@ -28932,104 +28542,212 @@ function Calendar({
                           fontWeight: '900',
                         }}
                       >
-                        {etichettaAssenzaSpeciale}
+                        {
+                          etichettaAssenzaSpeciale
+                        }
+                      </Text>
+                    </View>
+                  ) : Platform.OS ===
+                    'android' ? (
+                    <View
+                      style={{
+                        width: '94%',
+                        alignItems: 'center',
+                        justifyContent:
+                          'center',
+                        backgroundColor:
+                          'rgba(0,0,0,0.18)',
+                        paddingHorizontal: 1,
+                        paddingVertical: 3,
+                        borderRadius: 8,
+                      }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={
+                          0.72
+                        }
+                        style={{
+                          width: '100%',
+                          color: '#FFFFFF',
+                          fontSize: 7.5,
+                          fontWeight: '900',
+                          textAlign:
+                            'center',
+                        }}
+                      >
+                        {`${String(
+                          record.inizio ||
+                            ''
+                        ).slice(
+                          0,
+                          2
+                        )}-${String(
+                          record.fine || ''
+                        ).slice(0, 2)}`}
                       </Text>
                     </View>
                   ) : (
-                    Platform.OS === 'android' ? (
+                    <View
+                      style={{
+                        flexDirection:
+                          'row',
+                        alignItems:
+                          'center',
+                        justifyContent:
+                          'center',
+                        backgroundColor:
+                          'rgba(0,0,0,0.18)',
+                        paddingHorizontal: 4,
+                        paddingVertical: 2,
+                        borderRadius: 10,
+                      }}
+                    >
+                      <Ionicons
+                        name={icona}
+                        size={10}
+                        color={colore}
+                        style={{
+                          marginRight: 2,
+                        }}
+                      />
+
                       <View
                         style={{
-                          width: '94%',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: 'rgba(0,0,0,0.18)',
-                          paddingHorizontal: 1,
-                          paddingVertical: 3,
-                          borderRadius: 8,
+                          alignItems:
+                            'center',
+                          justifyContent:
+                            'center',
                         }}
                       >
                         <Text
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.72}
                           style={{
-                            width: '100%',
                             color: colore,
-                            fontSize: 7.5,
-                            fontWeight: '900',
-                            textAlign: 'center',
+                            fontSize: 8.5,
+                            fontWeight:
+                              '900',
+                            lineHeight: 10,
                           }}
                         >
-                          {`${String(record.inizio || '').slice(0, 2)}-${String(record.fine || '').slice(0, 2)}`}
+                          {formattaOra(
+                            record.inizio
+                          )}
+                        </Text>
+
+                        <Text
+                          style={{
+                            color: colore,
+                            fontSize: 8,
+                            fontWeight:
+                              '900',
+                            lineHeight: 9,
+                          }}
+                        >
+                          {formattaOra(
+                            record.fine
+                          )}
                         </Text>
                       </View>
-                    ) : (
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: 'rgba(0,0,0,0.18)',
-                          paddingHorizontal: 4,
-                          paddingVertical: 2,
-                          borderRadius: 10,
-                        }}
-                      >
-                        <Ionicons
-                          name={icona}
-                          size={10}
-                          color={colore}
-                          style={{
-                            marginRight: 2,
-                          }}
-                        />
-
-                        <View
-                          style={{
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Text
-                            style={{
-                              color: colore,
-                              fontSize: 8.5,
-                              fontWeight: '900',
-                              lineHeight: 10,
-                            }}
-                          >
-                            {formattaOra(record.inizio)}
-                          </Text>
-
-                          <Text
-                            style={{
-                              color: colore,
-                              fontSize: 8,
-                              fontWeight: '900',
-                              lineHeight: 9,
-                            }}
-                          >
-                            {formattaOra(record.fine)}
-                          </Text>
-                        </View>
-                      </View>
-                    )
+                    </View>
                   )
                 )}
 
-                {recordsGiorno.length > 1 && (
+                {soloPersonale && (
                   <View
                     style={{
-                      position: 'absolute',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      maxWidth: '92%',
+                      backgroundColor:
+                        'rgba(182,140,255,0.13)',
+                      borderWidth: 1,
+                      borderColor:
+                        'rgba(182,140,255,0.34)',
+                      paddingHorizontal: 5,
+                      paddingVertical: 3,
+                      borderRadius: 9,
+                    }}
+                  >
+                    <Ionicons
+                      name="calendar-outline"
+                      size={9}
+                      color="#CDB2FF"
+                    />
+
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        color: '#CDB2FF',
+                        fontSize: 7.5,
+                        fontWeight: '900',
+                        marginLeft: 2,
+                      }}
+                    >
+                      {personaliGiorno.length >
+                      1
+                        ? `${personaliGiorno.length} IMPEGNI`
+                        : 'IMPEGNO'}
+                    </Text>
+                  </View>
+                )}
+
+                {record &&
+                  mostraPersonale && (
+                    <View
+                      style={{
+                        position:
+                          'absolute',
+                        bottom: 4,
+                        left: 0,
+                        right: 0,
+                        flexDirection:
+                          'row',
+                        justifyContent:
+                          'center',
+                        alignItems:
+                          'center',
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: 4,
+                          backgroundColor:
+                            '#B68CFF',
+                          borderWidth: 1,
+                          borderColor:
+                            '#E5D6FF',
+                          shadowColor:
+                            '#B68CFF',
+                          shadowOpacity:
+                            0.65,
+                          shadowRadius: 4,
+                        }}
+                      />
+                    </View>
+                  )}
+
+                {totaleElementi > 1 && (
+                  <View
+                    style={{
+                      position:
+                        'absolute',
                       top: 3,
                       right: 3,
                       minWidth: 15,
                       height: 15,
                       paddingHorizontal: 3,
                       borderRadius: 8,
-                      backgroundColor: '#FFFFFF',
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      backgroundColor:
+                        mostraPersonale
+                          ? '#B68CFF'
+                          : '#FFFFFF',
+                      alignItems:
+                        'center',
+                      justifyContent:
+                        'center',
                     }}
                   >
                     <Text
@@ -29039,15 +28757,14 @@ function Calendar({
                         fontWeight: '900',
                       }}
                     >
-                      {recordsGiorno.length}
+                      {totaleElementi}
                     </Text>
                   </View>
                 )}
               </View>
             </TouchableOpacity>
           );
-          }
-        )}
+        })}
       </View>
     </View>
   );
@@ -29057,7 +28774,7 @@ function Calendar({
 /* =========================================================
    RAPPORTO SERVIZIO V1
    ========================================================= */
-function RapportoServizioScreen({
+function RapportoServizioScreen({ paletteHome,
   onBack,
   postazioni = [],
 }) {
@@ -29523,7 +29240,7 @@ function RapportoServizioScreen({
   ];
 
   return (
-    <Screen>
+    <Screen homePalette={paletteHome}>
       <Back onPress={onBack} />
 
       <View
@@ -30349,6 +30066,7 @@ function RapportoServizioScreen({
    CONSEGNE SERVIZIO V1
    ========================================================= */
 function ConsegneServizioScreen({
+  paletteHome = null,
   onBack,
   postazioni = [],
   colleghi = [],
@@ -30618,7 +30336,105 @@ function ConsegneServizioScreen({
     );
   };
 
+
+  const esportaConsegnaFile = async () => {
+    if (
+      !consegnaPostazione.trim() &&
+      !consegnaAccaduto.trim() &&
+      !consegnaDaFare.trim() &&
+      !consegnaAnomalie.trim() &&
+      !consegnaChiavi.trim() &&
+      !consegnaApparati.trim() &&
+      !consegnaNote.trim()
+    ) {
+      Alert.alert(
+        'Consegna vuota',
+        'Inserisci almeno una informazione utile prima di esportare.'
+      );
+      return;
+    }
+
+    try {
+      const disponibile = await Sharing.isAvailableAsync();
+
+      if (!disponibile) {
+        Alert.alert(
+          'Condivisione non disponibile',
+          'Questo dispositivo non supporta la condivisione del file.'
+        );
+        return;
+      }
+
+      const dataFile = String(consegnaData || '')
+        .replace(/[^0-9A-Za-z_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+      const postazioneFile = String(consegnaPostazione || 'servizio')
+        .trim()
+        .replace(/[^0-9A-Za-zÀ-ÿ_-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40);
+
+      const nomeFile =
+        `consegna-servizio_${dataFile || 'senza-data'}_${postazioneFile || 'servizio'}.txt`;
+
+      const intestazione = [
+        'VIGILANZA GPG',
+        'CONSEGNA DI SERVIZIO',
+        '',
+        `Data: ${consegnaData || '—'}`,
+        `Ora: ${consegnaOra || '—'}`,
+        `Postazione / luogo: ${consegnaPostazione || '—'}`,
+        '',
+        '----------------------------------------',
+        '',
+      ].join('\n');
+
+      const contenuto = intestazione + testoConsegna + '\n';
+
+      const directory =
+        FileSystem.cacheDirectory ||
+        FileSystem.documentDirectory;
+
+      if (!directory) {
+        throw new Error(
+          'Cartella temporanea non disponibile.'
+        );
+      }
+
+      const uri = directory + nomeFile;
+
+      await FileSystem.writeAsStringAsync(
+        uri,
+        contenuto,
+        {
+          encoding: FileSystem.EncodingType.UTF8,
+        }
+      );
+
+      await Sharing.shareAsync(uri, {
+        mimeType: 'text/plain',
+        dialogTitle: 'Condividi consegna di servizio',
+        UTI: 'public.plain-text',
+      });
+    } catch (e) {
+      console.log(
+        'Errore esportazione consegna:',
+        e
+      );
+
+      Alert.alert(
+        'Esportazione non riuscita',
+        'Non è stato possibile creare o condividere il file della consegna.'
+      );
+    }
+  };
+
   const inviaConsegnaACollega = async (collega) => {
+    if (OFFLINE_TEST) {
+      Alert.alert('TEST OFFLINE', 'Invio consegne disabilitato. Nessuna consegna è stata inviata.');
+      return;
+    }
     const destinatarioId =
       collega?.altro_user_id;
 
@@ -30756,7 +30572,7 @@ function ConsegneServizioScreen({
   ];
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
       <Back onPress={onBack} />
 
       <View
@@ -31211,6 +31027,41 @@ function ConsegneServizioScreen({
 
       <TouchableOpacity
         activeOpacity={0.82}
+        onPress={esportaConsegnaFile}
+        style={{
+          minHeight: 56,
+          marginBottom: 10,
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'row',
+          borderRadius: 18,
+          backgroundColor:
+            'rgba(92,72,168,0.92)',
+          borderWidth: 1,
+          borderColor:
+            'rgba(167,145,255,0.60)',
+        }}
+      >
+        <Ionicons
+          name="share-social-outline"
+          size={19}
+          color="#FFFFFF"
+        />
+
+        <Text
+          style={{
+            color: '#FFFFFF',
+            fontSize: 12,
+            fontWeight: '900',
+            marginLeft: 8,
+          }}
+        >
+          ESPORTA / CONDIVIDI FILE
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        activeOpacity={0.82}
         onPress={() => {
           if (colleghiAccettatiConsegna.length === 0) {
             Alert.alert(
@@ -31589,7 +31440,7 @@ function ConsegneServizioScreen({
 
 
 
-function OcchioGpgGameScreen({ onBack }) {
+function OcchioGpgGameScreen({ paletteHome,  onBack }) {
   const elementiOcchioGpg = [
     { nome: 'Radio', icona: 'radio-outline' },
     { nome: 'Chiavi', icona: 'key-outline' },
@@ -31817,7 +31668,7 @@ function OcchioGpgGameScreen({ onBack }) {
   };
 
   return (
-    <Screen>
+    <Screen homePalette={paletteHome}>
       <Back onPress={onBack} />
 
       <View
@@ -32258,7 +32109,7 @@ function OcchioGpgGameScreen({ onBack }) {
 
 
 
-function CctvChallengeGameScreen({ onBack }) {
+function CctvChallengeGameScreen({ onBack, paletteHome }) {
 
   const anomalieCctv = [
     {
@@ -32304,12 +32155,14 @@ function CctvChallengeGameScreen({ onBack }) {
   const [feedback, setFeedback] =
     React.useState('');
 
+  const gameTimers = useGameTimers();
   const timerRef = React.useRef(null);
 
   const preparaRound = () => {
+    gameTimers.reset();
 
     if (timerRef.current) {
-      clearInterval(timerRef.current);
+      gameTimers.clearInterval(timerRef.current);
     }
 
     setFeedback('');
@@ -32338,12 +32191,12 @@ function CctvChallengeGameScreen({ onBack }) {
 
     let restante = secondi;
 
-    timerRef.current = setInterval(() => {
+    timerRef.current = gameTimers.interval(() => {
       restante -= 1;
       setTempo(restante);
 
       if (restante <= 0) {
-        clearInterval(timerRef.current);
+        gameTimers.clearInterval(timerRef.current);
         timerRef.current = null;
 
         setVite((prev) => {
@@ -32356,7 +32209,7 @@ function CctvChallengeGameScreen({ onBack }) {
             setFeedback('tempo');
             setFase('feedback');
 
-            setTimeout(() => {
+            gameTimers.timeout(() => {
               setRound((r) => r + 1);
               setFase('attesa');
             }, 900);
@@ -32377,7 +32230,7 @@ function CctvChallengeGameScreen({ onBack }) {
   React.useEffect(() => {
     return () => {
       if (timerRef.current) {
-        clearInterval(timerRef.current);
+        gameTimers.clearInterval(timerRef.current);
       }
     };
   }, []);
@@ -32387,7 +32240,7 @@ function CctvChallengeGameScreen({ onBack }) {
     if (fase !== 'gioco') return;
 
     if (timerRef.current) {
-      clearInterval(timerRef.current);
+      gameTimers.clearInterval(timerRef.current);
       timerRef.current = null;
     }
 
@@ -32405,7 +32258,7 @@ function CctvChallengeGameScreen({ onBack }) {
       setFeedback('corretto');
       setFase('feedback');
 
-      setTimeout(() => {
+      gameTimers.timeout(() => {
         setRound((prev) => prev + 1);
         setFase('attesa');
       }, 850);
@@ -32421,22 +32274,23 @@ function CctvChallengeGameScreen({ onBack }) {
 
     if (nuoveVite <= 0) {
 
-      setTimeout(() => {
+      gameTimers.timeout(() => {
         setFase('gameover');
       }, 850);
 
       return;
     }
 
-    setTimeout(() => {
+    gameTimers.timeout(() => {
       setRound((prev) => prev + 1);
       setFase('attesa');
     }, 850);
   };
 
   const nuovaPartita = () => {
+    gameTimers.reset();
     if (timerRef.current) {
-      clearInterval(timerRef.current);
+      gameTimers.clearInterval(timerRef.current);
     }
 
     setRound(1);
@@ -32447,7 +32301,7 @@ function CctvChallengeGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -33022,7 +32876,7 @@ function CctvChallengeGameScreen({ onBack }) {
 
 
 
-function FalsoAllarmeGameScreen({ onBack }) {
+function FalsoAllarmeGameScreen({ paletteHome,  onBack }) {
 
   const scenari = [
     {
@@ -33277,7 +33131,7 @@ function FalsoAllarmeGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -33855,7 +33709,7 @@ function FalsoAllarmeGameScreen({ onBack }) {
 
 
 
-function PattugliaNotturnaGameScreen({ onBack }) {
+function PattugliaNotturnaGameScreen({ paletteHome,  onBack }) {
 
   const checkpoint = [
     {
@@ -34069,7 +33923,7 @@ function PattugliaNotturnaGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -34675,7 +34529,7 @@ function PattugliaNotturnaGameScreen({ onBack }) {
 
 
 
-function CodiceRadioGameScreen({ onBack }) {
+function CodiceRadioGameScreen({ paletteHome,  onBack }) {
 
   const domandeRadio = [
     {
@@ -34951,7 +34805,7 @@ function CodiceRadioGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -35566,7 +35420,7 @@ function CodiceRadioGameScreen({ onBack }) {
 
 
 
-function ControlloTargaGameScreen({ onBack }) {
+function ControlloTargaGameScreen({ paletteHome,  onBack }) {
 
   const lettere =
     'ABCDEFGHJKLMNPRSTUVWXYZ';
@@ -35876,7 +35730,7 @@ function ControlloTargaGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -36407,7 +36261,7 @@ function ControlloTargaGameScreen({ onBack }) {
 
 
 
-function MazzoChiaviGameScreen({ onBack }) {
+function MazzoChiaviGameScreen({ paletteHome,  onBack }) {
 
   const destinazioniChiavi = [
     'Cancello principale',
@@ -36699,7 +36553,7 @@ function MazzoChiaviGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -37238,7 +37092,7 @@ function MazzoChiaviGameScreen({ onBack }) {
 
 
 
-function FineTurnoGameScreen({ onBack }) {
+function FineTurnoGameScreen({ paletteHome,  onBack }) {
 
   const attivitaDisponibili = [
     { nome: 'Riconsegna chiavi', icona: 'key-outline' },
@@ -37447,7 +37301,7 @@ function FineTurnoGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -38109,7 +37963,7 @@ function FineTurnoGameScreen({ onBack }) {
 
 
 
-function NonAddormentartiGameScreen({ onBack }) {
+function NonAddormentartiGameScreen({ paletteHome,  onBack }) {
 
   const [fase, setFase] =
     React.useState('intro');
@@ -38315,7 +38169,7 @@ function NonAddormentartiGameScreen({ onBack }) {
   };
 
   return (
-    <Screen>
+    <Screen homePalette={paletteHome}>
 
       <Back onPress={onBack} />
 
@@ -38835,7 +38689,7 @@ function NonAddormentartiGameScreen({ onBack }) {
 
 
 
-function SfidaColleghiGameScreen({ onBack }) {
+function SfidaColleghiGameScreen({ paletteHome,  onBack }) {
 
   const domande = [
     {
@@ -39112,7 +38966,7 @@ function SfidaColleghiGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -39700,7 +39554,7 @@ function SfidaColleghiGameScreen({ onBack }) {
 
 
 
-function TrovaAnomaliaGameScreen({ onBack }) {
+function TrovaAnomaliaGameScreen({ paletteHome,  onBack }) {
 
   const scenari = [
     {
@@ -40004,7 +39858,7 @@ function TrovaAnomaliaGameScreen({ onBack }) {
   };
 
   return (
-    <Screen showScrollTop>
+    <Screen homePalette={paletteHome} showScrollTop>
 
       <Back onPress={onBack} />
 
@@ -40573,6 +40427,7 @@ function Screen({
   contentOffset,
   showScrollTop = false,
   scrollRef,
+  homePalette = null,
 }) {
   const internalScreenScrollRef = React.useRef(null);
   const screenScrollRef = scrollRef || internalScreenScrollRef;
@@ -40580,14 +40435,21 @@ function Screen({
   return (
     <SafeAreaView
       style={
-        styles.safe
+        homePalette ? [styles.safe, { backgroundColor: homePalette.background }] : styles.safe
       }
     >
+      {OFFLINE_TEST && (
+        <View style={{ padding: 10, backgroundColor: '#FFF3CD' }}>
+          <Text style={{ color: '#352A00', fontSize: 12, fontWeight: '800' }}>
+            TEST OFFLINE · Dati fittizi · Cloud, push e Watch disabilitati
+          </Text>
+        </View>
+      )}
       <ScrollView
         keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets={true}
         style={
-          styles.screen
+          homePalette ? [styles.screen, { backgroundColor: homePalette.background }] : styles.screen
         }
         contentContainerStyle={
           styles.content
@@ -40671,12 +40533,13 @@ function Screen({
 }
 
 function Back({
+  paletteHome = null,
   onPress,
 }) {
   return (
     <TouchableOpacity
       style={
-        styles.back
+        [styles.back, paletteHome && { backgroundColor: paletteHome.surface, borderColor: paletteHome.border }]
       }
       onPress={
         onPress
@@ -40684,7 +40547,7 @@ function Back({
     >
       <Text
         style={
-          styles.backText
+          [styles.backText, paletteHome && { color: paletteHome.text }]
         }
       >
         ‹
@@ -40922,20 +40785,22 @@ function Field({
   onChange,
   keyboardType,
   profile = false,
+  paletteHome = null,
   onFocus,
 }) {
+  const stiliCampo = React.useMemo(() => stiliConTema({ fieldWrap: styles.fieldWrap, profileFieldWrap: styles.profileFieldWrap, label: styles.label, profileFieldLabel: styles.profileFieldLabel, input: styles.input, profileFieldInput: styles.profileFieldInput }, paletteHome, StyleSheet.flatten), [paletteHome]);
   return (
     <View
-      style={[styles.fieldWrap, profile && styles.profileFieldWrap]}
+      style={[stiliCampo.fieldWrap, profile && stiliCampo.profileFieldWrap]}
     >
       <Text
-        style={[styles.label, profile && styles.profileFieldLabel]}
+        style={[stiliCampo.label, profile && stiliCampo.profileFieldLabel]}
       >
         {label}
       </Text>
 
       <TextInput
-        style={[styles.input, profile && styles.profileFieldInput]}
+        style={[stiliCampo.input, profile && stiliCampo.profileFieldInput]}
         value={
           value
         }

@@ -1,7 +1,7 @@
 export const TIMEOUT_TURNI_MS = 15000;
 
 export class ErroreTurniRemoto extends Error {
-  constructor(messaggio, { codice, operazione, status, dettagli, causa } = {}) {
+  constructor(messaggio, { codice, operazione, status, dettagli, causa, postgrestCode } = {}) {
     super(messaggio);
     this.name = 'ErroreTurniRemoto';
     this.codice = codice || 'SCONOSCIUTO';
@@ -9,6 +9,7 @@ export class ErroreTurniRemoto extends Error {
     this.status = status || null;
     this.dettagli = dettagli || null;
     this.cause = causa;
+    this.postgrestCode = postgrestCode || null;
   }
 }
 
@@ -65,6 +66,14 @@ export async function eseguiRichiestaTurni({
   }
 }
 
+// Non propagare message/details/hint del server nel riepilogo diagnostico.
+export function estraiCodicePostgrest(dettagli) {
+  try {
+    const code = JSON.parse(String(dettagli || ''))?.code;
+    return typeof code === 'string' && /^(?:PGRST[0-9]{3}|[0-9A-Z]{5})$/.test(code) ? code : null;
+  } catch { return null; }
+}
+
 export function creaErroreBackendTurni({ operazione, status, dettagli }) {
   const dettaglio = String(dettagli || '').trim();
   return new ErroreTurniRemoto(
@@ -76,6 +85,7 @@ export function creaErroreBackendTurni({ operazione, status, dettagli }) {
       operazione,
       status,
       dettagli: dettaglio || null,
+      postgrestCode: estraiCodicePostgrest(dettaglio),
     }
   );
 }

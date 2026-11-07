@@ -45,13 +45,15 @@ const REQUIRED = ['contributionRatePercent', 'contributionSource', 'contribution
   'employmentDeduction', 'wedge', 'additionalTaxesEuro', 'otherTaxCreditsEuro',
   'integrativeTreatmentEuro', 'additionalEmploymentDeductionEuro', 'otherWithholdingsEuro', 'regimesReviewed', 'method'];
 function calculateNet(lines, config) {
-  const missing = REQUIRED.filter(key => config?.[key] == null || config[key] === '');
+  const required = config?.contributionComponents !== undefined ? REQUIRED.filter(key => key !== 'contributionRatePercent') : REQUIRED;
+  const missing = required.filter(key => config?.[key] == null || config[key] === '');
   if (missing.length) return { available: false, netCents: null, issues: missing.map(field => ({ code: 'FISCAL_INPUT_REQUIRED', field })) };
   try {
     check(/^20\d\d-(0[1-9]|1[0-2])$/.test(config.period || ''), 'PERIOD_REQUIRED');
     const year = Number(config.period.slice(0, 4)); check([2025, 2026].includes(year), 'FISCAL_YEAR_NOT_SUPPORTED');
     check(config.method === 'ordinaryMonthlyAnnualization12', 'WITHHOLDING_METHOD_NOT_SUPPORTED');
-    check(config.contributionScope === 'documentedFlatRateNoThresholds' && typeof config.contributionSource === 'string' && config.contributionSource.trim(), 'CONTRIBUTION_PROFILE_NOT_SUPPORTED');
+    const components = config.contributionComponents;
+    check(config.contributionScope === (components !== undefined ? 'documentedComponentsNoThresholds' : 'documentedFlatRateNoThresholds') && typeof config.contributionSource === 'string' && config.contributionSource.trim(), 'CONTRIBUTION_PROFILE_NOT_SUPPORTED');
     check(config.regimesReviewed === true, 'SPECIAL_REGIMES_REVIEW_REQUIRED');
     // Il rateo di detrazioni qui supportato è un rapporto di lavoro continuativo per l'intero anno.
     const daysInMonth = new Date(Date.UTC(year, Number(config.period.slice(5)), 0)).getUTCDate();
@@ -73,8 +75,20 @@ function calculateNet(lines, config) {
     check(gross >= 0n && socialBase >= 0n && taxableBeforeContributions >= 0n && taxableSocialBase >= 0n && taxableSocialBase <= socialBase, 'INVALID_TAX_BASE');
     check(['cent', 'nearestEuro'].includes(config.contributionBaseRounding), 'CONTRIBUTION_ROUNDING_REQUIRED');
     const roundedSocialBase = config.contributionBaseRounding === 'nearestEuro' ? round(socialBase, 100n) * 100n : socialBase;
-    const percent = rate(config.contributionRatePercent);
-    const contributions = round(roundedSocialBase * percent, 1000000n);
+    let contributionLines;
+    if (components !== undefined) {
+      check(config.contributionRatePercent == null, 'AMBIGUOUS_CONTRIBUTION_CONFIG');
+      check(Array.isArray(components) && components.length > 0, 'CONTRIBUTION_COMPONENTS_REQUIRED');
+      const ids = new Set();
+      contributionLines = components.map(component => {
+        check(component && Object.keys(component).every(key => ['id', 'ratePercent', 'source'].includes(key)) &&
+          typeof component.id === 'string' && component.id && !ids.has(component.id) &&
+          typeof component.source === 'string' && component.source.trim(), 'INVALID_CONTRIBUTION_COMPONENT');
+        ids.add(component.id);
+        return { id: component.id, amountCents: round(roundedSocialBase * rate(component.ratePercent), 1000000n).toString() };
+      });
+    } else contributionLines = [{ id: 'flatRate', amountCents: round(roundedSocialBase * rate(config.contributionRatePercent), 1000000n).toString() }];
+    const contributions = contributionLines.reduce((n, line) => n + BigInt(line.amountCents), 0n);
     const deductibleContributions = socialBase > 0n ? round(contributions * taxableSocialBase, socialBase) : 0n;
     const taxable = taxableBeforeContributions - deductibleContributions; check(taxable >= 0n, 'NEGATIVE_TAXABLE_INCOME');
     const totalIncome = euro(config.totalIncomeAnnualEuro), employmentIncome = euro(config.employmentIncomeAnnualEuro);
@@ -95,10 +109,11 @@ function calculateNet(lines, config) {
     const additionalTaxes = euro(config.additionalTaxesEuro), other = euro(config.otherWithholdingsEuro), treatment = euro(config.integrativeTreatmentEuro);
     const net = gross - contributions - netTax - additionalTaxes - other + exemptWedge + treatment;
     return { available: true, validated: false, method: config.method, period: config.period,
-      grossCents: gross.toString(), socialBaseCents: socialBase.toString(), roundedSocialBaseCents: roundedSocialBase.toString(), contributionsCents: contributions.toString(),
+      grossCents: gross.toString(), socialBaseCents: socialBase.toString(), roundedSocialBaseCents: roundedSocialBase.toString(), contributionsCents: contributions.toString(), contributionLines,
       incomeTaxableCents: taxable.toString(), grossIncomeTaxCents: grossTax.toString(), employmentDeductionCents: employmentDeduction.toString(),
       wedgeDeductionCents: wedgeDeduction.toString(), netIncomeTaxCents: netTax.toString(), additionalTaxesCents: additionalTaxes.toString(),
-      otherWithholdingsCents: other.toString(), exemptWedgeCents: exemptWedge.toString(), netCents: net.toString(),
+      otherWithholdingsCents: other.toString(), otherTaxCreditsCents: taxCredits.toString(),
+      integrativeTreatmentCents: treatment.toString(), exemptWedgeCents: exemptWedge.toString(), netCents: net.toString(),
       issues: [], warnings: ['STIMA_NON_VALIDATA_SU_CEDOLINI', 'CONGUAGLI_E_REGIMI_SPECIALI_ESCLUSI'] };
   } catch (error) { return { available: false, netCents: null, issues: [{ code: error.message }] }; }
 }

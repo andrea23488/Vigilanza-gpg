@@ -2,9 +2,25 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),babel=require('@babel/core');
 const reference=require('../experimental/gpg-v2/reference/agosto-2026.cjs');
+const {resolveSalary,createSalaryResolver}=require('../experimental/gpg-v2/operationalPayroll.cjs');
+test('stipendio operativo: profili assenti, sintetici, contesto errato o incompleto conservano la stima',()=>{
+ const input={operator:'gpg',accountId:'a',companyId:'company',ccnl:'ccnl',level:'4',period:'2026-08',scope:'fullMonth',legacyNetEuro:1900.18,records:reference.calendar};
+ const before=JSON.stringify(input);
+ assert.equal(resolveSalary(input).source,'legacy');assert.equal(resolveSalary(input).netEuro,1900.18);
+ const profile={...input,synthetic:true,validation:{status:'approved',contractReference:'TEST',fiscalReference:'TEST'}};
+ assert.equal(createSalaryResolver([profile])(input).reason,'VALIDATION_REQUIRED');
+ assert.equal(createSalaryResolver([{...profile,synthetic:false}])(input).source,'legacy');
+ assert.equal(createSalaryResolver([{...profile,synthetic:false,accountId:'other'}])(input).reason,'VALIDATED_CONFIGURATION_MISSING');
+ assert.equal(resolveSalary({...input,operator:'fiduciario'}).netEuro,1900.18);
+ assert.equal(JSON.stringify(input),before);
+ const app=fs.readFileSync('App.js','utf8');
+ assert.ok(!app.includes('resolveSalary'));
+ assert.ok(!app.includes('experimental/gpg-v2'));
+ assert.ok(app.includes('Netto stimato'));
+});
 const {classifyHours}=require('../experimental/gpg-v2/core/classificaOre.cjs');
 const {runLegacy}=require('../experimental/gpg-v2/tests/recovered/legacyDiagnostico.cjs');
-const code=babel.transformSync(fs.readFileSync('stipendioCalcoli.js','utf8'),{babelrc:false,configFile:false,plugins:['@babel/plugin-transform-modules-commonjs']}).code;
+const code=babel.transformSync(fs.readFileSync('experimental/gpg-v2/legacyCandidate.js','utf8'),{babelrc:false,configFile:false,plugins:['@babel/plugin-transform-modules-commonjs']}).code;
 const context={exports:{}};vm.runInNewContext(code,context);const {calcolaVociGpg,tariffaStraordinario30DaBase,stimaNettoGpgLegacy}=context.exports;
 function august(){return calcolaVociGpg({lordoBase:1468.88,oreStraordinario:67.5,tariffaStraordinario:tariffaStraordinario30DaBase(1468.88),oreDomenicali:35,tariffaDomenicale:0.71,serviziDiurni:15,tariffaDiurno:0.65,tariffaCompensativa:1.86,serviziNotturni:11,tariffaNotturno:4.18});}
 test('agosto: differenza ricostruita voce per voce senza cambiare ore, tariffe o netto per persona',()=>{
@@ -31,7 +47,7 @@ test('arrotondamento delle righe al centesimo prima di sommare',()=>{
  const r=calcolaVociGpg({serviziDiurni:1,tariffaDiurno:0.335,tariffaCompensativa:0.335});assert.equal(r.totale,0.68);assert.equal(r.piantonamentoDiurno,0.34);
 });
 
-test('schermata collegata al nucleo fiscale, ma nessun netto promosso in assenza di un profilo validato',()=>{
+test('confronto sperimentale isolato: nessun netto promosso senza profilo validato',()=>{
  const {officialComparison}=require('../experimental/gpg-v2/officialComparison.cjs');
  const result=officialComparison({records:[{id:'test',user_id:'test',anno:2026,mese:8,giorno:1,tipo:'turno',inizio:'06:00',fine:'14:00',ore:8}],accountId:'test',year:2026,monthIndex:7,grossEuro:2322.41,netEstimateEuro:1900.18});
  assert.equal(result.operationalSource,'legacy');assert.equal(result.experimental.netEstimateCents,null);assert.equal(result.fiscal.available,false);assert.equal(result.fiscal.netCents,null);assert.ok(result.fiscal.issues.some(i=>i.field==='contributionRatePercent'));

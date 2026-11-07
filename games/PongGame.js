@@ -4,9 +4,11 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
   PanResponder,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { dimensioniPong } from './layoutMinigiochi';
 
 const FIELD_W = 320;
 const FIELD_H = 440;
@@ -322,25 +324,23 @@ export default function PongGame({ onBack }) {
     setRunning(true);
   };
 
-  const screenWidth = Dimensions.get('window').width;
-  const scale = Math.min(
-    1,
-    (screenWidth - 28) / FIELD_W
-  );
+  const viewport = useWindowDimensions();
+  const [area, setArea] = useState({ width: viewport.width - 28, height: 0 });
+  const { scale, width: fieldWidth, height: fieldHeight } = dimensioniPong(area.width, area.height);
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
         <TouchableOpacity
           onPress={onBack}
           style={styles.back}
         >
-          <Text style={styles.backText}>‹</Text>
+          <Text maxFontSizeMultiplier={1} style={styles.backText}>‹</Text>
         </TouchableOpacity>
 
         <View style={styles.titleWrap}>
-          <Text style={styles.title}>PONG</Text>
-          <Text style={styles.subtitle}>
+          <Text maxFontSizeMultiplier={1.5} style={styles.title}>PONG</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.subtitle}>
             PLAYER VS CPU
           </Text>
         </View>
@@ -350,23 +350,24 @@ export default function PongGame({ onBack }) {
 
       <View style={styles.scoreRow}>
         <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>TU</Text>
-          <Text style={styles.scoreValue}>
+          <Text maxFontSizeMultiplier={1.5} style={styles.scoreLabel}>TU</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.scoreValue}>
             {scorePlayer}
           </Text>
         </View>
 
-        <Text style={styles.scoreDivider}>:</Text>
+        <Text maxFontSizeMultiplier={1.5} style={styles.scoreDivider}>:</Text>
 
         <View style={styles.scoreBox}>
-          <Text style={styles.scoreLabel}>CPU</Text>
-          <Text style={styles.scoreValue}>
+          <Text maxFontSizeMultiplier={1.5} style={styles.scoreLabel}>CPU</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.scoreValue}>
             {scoreCpu}
           </Text>
         </View>
       </View>
 
-      <View style={styles.fieldOuter}>
+      <View testID="pong-play-area" onLayout={({ nativeEvent: { layout } }) => setArea(layout)} style={styles.fieldOuter}>
+        <View style={{ width: fieldWidth, height: fieldHeight }}>
         <View
           {...panResponder.panHandlers}
           style={[
@@ -374,6 +375,9 @@ export default function PongGame({ onBack }) {
             {
               width: FIELD_W,
               height: FIELD_H,
+              position: 'absolute',
+              left: (fieldWidth - FIELD_W) / 2,
+              top: (fieldHeight - FIELD_H) / 2,
               transform: [{ scale }],
             },
           ]}
@@ -425,11 +429,11 @@ export default function PongGame({ onBack }) {
               pointerEvents="none"
               style={styles.messageOverlay}
             >
-              <Text style={styles.messageTitle}>
+              <Text maxFontSizeMultiplier={1.5} style={styles.messageTitle}>
                 TOCCA E GIOCA
               </Text>
 
-              <Text style={styles.messageText}>
+              <Text maxFontSizeMultiplier={1.5} style={styles.messageText}>
                 Trascina il dito per muovere la racchetta
               </Text>
             </View>
@@ -437,11 +441,11 @@ export default function PongGame({ onBack }) {
 
           {gameOver && (
             <View style={styles.gameOverOverlay}>
-              <Text style={styles.gameOverSmall}>
+              <Text maxFontSizeMultiplier={1.5} style={styles.gameOverSmall}>
                 PARTITA TERMINATA
               </Text>
 
-              <Text
+              <Text maxFontSizeMultiplier={1.5}
                 style={[
                   styles.gameOverTitle,
                   winner === 'TU' && styles.winTitle,
@@ -452,7 +456,7 @@ export default function PongGame({ onBack }) {
                   : 'CPU VINCE'}
               </Text>
 
-              <Text style={styles.finalScore}>
+              <Text maxFontSizeMultiplier={1.5} style={styles.finalScore}>
                 {scorePlayer} - {scoreCpu}
               </Text>
 
@@ -460,13 +464,15 @@ export default function PongGame({ onBack }) {
                 style={styles.retry}
                 onPress={newGame}
               >
-                <Text style={styles.retryText}>
+                <Text maxFontSizeMultiplier={1.5} style={styles.retryText}>
                   ↻ RIGIOCA
                 </Text>
               </TouchableOpacity>
             </View>
           )}
         </View>
+      </View>
+
       </View>
 
       <View style={styles.actions}>
@@ -480,7 +486,7 @@ export default function PongGame({ onBack }) {
             gameOver && styles.disabled,
           ]}
         >
-          <Text style={styles.actionText}>
+          <Text maxFontSizeMultiplier={1.5} style={styles.actionText}>
             {running ? 'Ⅱ  PAUSA' : '▶  RIPRENDI'}
           </Text>
         </TouchableOpacity>
@@ -492,17 +498,17 @@ export default function PongGame({ onBack }) {
             styles.newGame,
           ]}
         >
-          <Text style={styles.newGameText}>
+          <Text maxFontSizeMultiplier={1.5} style={styles.newGameText}>
             ↻ NUOVA PARTITA
           </Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.tip}>
+      <Text maxFontSizeMultiplier={1.5} style={styles.tip}>
         Il campo cattura il movimento del dito:
         la pagina non deve scorrere mentre giochi.
       </Text>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -511,7 +517,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#030B14',
     paddingHorizontal: 14,
-    paddingTop: 42,
+    paddingTop: 0,
     paddingBottom: 12,
   },
 
@@ -595,6 +601,8 @@ const styles = StyleSheet.create({
   },
 
   fieldOuter: {
+    flex: 1,
+    minHeight: 0,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

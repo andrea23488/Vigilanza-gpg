@@ -2,7 +2,7 @@
   "expo": {
     "name": "Vigilanza-gpg",
     "slug": "Vigilanza-gpg",
-    "version": "1.0.1",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "splash": {
@@ -40,7 +40,8 @@
     "extra": {
       "eas": {
         "projectId": "3f83a3a9-df1a-4dcc-beaf-8c390f52eca2"
-      }
+      },
+      "remotePushEnabled": true
     },
     "plugins": [
       "expo-font",
@@ -52,14 +53,14 @@
           "microphonePermission": false
         }
       ],
-      "@bacons/apple-targets"
-      ,
+      "@bacons/apple-targets",
       [
         "expo-local-authentication",
         {
           "faceIDPermission": "Vigilanza GPG usa Face ID per proteggere l’accesso alla tua sessione quando scegli di abilitarlo."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "scheme": "vigilanzagpg"
   }

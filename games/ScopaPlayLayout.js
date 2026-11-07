@@ -48,7 +48,7 @@ export default function ScopaPlayLayout({ onBack, manoCpu, manoGiocatore, tavolo
       <Text style={text}>Torna alla Sala Giochi</Text>
     </TouchableOpacity>
   </View>;
-  return <View testID="scopa-fixed-layout" style={{ flex: 1, minHeight: 0, paddingHorizontal: 8, paddingBottom: 4, gap: 6, justifyContent: 'center' }}>
+  return <View testID="scopa-fixed-layout" style={{ flex: 1, minHeight: 0, paddingHorizontal: 8, paddingBottom: 4, gap: 4 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <TouchableOpacity onPress={onBack} accessibilityLabel="Indietro" style={button}><Text maxFontSizeMultiplier={1.5} style={text}>‹</Text></TouchableOpacity>
       <Text maxFontSizeMultiplier={1.5} style={[text, { flex: 1, textAlign: 'center', fontSize: 15 }]}>SCOPA · {puntiGiocatore}–{puntiCpu}</Text>
@@ -59,7 +59,7 @@ export default function ScopaPlayLayout({ onBack, manoCpu, manoGiocatore, tavolo
       <Text maxFontSizeMultiplier={1.5} style={[text, { fontSize: 12 }]}>CPU</Text>
       {manoCpu.map(carta => <Carta key={carta.id} carta={carta} width={30} coperta piccola retroLabel="SCOPA" />)}
     </View>
-    <View testID="scopa-table-area" onLayout={({ nativeEvent: { layout } }) => setArea(layout)} style={{ flex: 1, maxHeight: Math.min(300, viewport.height * 0.44), minHeight: 0, borderRadius: 26, borderWidth: 4, borderColor: '#85653E', backgroundColor: '#145637', padding: 5, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8 }}>
+    <View testID="scopa-table-area" onLayout={({ nativeEvent: { layout } }) => setArea(layout)} style={{ flex: 1, minHeight: 0, borderRadius: 12, borderWidth: 1, borderColor: '#1D6E52', backgroundColor: '#103C2A' }}>
       <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', padding: 4, rowGap: 6 }}>
         {tavolo.slice(current * grid.capacity, (current + 1) * grid.capacity).map(carta => <Carta key={carta.id} carta={carta} width={grid.cardWidth} piccola />)}
         {!tavolo.length && <Text maxFontSizeMultiplier={1.5} style={text}>Tavolo vuoto</Text>}

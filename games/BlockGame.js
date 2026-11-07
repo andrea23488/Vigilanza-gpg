@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useGameTimers } from './useMinigameLifecycle';
 import {
   View,
   Text,
   TouchableOpacity,
   Pressable,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
   Vibration,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { dimensioniBlock } from './layoutMinigiochi';
 
 const ROWS = 20;
 const COLS = 10;
@@ -108,6 +111,7 @@ const clearLines = board => {
 };
 
 export default function BlockGame({ onBack }) {
+  const gameTimers = useGameTimers();
   const [board, setBoard] = useState(emptyBoard);
   const [piece, setPiece] = useState(randomPiece);
   const [nextPiece, setNextPiece] = useState(randomPiece);
@@ -132,13 +136,15 @@ export default function BlockGame({ onBack }) {
   const holdIntervalRef = useRef(null);
 
   useEffect(() => {
+    let active = true;
     AsyncStorage.getItem('block_record_v1')
       .then(value => {
-        if (value) {
+        if (active && value) {
           setRecord(Number(value) || 0);
         }
       })
       .catch(() => {});
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -214,7 +220,7 @@ export default function BlockGame({ onBack }) {
 
       Vibration.vibrate(35);
 
-      setTimeout(() => {
+      gameTimers.timeout(() => {
         setFlashLines([]);
       }, 220);
 
@@ -233,7 +239,7 @@ export default function BlockGame({ onBack }) {
 
           Vibration.vibrate([0, 40, 45, 70]);
 
-          setTimeout(() => {
+          gameTimers.timeout(() => {
             setLevelUpVisible(false);
           }, 900);
         }
@@ -266,11 +272,11 @@ export default function BlockGame({ onBack }) {
 
     const speed = Math.max(90, 620 - (level - 1) * 48);
 
-    const timer = setInterval(() => {
+    const timer = gameTimers.interval(() => {
       stepDown();
     }, speed);
 
-    return () => clearInterval(timer);
+    return () => gameTimers.clearInterval(timer);
   }, [running, gameOver, level, stepDown]);
 
   const move = direction => {
@@ -285,12 +291,12 @@ export default function BlockGame({ onBack }) {
 
   const stopHold = () => {
     if (holdDelayRef.current) {
-      clearTimeout(holdDelayRef.current);
+      gameTimers.clearTimeout(holdDelayRef.current);
       holdDelayRef.current = null;
     }
 
     if (holdIntervalRef.current) {
-      clearInterval(holdIntervalRef.current);
+      gameTimers.clearInterval(holdIntervalRef.current);
       holdIntervalRef.current = null;
     }
   };
@@ -300,8 +306,8 @@ export default function BlockGame({ onBack }) {
 
     move(direction);
 
-    holdDelayRef.current = setTimeout(() => {
-      holdIntervalRef.current = setInterval(() => {
+    holdDelayRef.current = gameTimers.timeout(() => {
+      holdIntervalRef.current = gameTimers.interval(() => {
         move(direction);
       }, 65);
     }, 170);
@@ -312,8 +318,8 @@ export default function BlockGame({ onBack }) {
 
     softDrop();
 
-    holdDelayRef.current = setTimeout(() => {
-      holdIntervalRef.current = setInterval(() => {
+    holdDelayRef.current = gameTimers.timeout(() => {
+      holdIntervalRef.current = gameTimers.interval(() => {
         softDrop();
       }, 55);
     }, 130);
@@ -413,7 +419,7 @@ export default function BlockGame({ onBack }) {
 
       Vibration.vibrate(35);
 
-      setTimeout(() => {
+      gameTimers.timeout(() => {
         setFlashLines([]);
       }, 220);
 
@@ -432,7 +438,7 @@ export default function BlockGame({ onBack }) {
 
           Vibration.vibrate([0, 40, 45, 70]);
 
-          setTimeout(() => {
+          gameTimers.timeout(() => {
             setLevelUpVisible(false);
           }, 900);
         }
@@ -448,6 +454,10 @@ export default function BlockGame({ onBack }) {
   };
 
   const newGame = () => {
+    stopHold();
+    gameTimers.clearTimeouts();
+    setFlashLines([]);
+    setLevelUpVisible(false);
     const freshBoard = emptyBoard();
     const first = randomPiece();
     const second = randomPiece();
@@ -516,11 +526,9 @@ export default function BlockGame({ onBack }) {
     });
   }
 
-  const screenWidth = Dimensions.get('window').width;
-  const cellSize = Math.min(
-    25,
-    Math.floor((screenWidth - 54) / COLS)
-  );
+  const viewport = useWindowDimensions();
+  const [area, setArea] = useState({ width: viewport.width - 28, height: 0 });
+  const cellSize = dimensioniBlock(area.width, area.height);
 
   const ControlButton = ({
     children,
@@ -538,20 +546,20 @@ export default function BlockGame({ onBack }) {
         pressed && styles.controlPressed,
       ]}
     >
-      <Text style={styles.controlText}>{children}</Text>
+      <Text maxFontSizeMultiplier={1.2} style={styles.controlText}>{children}</Text>
     </Pressable>
   );
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
         <TouchableOpacity onPress={onBack} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
+          <Text maxFontSizeMultiplier={1} style={styles.backText}>‹</Text>
         </TouchableOpacity>
 
         <View>
-          <Text style={styles.title}>BLOCK</Text>
-          <Text style={styles.subtitle}>ARCADE</Text>
+          <Text maxFontSizeMultiplier={1.2} style={styles.title}>BLOCK</Text>
+          <Text maxFontSizeMultiplier={1.2} style={styles.subtitle}>ARCADE</Text>
         </View>
 
         <View style={{ width: 45 }} />
@@ -559,27 +567,27 @@ export default function BlockGame({ onBack }) {
 
       <View style={styles.hud}>
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>PUNTI</Text>
-          <Text style={styles.statValue}>{score}</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.statLabel}>PUNTI</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.statValue}>{score}</Text>
         </View>
 
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>LINEE</Text>
-          <Text style={styles.statValue}>{lines}</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.statLabel}>LINEE</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.statValue}>{lines}</Text>
         </View>
 
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>LIVELLO</Text>
-          <Text style={styles.statValue}>{level}</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.statLabel}>LIVELLO</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.statValue}>{level}</Text>
         </View>
 
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>RECORD</Text>
-          <Text style={styles.statValue}>{record}</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.statLabel}>RECORD</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.statValue}>{record}</Text>
         </View>
       </View>
 
-      <View style={styles.gameArea}>
+      <View testID="block-play-area" onLayout={({ nativeEvent: { layout } }) => setArea(layout)} style={styles.gameArea}>
         <View
           style={[
             styles.board,
@@ -622,8 +630,8 @@ export default function BlockGame({ onBack }) {
 
           {!running && !gameOver && (
             <View style={styles.overlay}>
-              <Text style={styles.overlayTitle}>BLOCK</Text>
-              <Text style={styles.overlayText}>
+              <Text maxFontSizeMultiplier={1.5} style={styles.overlayTitle}>BLOCK</Text>
+              <Text maxFontSizeMultiplier={1.5} style={styles.overlayText}>
                 Premi NUOVA PARTITA
               </Text>
             </View>
@@ -648,7 +656,7 @@ export default function BlockGame({ onBack }) {
               pointerEvents="none"
               style={styles.levelUpBox}
             >
-              <Text style={styles.levelUpText}>
+              <Text maxFontSizeMultiplier={1.5} style={styles.levelUpText}>
                 LEVEL {level}
               </Text>
             </View>
@@ -657,17 +665,17 @@ export default function BlockGame({ onBack }) {
           {gameOver && (
             <View style={styles.overlay}>
               <View style={styles.gameOverCard}>
-                <Text style={styles.gameOverSmall}>
+                <Text maxFontSizeMultiplier={1.5} style={styles.gameOverSmall}>
                   FINE PARTITA
                 </Text>
 
-                <Text style={styles.gameOver}>
+                <Text maxFontSizeMultiplier={1.5} style={styles.gameOver}>
                   GAME OVER
                 </Text>
 
                 {score > 0 && score >= record && (
                   <View style={styles.recordBadge}>
-                    <Text style={styles.recordBadgeText}>
+                    <Text maxFontSizeMultiplier={1.5} style={styles.recordBadgeText}>
                       ★ NUOVO RECORD
                     </Text>
                   </View>
@@ -675,28 +683,28 @@ export default function BlockGame({ onBack }) {
 
                 <View style={styles.gameOverStats}>
                   <View style={styles.gameOverStat}>
-                    <Text style={styles.gameOverStatLabel}>
+                    <Text maxFontSizeMultiplier={1.5} style={styles.gameOverStatLabel}>
                       PUNTI
                     </Text>
-                    <Text style={styles.gameOverStatValue}>
+                    <Text maxFontSizeMultiplier={1.5} style={styles.gameOverStatValue}>
                       {score}
                     </Text>
                   </View>
 
                   <View style={styles.gameOverStat}>
-                    <Text style={styles.gameOverStatLabel}>
+                    <Text maxFontSizeMultiplier={1.5} style={styles.gameOverStatLabel}>
                       LINEE
                     </Text>
-                    <Text style={styles.gameOverStatValue}>
+                    <Text maxFontSizeMultiplier={1.5} style={styles.gameOverStatValue}>
                       {lines}
                     </Text>
                   </View>
 
                   <View style={styles.gameOverStat}>
-                    <Text style={styles.gameOverStatLabel}>
+                    <Text maxFontSizeMultiplier={1.5} style={styles.gameOverStatLabel}>
                       RECORD
                     </Text>
-                    <Text style={styles.gameOverStatValue}>
+                    <Text maxFontSizeMultiplier={1.5} style={styles.gameOverStatValue}>
                       {record}
                     </Text>
                   </View>
@@ -707,7 +715,7 @@ export default function BlockGame({ onBack }) {
                   onPress={newGame}
                   style={styles.retryButton}
                 >
-                  <Text style={styles.retryButtonText}>
+                  <Text maxFontSizeMultiplier={1.5} style={styles.retryButtonText}>
                     ↻  RIGIOCA
                   </Text>
                 </TouchableOpacity>
@@ -717,13 +725,13 @@ export default function BlockGame({ onBack }) {
 
           {!running && !gameOver && score > 0 && (
             <View style={styles.overlay}>
-              <Text style={styles.overlayTitle}>PAUSA</Text>
+              <Text maxFontSizeMultiplier={1.5} style={styles.overlayTitle}>PAUSA</Text>
             </View>
           )}
         </View>
 
         <View style={styles.nextPanel}>
-          <Text style={styles.nextLabel}>PROSSIMO</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.nextLabel}>PROSSIMO</Text>
 
           <View style={styles.preview}>
             {nextPiece.shape.map((row, r) => (
@@ -786,7 +794,7 @@ export default function BlockGame({ onBack }) {
             setRunning(v => !v);
           }}
         >
-          <Text style={styles.actionText}>
+          <Text maxFontSizeMultiplier={1.5} style={styles.actionText}>
             {running ? 'Ⅱ  PAUSA' : '▶  RIPRENDI'}
           </Text>
         </TouchableOpacity>
@@ -795,10 +803,10 @@ export default function BlockGame({ onBack }) {
           style={[styles.actionButton, styles.newButton]}
           onPress={newGame}
         >
-          <Text style={styles.newText}>↻ NUOVA PARTITA</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.newText}>↻ NUOVA PARTITA</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -806,21 +814,21 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#030A12',
-    paddingTop: 42,
+    paddingTop: 0,
     paddingHorizontal: 14,
-    paddingBottom: 12,
+    paddingBottom: 8,
   },
 
   top: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 6,
   },
 
   back: {
-    width: 52,
-    height: 52,
+    width: 44,
+    height: 44,
     borderRadius: 17,
     justifyContent: 'center',
     alignItems: 'center',
@@ -852,7 +860,7 @@ const styles = StyleSheet.create({
   hud: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 9,
+    marginBottom: 6,
   },
 
   stat: {
@@ -882,10 +890,13 @@ const styles = StyleSheet.create({
   },
 
   gameArea: {
+    flex: 1,
+    minHeight: 0,
     width: '100%',
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
   },
 
   board: {
@@ -905,10 +916,8 @@ const styles = StyleSheet.create({
   },
 
   nextPanel: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    width: 68,
+    width: 76,
+    flexShrink: 0,
     backgroundColor: '#0B1824',
     borderRadius: 13,
     borderWidth: 1,
@@ -1078,8 +1087,8 @@ const styles = StyleSheet.create({
   },
 
   controls: {
-    marginTop: 12,
-    gap: 9,
+    marginTop: 6,
+    gap: 6,
   },
 
   controlRow: {
@@ -1090,7 +1099,8 @@ const styles = StyleSheet.create({
 
   control: {
     width: 68,
-    height: 51,
+    minHeight: 44,
+    paddingVertical: 6,
     borderRadius: 15,
     backgroundColor: '#102230',
     borderWidth: 1,
@@ -1110,14 +1120,14 @@ const styles = StyleSheet.create({
 
   controlText: {
     color: '#FFFFFF',
-    fontSize: 23,
+    fontSize: 20,
     fontWeight: '900',
   },
 
   actions: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 11,
+    marginTop: 6,
   },
 
   actionButton: {

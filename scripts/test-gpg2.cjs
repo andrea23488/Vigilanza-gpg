@@ -8,6 +8,8 @@ const files = [
  'experimental/gpg-v2/core/adattatoreCalendario.test.cjs',
  'experimental/gpg-v2/core/profiliGpg.test.cjs',
  'experimental/gpg-v2/tests/fiscalita.test.cjs',
+ 'experimental/gpg-v2/tests/italpol-2026.test.cjs',
+ 'experimental/gpg-v2/tests/previsione.test.cjs',
  'scripts/test-gpg2-integration.cjs',
 ];
 // Un solo processo: nessun risultato dedotto dall'uscita di processi figli.
