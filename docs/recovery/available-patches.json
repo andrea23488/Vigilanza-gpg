@@ -1,0 +1,286 @@
+[
+  {
+    "path": "/workspaces/vigilanza-android-reale-test/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/backups/vigilanza-gpg-home/home-safari-verificata-20261025T165545.414065Z/working-tree.patch",
+    "sha256": "24f7b57aa76e0dee9d4044f693ff52f5edd0cdf69cb5352cdf1e2ea7c9f7bea0"
+  },
+  {
+    "path": "/workspaces/backups/vigilanza-gpg-home/home-safari-verificata-20261025T165545.414065Z/staging.patch",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "/workspaces/backups/beta-ios-funzionante-20261030T170641Z/modifiche-preesistenti.patch",
+    "sha256": "dab003d56aeb7c305c27c1a5cb17c05735083c9343b452a3ee2512a46b131d56"
+  },
+  {
+    "path": "/workspaces/backups/beta-ios-funzionante-20261030T155456Z/modifiche-preesistenti.patch",
+    "sha256": "19cb4158e9e409e3f6229dac6917cf86302b0e3f2bdb47f69bdaec937e46f812"
+  },
+  {
+    "path": "/workspaces/backups/beta-ios-funzionante-20261030T154440Z/modifiche-preesistenti.patch",
+    "sha256": "f14696a98af831fe6c79f93c477b50fb5b7c1b07cddf7593370c03b06176c0f0"
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-home-restyling-salvata/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-salvataggio/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-stipendio-v2-blocco3/motore-stipendiale-v2-blocco3.patch",
+    "sha256": "89c65c865e88916937482b304d1bf4e7a55dafc5e6bb321cee1fe27304267605"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-home-anelli/home-anelli.patch",
+    "sha256": "1fd4fb3f1b92f7a39052f4b27faf77ec93d84adcb78062d93fef74c4ceb50013"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-turni-rapidi-immediati/turni-rapidi-immediati.patch",
+    "sha256": "dbbc5465a49b8f4214ac0cf23d34c652c20b83f32eb04dbb3b9634f2bafde33d"
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9a-correzione-test/correzione-isolamento-vm-ios.patch",
+    "sha256": "f6472843cb521b0dd4662c16a3526760a0bd37d1b7fef38290206b0f4cb25921"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-stipendio-v2-blocco4/motore-stipendiale-v2-blocco4.patch",
+    "sha256": "dceef5758442dd902ed9f11bc1c7eca9af7eb1ea132d7ecf1e10013b73660d90"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-fix-delete-http400-android/fix-delete-http400-android.patch",
+    "sha256": "6aa441ee6a84ecbf9d2d5a8bab3d092a8d6ef771de022e52fdacefe2ce953737"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-sfide-colleghi/sfide-colleghi.patch",
+    "sha256": "e905b9c49d420dbf83b9b18e0788e2105f415222380cace95aaa87e40a063fbd"
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9d-audit-test/ios-isolamento-test.patch",
+    "sha256": "84340c83c5de93db94e4a46abcbea0c70674b8a26659c0aa122d7274cba05c4c"
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9d-audit-test/isolati/android/vigilanza-android-reale-test/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-ssl-test/supabase-ca-test-ios.patch",
+    "sha256": "81a1edf51c7e47f2d6f9036a1c790cd8b5188806a5ad4b844074553c2046ba0e"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-ssl-test/supabase-ca-test-android.patch",
+    "sha256": "5261faffd7ed5cec1568494cb5222bb8541c29f8fbaec34afe1ebfe2972a49f9"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-eliminazione-turni-rapidi/android/eliminazione-turni-rapidi.patch",
+    "sha256": "e9ac2765654ba7a5efb4e9644f6ec0dd17e457b3ea45e0b19b102925baf261d9"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-eliminazione-turni-rapidi/android/test-regressione.patch",
+    "sha256": "1eef05cc1a6feed72cca6d76d9d78e63991ca890f1490ae519279748203366f9"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-eliminazione-turni-rapidi/ios/eliminazione-turni-rapidi.patch",
+    "sha256": "e9ac2765654ba7a5efb4e9644f6ec0dd17e457b3ea45e0b19b102925baf261d9"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-eliminazione-turni-rapidi/ios/test-regressione.patch",
+    "sha256": "1eef05cc1a6feed72cca6d76d9d78e63991ca890f1490ae519279748203366f9"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-turni-condivisi/c1-1viikjfj/turni-condivisi-android-C1.patch",
+    "sha256": "b2fe2f672db352f3863295b0cbe5cc5825c74923424c1cbda5a496e1b1f6ff2a"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-colori-home/colori-home.patch",
+    "sha256": "7763944c618d752d806e1ae3cf2e8597b127bac26957db7242e4e5d74b3a8dac"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-layout-minigiochi/layout-minigiochi.patch",
+    "sha256": "9d5ed199b2fbdc070f9cd20ed147502e835d0f136bc5f48ba47e541ef2b5b6a0"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-stipendio-v2-blocco2/motore-stipendiale-v2-blocco2.patch",
+    "sha256": "790a70599f6f0d614e462cc4b0a0186a10efed6298eba59bc28604568c19e305"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-fix-delete-http400/fix-delete-http400-ios.patch",
+    "sha256": "875a75f851cd633ec4f55cfd5152075a2d33317ed12d8e09c624092932bac765"
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9-integrazione-privata/02-inversa-solo-nuovi-file.patch",
+    "sha256": "328e65a93217815192fbb194abc5896ff574513a4b882f895fd4d0011e1dac16"
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9-integrazione-privata/01-solo-aggiunte.patch",
+    "sha256": "77ec4b992a39cd08a486edb182b80693dcafd6eb11c4a738e72017bb6bb7205d"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-diagnostica-iphone/diagnostica-iphone-ios.patch",
+    "sha256": "9af477568861fcf12531932c5b47803f2fe45a0ee74913b2b7b235e52cc581cf"
+  },
+  {
+    "path": "/workspaces/apk-android/proposta-turni-rapidi-ios-senza-conferma/turni-rapidi-senza-conferma.patch",
+    "sha256": "63d5b3c277e5d84a49c4dc55609a7684fbd9d9f846a5ab417471a7849df09d5f"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-calendario-compatto/calendario-compatto-fase1+fase2+fase3.patch",
+    "sha256": "974d8a28b4d9bc4338e97ab6ff03b459a3ff612f3d54bc0032c97df189b0b5a8"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-calendario-compatto/fase1-calendario-compatto.patch",
+    "sha256": "9affe34e899c8dc70ce9e01db1d4a03fdf043cc613f7c65b09a7a295585cca7d"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-calendario-compatto/calendario-compatto-fase1+fase2.patch",
+    "sha256": "c595a3a55c7eea0bcf525999947cabb8445bd7206030b05135a146046b236ae6"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-stipendio-v2-blocco1/motore-stipendiale-v2-blocco1.patch",
+    "sha256": "d0931fc34fc036da285da9ddf9411228c6e413e99f49ee8be212753c48cf1e52"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-helper-auth/helper-auth-android.patch",
+    "sha256": "c5023072fa71613d2b195f67890e8dd053b192c049421d35ba06f7f3329ef621"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-helper-auth/helper-auth-ios.patch",
+    "sha256": "064bfde7c48b9c71e52e10dba4b16aa7fad90720642f87c1da0903b2d8cff702"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-permessi-test/permessi-test-ios.patch",
+    "sha256": "b4eface18624ce04600ff5f4cc8c704c63aa89e529fe8d157ac58342ca70c18b"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-permessi-test/permessi-test-android.patch",
+    "sha256": "b4c117d173ff6d7696045fcf4aa14e614802c6db677983603609076ce8d96e57"
+  },
+  {
+    "path": "/workspaces/apk-android/blocco10-collegamento-ios/collegamento-ios.patch",
+    "sha256": "0f063e905bf53549767f25b62748d0cbd9e6b1efc89ac6f37b9a6c0690bdcceb"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-colori-calendario/ripristino-colori-calendario.patch",
+    "sha256": "dc79bb4513b6e6b55f40a724d77804529989f805fe1358ebcd096bcec9c59958"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale/fiduciari-payroll-fix-v2.patch",
+    "sha256": "f72d997aa7905ddacb18636fcb04586ef69f7965ab5881fbdf2134e263746fe5"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale/fiduciari-payroll-fix.patch",
+    "sha256": "0a226bceb57eb61d97ee97d57827cf646066370ee1c5b196986a4d61931fc47f"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale/fiduciari-app-integration-v2.patch",
+    "sha256": "9c1bc3ecb8190d40fa3862ab1ba02d0bb73ad980d3a9d9674a4c0ed4f8f64ee9"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale/fiduciari-app-integration.patch",
+    "sha256": "d83cf4b154109f59a8e6e9764db111ae9d7382cf1369a82cd97de60d44599578"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale/fix-fiduciari.patch",
+    "sha256": "6eed9fede0f91676b2d0b2bc57de6cc698679b9067310c7068dbfad0359b492d"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale/completa-regole-ccnl-fiduciari.patch",
+    "sha256": "82a420417f8a470a657614e0214688e6100780b782799963dfeb301871e1e6ad"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale/agenda-personale-integrata.patch",
+    "sha256": "2d28609071e0a0aac60e03adc7ecf98593a9ae50584a2aca8390a7371987b960"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/minigiochi-android-b2.patch",
+    "sha256": "b74b9b44925b1ac9c87a586c5b508dac57d3299a46dcd677b394420a13c383dc"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/baseline/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/verifica-applicazione/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/work/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/Vigilanza-gpg/.backups/importa-turni-20261023T193244Z/modifiche-staged.patch",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "/workspaces/Vigilanza-gpg/.backups/importa-turni-20261023T193244Z/modifiche-working-tree.patch",
+    "sha256": "113c242ffbc223cd50307464cae87d18fcb5f1cd1bae3ad3c65756d3a4a41008"
+  },
+  {
+    "path": "/workspaces/Vigilanza-gpg/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/vigilanza-risultati-diagnostica/beta-ios-diagnostic-41071776458-1/instrumentation/WatchConnectivity.patch",
+    "sha256": "da86f202529b9d35a703f8154a99878ca6ab020f7af4b6278b253c7f12407fa0"
+  },
+  {
+    "path": "/workspaces/vigilanza-risultati-diagnostica/beta-ios-diagnostic-41071776458-1/instrumentation/RCTTurboModule.patch",
+    "sha256": "33e4e080843b280efac3415f1e38f0cd4c689d1d7aec148e812d61a7fb4f26aa"
+  },
+  {
+    "path": "/workspaces/vigilanza-ios-reale-test/.audit-backups/scopa-riepilogo-20261104T165449Z/patch-applicata.patch",
+    "sha256": "389f7eef9886fc57a9c37c30a8a22197ff8a6a53bce068e25d5579d3dcb077d8"
+  },
+  {
+    "path": "/workspaces/vigilanza-ios-reale-test/.audit-backups/typescript-20261105T215010Z/working-tree.patch",
+    "sha256": "e49fd696a6d162458d64878514dba7b18f71f6b6d1a4f362a718632b73bd6458"
+  },
+  {
+    "path": "/workspaces/vigilanza-ios-reale-test/.audit-backups/salvataggio-manuale-20261104T163814Z/patch-applicata.patch",
+    "sha256": "45500e3410e0e5221cb55ba61f9b37f19e3ce013088e1aea1d9a181d974f1c3a"
+  },
+  {
+    "path": "/workspaces/vigilanza-ios-reale-test/.audit-backups/multiplayer-diagnostica-20261104T174420Z/patch-applicata.patch",
+    "sha256": "57416c342d9fe4dac8c75a596662ab21f8e346b1c7650d44147dd3c4f9a53254"
+  },
+  {
+    "path": "/workspaces/vigilanza-ios-reale-test/.audit-backups/briscola-riepilogo-20261104T170517Z/patch-applicata.patch",
+    "sha256": "b4918f44eb810299056f5b744ec8cf59745f8c476d1bf0a7e5c44582a4cf4698"
+  },
+  {
+    "path": "/workspaces/vigilanza-ios-reale-test/.audit-backups/turni-rapidi-20261104T162754Z/patch-applicata.patch",
+    "sha256": "63d5b3c277e5d84a49c4dc55609a7684fbd9d9f846a5ab417471a7849df09d5f"
+  },
+  {
+    "path": "/workspaces/vigilanza-gpg-home/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/vigilanza-risultati-diagnostica-2/beta-ios-diagnostic-41077592178-1/instrumentation/WatchConnectivity.patch",
+    "sha256": "da86f202529b9d35a703f8154a99878ca6ab020f7af4b6278b253c7f12407fa0"
+  },
+  {
+    "path": "/workspaces/vigilanza-risultati-diagnostica-2/beta-ios-diagnostic-41077592178-1/instrumentation/RCTTurboModule.patch",
+    "sha256": "33e4e080843b280efac3415f1e38f0cd4c689d1d7aec148e812d61a7fb4f26aa"
+  },
+  {
+    "path": "/workspaces/vigilanza-release-candidate/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-persistenza-salvata/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-diagnosi-watch/patches/@bacons+apple-targets+4.0.6.patch",
+    "sha256": "89de50d515879df4b92fd01b2fc479b1af9d8aebb7964e62b5e821907cbd01a8"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "directory": "/workspaces/apk-android/recupero-ufficiale-20261107/bundle-ios-delivery",
+  "platform": "ios",
+  "format": "Hermes bytecode",
+  "sourceModules": 1104,
+  "requiredRuntimeSourcesMatchCheckout": true,
+  "experimentalModules": [],
+  "bundleSha256": "4843dbd4761eeb2818594c3463339d8a4e2dafc60e7c63f4795f52d0e1bb8e67",
+  "sourceMapSha256": "d99cbdafeca73eb18194e7415f49f356a5944640db46dfaefca20be32c03a286",
+  "officialVersion": "1.0.4",
+  "sourceHash": "af77c156f6615b94",
+  "salaryEngine": "legacy",
+  "usesFixturePublicKey": true,
+  "publishable": false,
+  "nativeDeviceTest": false
+}

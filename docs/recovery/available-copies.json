@@ -1,0 +1,394 @@
+[
+  {
+    "path": "/workspaces/vigilanza-android-reale-test",
+    "hashes": {
+      "App.js": "ff243bf841e0959da81de31b88a1be947efc37bd416a7c14574bcc0a6c3bbb01",
+      "HomeScreen.js": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34",
+      "CalendarScreen.js": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0",
+      "HomeArtwork.js": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa",
+      "games/ScopaGame.js": "4fcbb0b42106964f9477a58a9deec7b6dd0271c476eba7242774fc92b2f1b2cd",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "2c5d0a3c4a1eeb60679c137a7f24e98daf4cfcb25aac645e8460229e547eccbd"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-android-reale-test/betaIos",
+    "hashes": {
+      "CalendarScreen.js": "17deb50c78db1d28086589f7949f09672499003eec258745c020e4ae7c4b74a0"
+    }
+  },
+  {
+    "path": "/workspaces/backups/vigilanza-gpg-home/home-safari-verificata-20261025T165545.414065Z/files",
+    "hashes": {
+      "App.js": "67dbf237ebeb21fc2f28405cc8571df3ed30e89b1b256135a4f7cd0d025455dc",
+      "HomeScreen.js": "a5905ff8f8a4b96005667588fe2d877944a2cdf6a16ec7f8df0c33470c6bfdfe",
+      "HomeArtwork.js": "e223819c993afc3ed0a7533a65ecf8fb03673b8eb0172ece53f2398dc4ad3029"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-home-restyling-salvata",
+    "hashes": {
+      "App.js": "7396e2d62a7f10dabef937956688308dfacd1ee9c15f075429c0ef48ba5d0b06",
+      "HomeScreen.js": "1b799cbbfb84e0b399ce29158186683e5ab83ff873c1081452f96b3bc44386f7",
+      "CalendarScreen.js": "c83c01ad315006314b3b027b671684e0165f408d6c07a6bb18893ec0edb6256b",
+      "HomeArtwork.js": "dfb67a5433ee88b7a82933084bbba4ccd0c599963d53893860788018e5029b3a",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-salvataggio",
+    "hashes": {
+      "App.js": "898b9cf2fa1ecd5ef809a5e240be83d0b944424ea025c7f5397d9f9fe92ad25c",
+      "HomeScreen.js": "0d06fbe4bf40661c554f15bd86d030c61387f93ac5435ca0b9ad833b5f2bea9b",
+      "CalendarScreen.js": "e877d51b61bc7f06d41b079eb1ecd82cc930a502950bafa7767c53b8af6f4614",
+      "HomeArtwork.js": "313d98f78a8ffee9705f3a6bc563db65cf827ed5627e7450906e18a7bf06c80e",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-diagnostica-github-salvata",
+    "hashes": {
+      "App.js": "b9706c694035074a42bb382c5e0b7432712a70c37939a12aff806c2ec8fff7dc",
+      "HomeScreen.js": "0d06fbe4bf40661c554f15bd86d030c61387f93ac5435ca0b9ad833b5f2bea9b",
+      "CalendarScreen.js": "e877d51b61bc7f06d41b079eb1ecd82cc930a502950bafa7767c53b8af6f4614",
+      "HomeArtwork.js": "313d98f78a8ffee9705f3a6bc563db65cf827ed5627e7450906e18a7bf06c80e",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-fix-delete-http400-android/baseline",
+    "hashes": {
+      "App.js": "0fa1f0bc339460a3acc5ba9e6f4574224a780c5e8d29b4a776b9a9840a252e90",
+      "HomeScreen.js": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34",
+      "CalendarScreen.js": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0",
+      "HomeArtwork.js": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa",
+      "games/ScopaGame.js": "4fcbb0b42106964f9477a58a9deec7b6dd0271c476eba7242774fc92b2f1b2cd",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "2c5d0a3c4a1eeb60679c137a7f24e98daf4cfcb25aac645e8460229e547eccbd"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-fix-delete-http400-android/verification",
+    "hashes": {
+      "App.js": "0fa1f0bc339460a3acc5ba9e6f4574224a780c5e8d29b4a776b9a9840a252e90",
+      "HomeScreen.js": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34",
+      "CalendarScreen.js": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0",
+      "HomeArtwork.js": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/vigilanza-ios-integrata",
+    "hashes": {
+      "App.js": "4459547bfa7a73b746802ccdc88d2eb40132a9a7abd0d20fd7df81e11605c570",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "89146f59b80177bb1fa8ba968a83368acd8ce77277d523f210180fd0a6a98729",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "2f706f7961357deea9d9f620982437422d1269c4651114294514146a53239e6e",
+      "games/BriscolaGame.js": "3b34a9b42a65a603a6fc84fba791560b17a7ba7f2583a308d1813bf283e73ef9",
+      "games/BlockGame.js": "0014c57fc22df16b8383737beb377c36e8fe1494796d66ea4907b39a8266e10b"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9d-audit-test/isolati/android/vigilanza-android-reale-test",
+    "hashes": {
+      "App.js": "0fa1f0bc339460a3acc5ba9e6f4574224a780c5e8d29b4a776b9a9840a252e90",
+      "HomeScreen.js": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34",
+      "CalendarScreen.js": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0",
+      "HomeArtwork.js": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9d-audit-test/isolati/android/vigilanza-android-reale-test/betaIos",
+    "hashes": {
+      "CalendarScreen.js": "17deb50c78db1d28086589f7949f09672499003eec258745c020e4ae7c4b74a0"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9d-audit-test/isolati/ios/vigilanza-ios-reale-test",
+    "hashes": {
+      "App.js": "497111d43fbb6545a4e367dfddddacab0bb3e3478c356f2d715e863d6a9caca6",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "2b5df46e465039960fb6cb714586dff3327bbc7c0423724f2af253e1f84daccd",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-layout-minigiochi/verifica-pwi41z3t",
+    "hashes": {
+      "App.js": "874d0c9edac9daf517f1d7b20ffb5323d213bc29432eb7dd315e98818c11633c",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "95a52d3c3ad81916d50229520b7358cc23bb87637a9da640e9ff2a9572c4f962",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "f169f38dd01ec9c764b786a6d1f9e51d984d801d20ff6fd6292a0ca9ada0912a",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "70c9083a320a6785c67967034705f76f8d871c93e1059eace86654e9510a8e13"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-layout-minigiochi/work",
+    "hashes": {
+      "App.js": "874d0c9edac9daf517f1d7b20ffb5323d213bc29432eb7dd315e98818c11633c",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "95a52d3c3ad81916d50229520b7358cc23bb87637a9da640e9ff2a9572c4f962",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "f169f38dd01ec9c764b786a6d1f9e51d984d801d20ff6fd6292a0ca9ada0912a",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "49a2cca17618eaf4aff75ecd7622ad12bc4fa808477d6a761985b94659f0dbd0"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-layout-minigiochi/verifica-qmst3a_b",
+    "hashes": {
+      "App.js": "874d0c9edac9daf517f1d7b20ffb5323d213bc29432eb7dd315e98818c11633c",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "95a52d3c3ad81916d50229520b7358cc23bb87637a9da640e9ff2a9572c4f962",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "f169f38dd01ec9c764b786a6d1f9e51d984d801d20ff6fd6292a0ca9ada0912a",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "49a2cca17618eaf4aff75ecd7622ad12bc4fa808477d6a761985b94659f0dbd0"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-fix-delete-http400/verification",
+    "hashes": {
+      "App.js": "497111d43fbb6545a4e367dfddddacab0bb3e3478c356f2d715e863d6a9caca6",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "2b5df46e465039960fb6cb714586dff3327bbc7c0423724f2af253e1f84daccd",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-diagnostica-iphone/baseline",
+    "hashes": {
+      "App.js": "0fa1f0bc339460a3acc5ba9e6f4574224a780c5e8d29b4a776b9a9840a252e90",
+      "HomeScreen.js": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34",
+      "CalendarScreen.js": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0",
+      "HomeArtwork.js": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa",
+      "games/ScopaGame.js": "2f706f7961357deea9d9f620982437422d1269c4651114294514146a53239e6e",
+      "games/BriscolaGame.js": "3b34a9b42a65a603a6fc84fba791560b17a7ba7f2583a308d1813bf283e73ef9",
+      "games/BlockGame.js": "49a2cca17618eaf4aff75ecd7622ad12bc4fa808477d6a761985b94659f0dbd0"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-diagnostica-iphone/verification",
+    "hashes": {
+      "App.js": "497111d43fbb6545a4e367dfddddacab0bb3e3478c356f2d715e863d6a9caca6",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "2b5df46e465039960fb6cb714586dff3327bbc7c0423724f2af253e1f84daccd",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/proposta-turni-rapidi-ios-senza-conferma/collaudo",
+    "hashes": {
+      "App.js": "72f2f1f9b2490563b2441beb399e8534fc6466cbd05f8ad4f80cadbe5b0801b2",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "89146f59b80177bb1fa8ba968a83368acd8ce77277d523f210180fd0a6a98729",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "2f706f7961357deea9d9f620982437422d1269c4651114294514146a53239e6e",
+      "games/BriscolaGame.js": "3b34a9b42a65a603a6fc84fba791560b17a7ba7f2583a308d1813bf283e73ef9",
+      "games/BlockGame.js": "49a2cca17618eaf4aff75ecd7622ad12bc4fa808477d6a761985b94659f0dbd0"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/blocco10-collegamento-ios/ios-isolato",
+    "hashes": {
+      "App.js": "11d60ed03a4b34ade2b72cd7a992f8be069bc4ab22763363d3790041be97f956",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "2b5df46e465039960fb6cb714586dff3327bbc7c0423724f2af253e1f84daccd",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-colori-calendario/verifica-fase-b-mj4l84z5",
+    "hashes": {
+      "App.js": "874d0c9edac9daf517f1d7b20ffb5323d213bc29432eb7dd315e98818c11633c",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "95a52d3c3ad81916d50229520b7358cc23bb87637a9da640e9ff2a9572c4f962",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-colori-calendario/work",
+    "hashes": {
+      "App.js": "874d0c9edac9daf517f1d7b20ffb5323d213bc29432eb7dd315e98818c11633c",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "95a52d3c3ad81916d50229520b7358cc23bb87637a9da640e9ff2a9572c4f962",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale",
+    "hashes": {
+      "App.js": "374ed63ea7e9445b3fac37b1fd2b308823eed5b721e390a0941532a315151a42",
+      "games/ScopaGame.js": "32c497d6dfa6de1621062e47b48c7e8f6e39303b56f5b074dbe6292fac623a4e",
+      "games/BriscolaGame.js": "b32071c8ab7601a0779a107ae3362049a57a20540e66e67d4be3d8a496342e2b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/baseline",
+    "hashes": {
+      "App.js": "0fa1f0bc339460a3acc5ba9e6f4574224a780c5e8d29b4a776b9a9840a252e90",
+      "HomeScreen.js": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34",
+      "CalendarScreen.js": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0",
+      "HomeArtwork.js": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/baseline/betaIos",
+    "hashes": {
+      "CalendarScreen.js": "17deb50c78db1d28086589f7949f09672499003eec258745c020e4ae7c4b74a0"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/verifica-applicazione",
+    "hashes": {
+      "App.js": "ff243bf841e0959da81de31b88a1be947efc37bd416a7c14574bcc0a6c3bbb01",
+      "HomeScreen.js": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34",
+      "CalendarScreen.js": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0",
+      "HomeArtwork.js": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa",
+      "games/ScopaGame.js": "4fcbb0b42106964f9477a58a9deec7b6dd0271c476eba7242774fc92b2f1b2cd",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "2c5d0a3c4a1eeb60679c137a7f24e98daf4cfcb25aac645e8460229e547eccbd"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/verifica-applicazione/betaIos",
+    "hashes": {
+      "CalendarScreen.js": "17deb50c78db1d28086589f7949f09672499003eec258745c020e4ae7c4b74a0"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/work",
+    "hashes": {
+      "App.js": "ff243bf841e0959da81de31b88a1be947efc37bd416a7c14574bcc0a6c3bbb01",
+      "HomeScreen.js": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34",
+      "CalendarScreen.js": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0",
+      "HomeArtwork.js": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa",
+      "games/ScopaGame.js": "4fcbb0b42106964f9477a58a9deec7b6dd0271c476eba7242774fc92b2f1b2cd",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "2c5d0a3c4a1eeb60679c137a7f24e98daf4cfcb25aac645e8460229e547eccbd"
+    }
+  },
+  {
+    "path": "/workspaces/apk-android/patch-crash-minigiochi-android/work/betaIos",
+    "hashes": {
+      "CalendarScreen.js": "17deb50c78db1d28086589f7949f09672499003eec258745c020e4ae7c4b74a0"
+    }
+  },
+  {
+    "path": "/workspaces/Vigilanza-gpg",
+    "hashes": {
+      "App.js": "9bccabd8e1afc0154f8b8115791146e57c6e49981f6cc150b053fdcca645f84c",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-ios-reale-test",
+    "hashes": {
+      "App.js": "72f2f1f9b2490563b2441beb399e8534fc6466cbd05f8ad4f80cadbe5b0801b2",
+      "HomeScreen.js": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f",
+      "CalendarScreen.js": "89146f59b80177bb1fa8ba968a83368acd8ce77277d523f210180fd0a6a98729",
+      "HomeArtwork.js": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d",
+      "games/ScopaGame.js": "2f706f7961357deea9d9f620982437422d1269c4651114294514146a53239e6e",
+      "games/BriscolaGame.js": "3b34a9b42a65a603a6fc84fba791560b17a7ba7f2583a308d1813bf283e73ef9",
+      "games/BlockGame.js": "49a2cca17618eaf4aff75ecd7622ad12bc4fa808477d6a761985b94659f0dbd0"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-gpg-home",
+    "hashes": {
+      "App.js": "ed0fb1b8f17d7cb58de9106945877763ab5305a8c22b280a23fe30865ae28710",
+      "HomeScreen.js": "439a36c5bce4a0df05651604193c36888638dc56bb75ca690a6ef6af84c6a2c5",
+      "CalendarScreen.js": "ea6c74a74fb88ba5ccf465179c8817dabb89a70606eea4846b8644ebc3221d98",
+      "HomeArtwork.js": "313d98f78a8ffee9705f3a6bc563db65cf827ed5627e7450906e18a7bf06c80e",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-gpg-home/betaIos",
+    "hashes": {
+      "CalendarScreen.js": "17deb50c78db1d28086589f7949f09672499003eec258745c020e4ae7c4b74a0"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-release-candidate",
+    "hashes": {
+      "App.js": "3c79a6ee01dd3c1428563a0568c8bd31389b0a2f389ec4ffd202df1b13731996",
+      "HomeScreen.js": "0d06fbe4bf40661c554f15bd86d030c61387f93ac5435ca0b9ad833b5f2bea9b",
+      "CalendarScreen.js": "e877d51b61bc7f06d41b079eb1ecd82cc930a502950bafa7767c53b8af6f4614",
+      "HomeArtwork.js": "313d98f78a8ffee9705f3a6bc563db65cf827ed5627e7450906e18a7bf06c80e",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-release-candidate/betaIos",
+    "hashes": {
+      "CalendarScreen.js": "17deb50c78db1d28086589f7949f09672499003eec258745c020e4ae7c4b74a0"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-persistenza-salvata",
+    "hashes": {
+      "App.js": "01e8ba342d29aa6515ee1167d38a113aea3119d7d3d52c4136342c3f5869506b",
+      "HomeScreen.js": "0d06fbe4bf40661c554f15bd86d030c61387f93ac5435ca0b9ad833b5f2bea9b",
+      "CalendarScreen.js": "c83c01ad315006314b3b027b671684e0165f408d6c07a6bb18893ec0edb6256b",
+      "HomeArtwork.js": "313d98f78a8ffee9705f3a6bc563db65cf827ed5627e7450906e18a7bf06c80e",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-diagnosi-watch",
+    "hashes": {
+      "App.js": "a72b0b5a8d27b4e914af33a6903d8e45042a8a6b25673325ec341f8e1d9ae500",
+      "HomeScreen.js": "1b799cbbfb84e0b399ce29158186683e5ab83ff873c1081452f96b3bc44386f7",
+      "CalendarScreen.js": "facc885b8852e61d11fe35b5457e6379eda0b6c28f9ebb7551888af01d9de75a",
+      "HomeArtwork.js": "dfb67a5433ee88b7a82933084bbba4ccd0c599963d53893860788018e5029b3a",
+      "games/ScopaGame.js": "ac00ea1ea6b66b2ca9049448984bbf9ad17c196620d6016ebb601437ba8ac272",
+      "games/BriscolaGame.js": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b",
+      "games/BlockGame.js": "d348054e3e51035be242320684f6201a4c49cb7578f201e8d343b4622fb2e31f"
+    }
+  }
+]

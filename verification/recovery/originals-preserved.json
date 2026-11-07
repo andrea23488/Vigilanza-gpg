@@ -1,0 +1,68 @@
+[
+  {
+    "source": "/workspaces/vigilanza-android-reale-test",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/vigilanza-beta-home-restyling-salvata",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/vigilanza-diagnostica-github-salvata",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/apk-android/blocco9d-audit-test/isolati/android/vigilanza-android-reale-test",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/apk-android/ufficiale",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/Vigilanza-gpg",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/vigilanza-ios-reale-test",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/vigilanza-gpg-home",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/vigilanza-release-candidate",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/vigilanza-beta-persistenza-salvata",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  },
+  {
+    "source": "/workspaces/vigilanza-beta-diagnosi-watch",
+    "headUnchanged": true,
+    "statusUnchanged": true,
+    "trackedDiffUnchanged": true
+  }
+]

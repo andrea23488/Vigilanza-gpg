@@ -1,0 +1,21 @@
+{
+  "repository_full_name": "andrea23488/Vigilanza-gpg",
+  "base": "d24ca299380d97d7fa6cb4486eebaad8006df699",
+  "head": "fix/aggiornamento-ufficiale-gpg",
+  "status": "identical",
+  "ahead_by": 0,
+  "behind_by": 0,
+  "total_commits": 0,
+  "too_large": null,
+  "base_commit": {
+    "sha": "d24ca299380d97d7fa6cb4486eebaad8006df699",
+    "url": "https://api.github.com/repos/andrea23488/Vigilanza-gpg/commits/d24ca299380d97d7fa6cb4486eebaad8006df699",
+    "html_url": "https://github.com/andrea23488/Vigilanza-gpg/commit/d24ca299380d97d7fa6cb4486eebaad8006df699"
+  },
+  "merge_base_commit": {
+    "sha": "d24ca299380d97d7fa6cb4486eebaad8006df699",
+    "url": "https://api.github.com/repos/andrea23488/Vigilanza-gpg/commits/d24ca299380d97d7fa6cb4486eebaad8006df699",
+    "html_url": "https://github.com/andrea23488/Vigilanza-gpg/commit/d24ca299380d97d7fa6cb4486eebaad8006df699"
+  },
+  "files": []
+}

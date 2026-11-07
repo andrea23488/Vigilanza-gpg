@@ -1,0 +1,71 @@
+{
+  "branches": [
+    {
+      "branch": "andrea23488-patch-1"
+    },
+    {
+      "branch": "codex/apple-watch-final"
+    },
+    {
+      "branch": "codex/straordinari-manuali-gpg"
+    },
+    {
+      "branch": "feature/apple-watch-snapshot"
+    },
+    {
+      "branch": "feature/blocco1a-multiplayer-push"
+    },
+    {
+      "branch": "feature/home-redesign"
+    },
+    {
+      "branch": "feature/importa-turni-recupero"
+    },
+    {
+      "branch": "feature/notifiche-push"
+    },
+    {
+      "branch": "feature/notifiche-push-final"
+    },
+    {
+      "branch": "feature/release-candidate-completa"
+    },
+    {
+      "branch": "feature/restyling-nuova-giornata"
+    },
+    {
+      "branch": "feature/temi-personalizzati"
+    },
+    {
+      "branch": "fix/aggiornamento-ufficiale-gpg"
+    },
+    {
+      "branch": "fix/apple-watch-orari"
+    },
+    {
+      "branch": "fix/stipendio-engine"
+    },
+    {
+      "branch": "fix-giorni-lavorati"
+    },
+    {
+      "branch": "main"
+    },
+    {
+      "branch": "redesign/home-orbital-premium"
+    },
+    {
+      "branch": "redesign/home-orbital-v2"
+    },
+    {
+      "branch": "release/consolidamento-finale"
+    },
+    {
+      "branch": "test/integrazione-straordinari-gpg"
+    },
+    {
+      "branch": "test/integrazione-watch-temi"
+    }
+  ],
+  "cursor": "MjI"
+}

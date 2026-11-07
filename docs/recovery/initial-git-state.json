@@ -1,0 +1,79 @@
+[
+  {
+    "path": "/workspaces/vigilanza-android-reale-test",
+    "sha": "5e30de4cd4bffaa5208bcb58ac1458b6d043c4da",
+    "branch": "main",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-00"
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-home-restyling-salvata",
+    "sha": "84fc526e738c5e75b37a4d8aad55e30d19a5bfe9",
+    "branch": "main",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-01"
+  },
+  {
+    "path": "/workspaces/vigilanza-diagnostica-github-salvata",
+    "sha": "e7c0e40bca0c6101e289b9a8b5710c6b0897e703",
+    "branch": "main",
+    "dirty": false,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-02"
+  },
+  {
+    "path": "/workspaces/apk-android/blocco9d-audit-test/isolati/android/vigilanza-android-reale-test",
+    "sha": "5e30de4cd4bffaa5208bcb58ac1458b6d043c4da",
+    "branch": "main",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-03"
+  },
+  {
+    "path": "/workspaces/apk-android/ufficiale",
+    "sha": "d24ca299380d97d7fa6cb4486eebaad8006df699",
+    "branch": "fix/aggiornamento-ufficiale-gpg",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-04"
+  },
+  {
+    "path": "/workspaces/Vigilanza-gpg",
+    "sha": "060bac8fec49210dc69994460b07ab3ae857e942",
+    "branch": "feature/importa-turni-recupero",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-05"
+  },
+  {
+    "path": "/workspaces/vigilanza-ios-reale-test",
+    "sha": "2a3a5949dea572673faf51e5609259e30c73badc",
+    "branch": "main",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-06"
+  },
+  {
+    "path": "/workspaces/vigilanza-gpg-home",
+    "sha": "5fc8795bc35c9ff0684a1ad3e1cef81cfd9d535f",
+    "branch": "feature/home-redesign",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-07"
+  },
+  {
+    "path": "/workspaces/vigilanza-release-candidate",
+    "sha": "2978721455d35a96cdbe1975fcf14c6dbe5887c0",
+    "branch": "feature/release-candidate-completa",
+    "dirty": false,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-08"
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-persistenza-salvata",
+    "sha": "84fc526e738c5e75b37a4d8aad55e30d19a5bfe9",
+    "branch": "main",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-09"
+  },
+  {
+    "path": "/workspaces/vigilanza-beta-diagnosi-watch",
+    "sha": "84fc526e738c5e75b37a4d8aad55e30d19a5bfe9",
+    "branch": "main",
+    "dirty": true,
+    "snapshot": "/workspaces/apk-android/recupero-ufficiale-20261107/source-10"
+  }
+]

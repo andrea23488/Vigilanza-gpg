@@ -1,0 +1,12 @@
+✔ HTTP: inserimento rapido, rilettura da nuovo coordinatore, multipli, duplicati, DELETE selettiva e permessi (443.210726ms)
+✔ Space Patrol: limiti, collisione durante un frame lungo, un solo bersaglio per proiettile (0.748491ms)
+✔ build ufficiale: identità invariata e rifiuto di backend non verificato (8.785137ms)
+✔ email: compositore ufficiale, testo conservato su errore e nessun falso invio (59.718005ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 529.427453

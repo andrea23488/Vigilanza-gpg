@@ -1,0 +1,17 @@
+✔ Fucsia modifica solo accento e si propaga dopo Salva e riavvio (272.819458ms)
+✔ tutti i preset conservano colori e grafica precedenti quando non personalizzati (62.606738ms)
+✔ cambio manuale su tema speciale e successivo cambio preset elimina override (184.447877ms)
+✔ cambio del solo sfondo non attiva override manuale degli accenti (111.784828ms)
+✔ anelli e gradienti manuali aggiornati, animazioni enabled=true (180.802207ms)
+✔ anelli e gradienti manuali aggiornati, animazioni enabled=false (119.593613ms)
+✔ preset: valori SVG identici prima e dopo patch (1618.39002ms)
+✔ Home collega colori manuali a core, atmosfera e accenti senza dipendere dal movimento (0.584363ms)
+✔ Home reale: risparmio energia attivo/disattivo lascia aggiornare il colore (124.366954ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2737.421454

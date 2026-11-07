@@ -1,0 +1,255 @@
+[
+  {
+    "suite": "agenda-personale",
+    "exitCode": 0,
+    "seconds": 0.187,
+    "log": "agenda-personale.log"
+  },
+  {
+    "suite": "aspetto-colori",
+    "exitCode": 0,
+    "seconds": 1.864,
+    "log": "aspetto-colori.log"
+  },
+  {
+    "suite": "briscola-summary",
+    "exitCode": 0,
+    "seconds": 10.863,
+    "log": "briscola-summary.log"
+  },
+  {
+    "suite": "calendar-colors",
+    "exitCode": 0,
+    "seconds": 79.774,
+    "log": "calendar-colors.log"
+  },
+  {
+    "suite": "calendar-real",
+    "exitCode": 0,
+    "seconds": 14.86,
+    "log": "calendar-real.log"
+  },
+  {
+    "suite": "colori-manuali-home",
+    "exitCode": 0,
+    "seconds": 13.426,
+    "log": "colori-manuali-home.log"
+  },
+  {
+    "suite": "condivisione-privacy-chat",
+    "exitCode": 0,
+    "seconds": 0.296,
+    "log": "condivisione-privacy-chat.log"
+  },
+  {
+    "suite": "fiduciari-economia",
+    "exitCode": 0,
+    "seconds": 0.098,
+    "log": "fiduciari-economia.log"
+  },
+  {
+    "suite": "fiduciari-integrazione",
+    "exitCode": 0,
+    "seconds": 0.041,
+    "log": "fiduciari-integrazione.log",
+    "note": "Rerun after recovery of the matching original private payroll fixture"
+  },
+  {
+    "suite": "fiduciari-ore",
+    "exitCode": 0,
+    "seconds": 0.236,
+    "log": "fiduciari-ore.log"
+  },
+  {
+    "suite": "giochi-carte",
+    "exitCode": 0,
+    "seconds": 0.226,
+    "log": "giochi-carte.log"
+  },
+  {
+    "suite": "home-app-integration",
+    "exitCode": 0,
+    "seconds": 3.488,
+    "log": "home-app-integration.log"
+  },
+  {
+    "suite": "home-electric",
+    "exitCode": 0,
+    "seconds": 0.572,
+    "log": "home-electric.log"
+  },
+  {
+    "suite": "home-navigation",
+    "exitCode": 0,
+    "seconds": 51.328,
+    "log": "home-navigation.log"
+  },
+  {
+    "suite": "home-redesign",
+    "exitCode": 0,
+    "seconds": 0.398,
+    "log": "home-redesign.log"
+  },
+  {
+    "suite": "impostazioni-reali",
+    "exitCode": 0,
+    "seconds": 4.524,
+    "log": "impostazioni-reali.log"
+  },
+  {
+    "suite": "layout-minigiochi",
+    "exitCode": 0,
+    "seconds": 3.279,
+    "log": "layout-minigiochi.log"
+  },
+  {
+    "suite": "manual-save",
+    "exitCode": 0,
+    "seconds": 2.346,
+    "log": "manual-save.log"
+  },
+  {
+    "suite": "meteo-render",
+    "exitCode": 0,
+    "seconds": 5.955,
+    "log": "meteo-render.log"
+  },
+  {
+    "suite": "minigiochi-stabilita",
+    "exitCode": 0,
+    "seconds": 26.114,
+    "log": "minigiochi-stabilita.log"
+  },
+  {
+    "suite": "multiplayer-diagnostics",
+    "exitCode": 0,
+    "seconds": 4.107,
+    "log": "multiplayer-diagnostics.log"
+  },
+  {
+    "suite": "palette-globali",
+    "exitCode": 0,
+    "seconds": 15.787,
+    "log": "palette-globali.log"
+  },
+  {
+    "suite": "postazioni-media",
+    "exitCode": 0,
+    "seconds": 0.435,
+    "log": "postazioni-media.log"
+  },
+  {
+    "suite": "profilo-utente",
+    "exitCode": 0,
+    "seconds": 0.084,
+    "log": "profilo-utente.log"
+  },
+  {
+    "suite": "promemoria-turni",
+    "exitCode": 0,
+    "seconds": 4.647,
+    "log": "promemoria-turni.log"
+  },
+  {
+    "suite": "scopa-summary",
+    "exitCode": 0,
+    "seconds": 14.473,
+    "log": "scopa-summary.log"
+  },
+  {
+    "suite": "sfide-colleghi",
+    "exitCode": 0,
+    "seconds": 2.992,
+    "log": "sfide-colleghi.log"
+  },
+  {
+    "suite": "social-real",
+    "exitCode": 0,
+    "seconds": 4.823,
+    "log": "social-real.log"
+  },
+  {
+    "suite": "stipendio-calcoli",
+    "exitCode": 0,
+    "seconds": 0.303,
+    "log": "stipendio-calcoli.log"
+  },
+  {
+    "suite": "stipendio-persistenza",
+    "exitCode": 0,
+    "seconds": 7.153,
+    "log": "stipendio-persistenza.log"
+  },
+  {
+    "suite": "straordinari-gpg",
+    "exitCode": 0,
+    "seconds": 2.001,
+    "log": "straordinari-gpg.log"
+  },
+  {
+    "suite": "straordinari-manuali",
+    "exitCode": 0,
+    "seconds": 2.166,
+    "log": "straordinari-manuali.log"
+  },
+  {
+    "suite": "temi-home",
+    "exitCode": 0,
+    "seconds": 2.32,
+    "log": "temi-home.log"
+  },
+  {
+    "suite": "temi",
+    "exitCode": 0,
+    "seconds": 0.546,
+    "log": "temi.log"
+  },
+  {
+    "suite": "theme-effects",
+    "exitCode": 0,
+    "seconds": 26.334,
+    "log": "theme-effects.log"
+  },
+  {
+    "suite": "turni-calcoli",
+    "exitCode": 0,
+    "seconds": 0.263,
+    "log": "turni-calcoli.log"
+  },
+  {
+    "suite": "turni-condivisi-reali",
+    "exitCode": 0,
+    "seconds": 21.16,
+    "log": "turni-condivisi-reali.log"
+  },
+  {
+    "suite": "turni-rapidi-anteprima",
+    "exitCode": 0,
+    "seconds": 13.527,
+    "log": "turni-rapidi-anteprima.log"
+  },
+  {
+    "suite": "turni-rapidi-operazioni",
+    "exitCode": 0,
+    "seconds": 34.654,
+    "log": "turni-rapidi-operazioni.log"
+  },
+  {
+    "suite": "watch-turni",
+    "exitCode": 0,
+    "seconds": 0.38,
+    "log": "watch-turni.log"
+  },
+  {
+    "suite": "recovery-runtime",
+    "exitCode": 0,
+    "seconds": 6.1,
+    "log": "recovery-runtime.log"
+  },
+  {
+    "suite": "gpg2",
+    "exitCode": 0,
+    "seconds": 4.012,
+    "log": "gpg2.log"
+  }
+]

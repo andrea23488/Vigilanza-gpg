@@ -1,0 +1,2408 @@
+[
+  {
+    "file": ".easignore",
+    "sha256": "5fad86bb752ad58b8afe12f69e622111b9f2403a78832aa6d9ca04916a80b9ca",
+    "identicalSources": [
+      "../official-working/.easignore"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/.easignore",
+        "sha256": "9c9db99cdfa9890727624df456d0e8fda7956a9775bac02ed88ac69322c06406"
+      },
+      {
+        "source": "../official-working/.easignore",
+        "sha256": "5fad86bb752ad58b8afe12f69e622111b9f2403a78832aa6d9ca04916a80b9ca"
+      }
+    ]
+  },
+  {
+    "file": ".gitignore",
+    "sha256": "8e8fd850c92d947e1436ccb8ac7991e66af4fdcec56480bb000bd837a7742205",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/.gitignore",
+        "sha256": "ef608c93d5c814777e19bf548facac0d3dcad9119c1f5387bdcdf9ad1061535d"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/.gitignore",
+        "sha256": "97da2ad506282bf26b1ed896c266449983cf0ffd4a344bf84fe9c620311c7b7f"
+      }
+    ]
+  },
+  {
+    "file": "AgendaPersonaleModal.js",
+    "sha256": "4b0a631ec29fcd01c0146cfdf51119945fcc2722083ad9bb8b9a374983a1eb08",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/AgendaPersonaleModal.js",
+      "/workspaces/vigilanza-android-reale-test/AgendaPersonaleModal.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/AgendaPersonaleModal.js",
+        "sha256": "4b0a631ec29fcd01c0146cfdf51119945fcc2722083ad9bb8b9a374983a1eb08"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/AgendaPersonaleModal.js",
+        "sha256": "4b0a631ec29fcd01c0146cfdf51119945fcc2722083ad9bb8b9a374983a1eb08"
+      }
+    ]
+  },
+  {
+    "file": "App.js",
+    "sha256": "aaceb693130e1102ada01d0ceac577ff9a6bd52cce31e90407dd9dce88773c42",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/App.js",
+        "sha256": "72f2f1f9b2490563b2441beb399e8534fc6466cbd05f8ad4f80cadbe5b0801b2"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/App.js",
+        "sha256": "ff243bf841e0959da81de31b88a1be947efc37bd416a7c14574bcc0a6c3bbb01"
+      },
+      {
+        "source": "../official-working/App.js",
+        "sha256": "374ed63ea7e9445b3fac37b1fd2b308823eed5b721e390a0941532a315151a42"
+      }
+    ]
+  },
+  {
+    "file": "AppearanceScreen.tsx",
+    "sha256": "3b526c504f6d779c76242dd90c09600c70cecde45ee0649a75a8b666152a675e",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/AppearanceScreen.tsx"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/AppearanceScreen.tsx",
+        "sha256": "3b526c504f6d779c76242dd90c09600c70cecde45ee0649a75a8b666152a675e"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/AppearanceScreen.tsx",
+        "sha256": "32f830e7a7872bca7fa2f54ff63033e9fcb59b51c4591ee08fbb98d47ba3c56a"
+      }
+    ]
+  },
+  {
+    "file": "AspettoColoriScreen.js",
+    "sha256": "420fb2c85ef5dcfb808160ecc4d060a810128733005930b1bcc6ccbe3848f8ea",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/AspettoColoriScreen.js",
+      "/workspaces/vigilanza-android-reale-test/AspettoColoriScreen.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/AspettoColoriScreen.js",
+        "sha256": "420fb2c85ef5dcfb808160ecc4d060a810128733005930b1bcc6ccbe3848f8ea"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/AspettoColoriScreen.js",
+        "sha256": "420fb2c85ef5dcfb808160ecc4d060a810128733005930b1bcc6ccbe3848f8ea"
+      }
+    ]
+  },
+  {
+    "file": "CalendarScreen.js",
+    "sha256": "89146f59b80177bb1fa8ba968a83368acd8ce77277d523f210180fd0a6a98729",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/CalendarScreen.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/CalendarScreen.js",
+        "sha256": "89146f59b80177bb1fa8ba968a83368acd8ce77277d523f210180fd0a6a98729"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/CalendarScreen.js",
+        "sha256": "b8f86bc78a9c4cdfc819e5b05f6f0335349801d65afa665ef4b0315deba8abe0"
+      }
+    ]
+  },
+  {
+    "file": "CalendarioColleghiScreen.js",
+    "sha256": "f7239803f6cce2d94576d4298317eff9931858f1f4bdf26a948ac4f8c0ed54df",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/CalendarioColleghiScreen.js",
+      "/workspaces/vigilanza-android-reale-test/CalendarioColleghiScreen.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/CalendarioColleghiScreen.js",
+        "sha256": "f7239803f6cce2d94576d4298317eff9931858f1f4bdf26a948ac4f8c0ed54df"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/CalendarioColleghiScreen.js",
+        "sha256": "f7239803f6cce2d94576d4298317eff9931858f1f4bdf26a948ac4f8c0ed54df"
+      }
+    ]
+  },
+  {
+    "file": "ChatConversationActions.js",
+    "sha256": "435a5ce92de31d7ca141aea1ff5957f0f64d26bb669a6ec28a978f1b62b5c140",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "ColleghiSocialScreen.js",
+    "sha256": "fd574a941e049672df4a7e0458327421ddeb39223560d1492c3a2cd8769b755f",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/ColleghiSocialScreen.js",
+      "/workspaces/vigilanza-android-reale-test/ColleghiSocialScreen.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/ColleghiSocialScreen.js",
+        "sha256": "fd574a941e049672df4a7e0458327421ddeb39223560d1492c3a2cd8769b755f"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/ColleghiSocialScreen.js",
+        "sha256": "fd574a941e049672df4a7e0458327421ddeb39223560d1492c3a2cd8769b755f"
+      }
+    ]
+  },
+  {
+    "file": "ElectricConnections.js",
+    "sha256": "a5489d123c2fb9a1479581f83e8bcf2ee6d7b61ba08567b2137747246905528b",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/ElectricConnections.js",
+      "/workspaces/vigilanza-android-reale-test/ElectricConnections.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/ElectricConnections.js",
+        "sha256": "a5489d123c2fb9a1479581f83e8bcf2ee6d7b61ba08567b2137747246905528b"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/ElectricConnections.js",
+        "sha256": "a5489d123c2fb9a1479581f83e8bcf2ee6d7b61ba08567b2137747246905528b"
+      }
+    ]
+  },
+  {
+    "file": "HomeArtwork.js",
+    "sha256": "f8924a622384cc44f0e447ea4382a6e9bf3544c950925c75a7d1b462f0251b76",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/HomeArtwork.js",
+        "sha256": "9bc593dde735890af43894bf2b3e01bd7cd76ba5a16d6cdd088104985b77337d"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/HomeArtwork.js",
+        "sha256": "5fbb72c97471e1875bdd1578cb703b5510da77a854f739fd516568de037008aa"
+      }
+    ]
+  },
+  {
+    "file": "HomeScreen.js",
+    "sha256": "07492f8967a98901649bd0872f78ba6d2336a2b181e9625e35238c171f002e32",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/HomeScreen.js",
+        "sha256": "3041b9ded5ee9da3f475538af03cb0ac7cb01b06f8eae5155150fbb74c613a5f"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/HomeScreen.js",
+        "sha256": "aac2749193a23a1ff27af88eca821407b9401ea964aca1a948878067f7db8f34"
+      }
+    ]
+  },
+  {
+    "file": "ImpostazioniOriginali.js",
+    "sha256": "d32d8d3e3790bdf82f04b8fee615db6f552781834df9ad576e6ed69137c7a09e",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/ImpostazioniOriginali.js",
+      "/workspaces/vigilanza-android-reale-test/ImpostazioniOriginali.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/ImpostazioniOriginali.js",
+        "sha256": "d32d8d3e3790bdf82f04b8fee615db6f552781834df9ad576e6ed69137c7a09e"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/ImpostazioniOriginali.js",
+        "sha256": "d32d8d3e3790bdf82f04b8fee615db6f552781834df9ad576e6ed69137c7a09e"
+      }
+    ]
+  },
+  {
+    "file": "LoginScreen.js",
+    "sha256": "81465b8d05c8495f553c0194be0e17be74262847e0b47b9ca4a7408e2dd5fd83",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/LoginScreen.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/LoginScreen.js",
+        "sha256": "81465b8d05c8495f553c0194be0e17be74262847e0b47b9ca4a7408e2dd5fd83"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/LoginScreen.js",
+        "sha256": "95bfd985288d401bae4b11b733dbbf4531f7e313aaa40c4facda930907dbb967"
+      }
+    ]
+  },
+  {
+    "file": "SettingsScreen.tsx",
+    "sha256": "6a2c7666cbcaa2ec423b8acbfd987824333e22ac8d26daed01c6fc8adf0d37a8",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/SettingsScreen.tsx",
+      "/workspaces/vigilanza-android-reale-test/SettingsScreen.tsx"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/SettingsScreen.tsx",
+        "sha256": "6a2c7666cbcaa2ec423b8acbfd987824333e22ac8d26daed01c6fc8adf0d37a8"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/SettingsScreen.tsx",
+        "sha256": "6a2c7666cbcaa2ec423b8acbfd987824333e22ac8d26daed01c6fc8adf0d37a8"
+      }
+    ]
+  },
+  {
+    "file": "SocialScreen.tsx",
+    "sha256": "eabf980b32e891e6815fc4680c54b44db6c6c2f1357864f9a34515d15d8247b7",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/SocialScreen.tsx",
+        "sha256": "eebd9959043d7b55f7ad2f5146456f3758b6474d327b6ad9ce71b679a0fe097a"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/SocialScreen.tsx",
+        "sha256": "eebd9959043d7b55f7ad2f5146456f3758b6474d327b6ad9ce71b679a0fe097a"
+      }
+    ]
+  },
+  {
+    "file": "ThemeEffects.tsx",
+    "sha256": "a29b647d8e06c00874f977466aa9a2709f777fc40b90fa88340db6ce284758e8",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/ThemeEffects.tsx",
+      "/workspaces/vigilanza-android-reale-test/ThemeEffects.tsx"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/ThemeEffects.tsx",
+        "sha256": "a29b647d8e06c00874f977466aa9a2709f777fc40b90fa88340db6ce284758e8"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/ThemeEffects.tsx",
+        "sha256": "a29b647d8e06c00874f977466aa9a2709f777fc40b90fa88340db6ce284758e8"
+      }
+    ]
+  },
+  {
+    "file": "ThemeGlyphs.tsx",
+    "sha256": "2c4f5f473048f96265555d4b6073f3f2ab2a1a20acc40749b6e8109d7428329f",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/ThemeGlyphs.tsx",
+      "/workspaces/vigilanza-android-reale-test/ThemeGlyphs.tsx"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/ThemeGlyphs.tsx",
+        "sha256": "2c4f5f473048f96265555d4b6073f3f2ab2a1a20acc40749b6e8109d7428329f"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/ThemeGlyphs.tsx",
+        "sha256": "2c4f5f473048f96265555d4b6073f3f2ab2a1a20acc40749b6e8109d7428329f"
+      }
+    ]
+  },
+  {
+    "file": "ThemeScene.tsx",
+    "sha256": "eb14dda79371e6583294609cf9229dd709a09fcd447275cce7416e38840c2ae3",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/ThemeScene.tsx",
+      "/workspaces/vigilanza-android-reale-test/ThemeScene.tsx"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/ThemeScene.tsx",
+        "sha256": "eb14dda79371e6583294609cf9229dd709a09fcd447275cce7416e38840c2ae3"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/ThemeScene.tsx",
+        "sha256": "eb14dda79371e6583294609cf9229dd709a09fcd447275cce7416e38840c2ae3"
+      }
+    ]
+  },
+  {
+    "file": "ThemeScenery.tsx",
+    "sha256": "84d7efbc6570190a38005ced6422654c6d69b8631e169d08ee5290b924030be4",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/ThemeScenery.tsx",
+      "/workspaces/vigilanza-android-reale-test/ThemeScenery.tsx"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/ThemeScenery.tsx",
+        "sha256": "84d7efbc6570190a38005ced6422654c6d69b8631e169d08ee5290b924030be4"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/ThemeScenery.tsx",
+        "sha256": "84d7efbc6570190a38005ced6422654c6d69b8631e169d08ee5290b924030be4"
+      }
+    ]
+  },
+  {
+    "file": "TipoGiornataSection.js",
+    "sha256": "5c3c0e4e5775490e8dbcfb21abfd39c65fface455bec7f191ccfc0a0604f5adc",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/TipoGiornataSection.js",
+      "/workspaces/vigilanza-android-reale-test/TipoGiornataSection.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/TipoGiornataSection.js",
+        "sha256": "5c3c0e4e5775490e8dbcfb21abfd39c65fface455bec7f191ccfc0a0604f5adc"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/TipoGiornataSection.js",
+        "sha256": "5c3c0e4e5775490e8dbcfb21abfd39c65fface455bec7f191ccfc0a0604f5adc"
+      }
+    ]
+  },
+  {
+    "file": "TurniCondivisiView.js",
+    "sha256": "4bab742324f86f061601888e725802b582586c33197f6d0668b00ef613ea1db0",
+    "identicalSources": [
+      "/workspaces/vigilanza-android-reale-test/TurniCondivisiView.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/TurniCondivisiView.js",
+        "sha256": "d5ec2036486f06dcc265880d73204abad72f7d4de3cbdf8c6e7bd687b5e650d5"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/TurniCondivisiView.js",
+        "sha256": "4bab742324f86f061601888e725802b582586c33197f6d0668b00ef613ea1db0"
+      }
+    ]
+  },
+  {
+    "file": "TurniRapidiPreview.js",
+    "sha256": "983418ed0a23608969ec7e01e30981463ca3b54aeaa4ad6908b393ccf6e2f045",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/TurniRapidiPreview.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/TurniRapidiPreview.js",
+        "sha256": "983418ed0a23608969ec7e01e30981463ca3b54aeaa4ad6908b393ccf6e2f045"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/TurniRapidiPreview.js",
+        "sha256": "c4f6fc01656352bfe6b57255c62d6203148a28626c7f2c2a9bfe4979dc586777"
+      }
+    ]
+  },
+  {
+    "file": "TurniRapidiSection.js",
+    "sha256": "a8c447960774c7f4e0c870ec03c188cb10606516e583adf75fc80672a5c142e8",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/TurniRapidiSection.js",
+      "/workspaces/vigilanza-android-reale-test/TurniRapidiSection.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/TurniRapidiSection.js",
+        "sha256": "a8c447960774c7f4e0c870ec03c188cb10606516e583adf75fc80672a5c142e8"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/TurniRapidiSection.js",
+        "sha256": "a8c447960774c7f4e0c870ec03c188cb10606516e583adf75fc80672a5c142e8"
+      }
+    ]
+  },
+  {
+    "file": "agendaPersonale.js",
+    "sha256": "4c414dc50a85c1b537ca16f995309ffd25c95709ed4a72249815933a9af1f55f",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/agendaPersonale.js",
+      "/workspaces/vigilanza-android-reale-test/agendaPersonale.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/agendaPersonale.js",
+        "sha256": "4c414dc50a85c1b537ca16f995309ffd25c95709ed4a72249815933a9af1f55f"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/agendaPersonale.js",
+        "sha256": "4c414dc50a85c1b537ca16f995309ffd25c95709ed4a72249815933a9af1f55f"
+      }
+    ]
+  },
+  {
+    "file": "app.config.js",
+    "sha256": "eee2e5ef90c10c5ac8b515281c7ed13f52ea915c477084dfb08aea50e60cadb2",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/app.config.js",
+        "sha256": "7afaf8a89a9e95f4f4587249f6c3dc6705f2c6e24a8c50757bfec48aed662a96"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/app.config.js",
+        "sha256": "a873c557075c0e0c51f125e58dc86165a641ee85277189d1843efd551f99e27f"
+      },
+      {
+        "source": "../official-working/app.config.js",
+        "sha256": "1f92bdf3541bc48505ff2adafa7b18702d101260717c45f44dafb339162e97c6"
+      }
+    ]
+  },
+  {
+    "file": "app.json",
+    "sha256": "c370ae988b8e2c7d0365137adddaca21f12636ed85a128867288e884b4655a26",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/app.json",
+        "sha256": "0e4ab0d2829fbc1b8180b47a625c5b4aee17864702a6b111b15a4938dc5a5c79"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/app.json",
+        "sha256": "6f73336625fb281a4df67a69cf82cf642d70b3e496ac54cc2a80ed021d262a9f"
+      },
+      {
+        "source": "../official-working/app.json",
+        "sha256": "7f88f8faf97d399ccbc0938bd6a4fcb47e81d490796fc69d5bd6840c731a9369"
+      }
+    ]
+  },
+  {
+    "file": "calendarioLayout.js",
+    "sha256": "20e9437af2db56a2930c0851ce6f838f369b3945e66fe70b212dafe90235e010",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/calendarioLayout.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/calendarioLayout.js",
+        "sha256": "20e9437af2db56a2930c0851ce6f838f369b3945e66fe70b212dafe90235e010"
+      }
+    ]
+  },
+  {
+    "file": "calendarioVista.js",
+    "sha256": "9a210f4251259fa19125cd9b0569e12e64c0b27bf6c6076098f49bb40554542c",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/calendarioVista.js",
+      "/workspaces/vigilanza-android-reale-test/calendarioVista.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/calendarioVista.js",
+        "sha256": "9a210f4251259fa19125cd9b0569e12e64c0b27bf6c6076098f49bb40554542c"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/calendarioVista.js",
+        "sha256": "9a210f4251259fa19125cd9b0569e12e64c0b27bf6c6076098f49bb40554542c"
+      }
+    ]
+  },
+  {
+    "file": "chatApi.js",
+    "sha256": "ac94339ac28c4643d6c025f12dc6144a8256a34bbee8b4c89f05fa9cd5d82a70",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "chatPersonaliUiModel.js",
+    "sha256": "87cb032818500dcc11b819a8e889a511b8aef1b0d8d6f3ec20af9e4d9329850a",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "colleghiApi.js",
+    "sha256": "c49731f95b1fbac7f937013eb33b9036c49bc55b054f5b4c9c1a672cd4f0d09a",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/colleghiApi.js",
+      "/workspaces/vigilanza-android-reale-test/colleghiApi.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/colleghiApi.js",
+        "sha256": "c49731f95b1fbac7f937013eb33b9036c49bc55b054f5b4c9c1a672cd4f0d09a"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/colleghiApi.js",
+        "sha256": "c49731f95b1fbac7f937013eb33b9036c49bc55b054f5b4c9c1a672cd4f0d09a"
+      }
+    ]
+  },
+  {
+    "file": "coloriCalendario.js",
+    "sha256": "c0d1525d35fa52b5fda2941b6e385854e93b977507d44a9d746b017c4262df65",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/coloriCalendario.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/coloriCalendario.js",
+        "sha256": "c0d1525d35fa52b5fda2941b6e385854e93b977507d44a9d746b017c4262df65"
+      }
+    ]
+  },
+  {
+    "file": "consegneApi.js",
+    "sha256": "10f0de6dbc4da10129ddb7cc7c5289c45c83fb8123f0994c209a1a0bd259e6a4",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/consegneApi.js",
+      "/workspaces/vigilanza-android-reale-test/consegneApi.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/consegneApi.js",
+        "sha256": "10f0de6dbc4da10129ddb7cc7c5289c45c83fb8123f0994c209a1a0bd259e6a4"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/consegneApi.js",
+        "sha256": "10f0de6dbc4da10129ddb7cc7c5289c45c83fb8123f0994c209a1a0bd259e6a4"
+      }
+    ]
+  },
+  {
+    "file": "eas.json",
+    "sha256": "e4b76caf625bab9b6fc04bc9dcdc45d2aac822a590ad74dfca20cc8a7d1eac0c",
+    "identicalSources": [
+      "../official-working/eas.json"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/eas.json",
+        "sha256": "fee129857a045b898c0ce5c547c1cc305e1f718911e773649834b0eeaa0ff410"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/eas.json",
+        "sha256": "5d33ae876c8c9cda7e5152eeffd7a9929eceba3c2f41b52581f2a9b33b236a77"
+      },
+      {
+        "source": "../official-working/eas.json",
+        "sha256": "e4b76caf625bab9b6fc04bc9dcdc45d2aac822a590ad74dfca20cc8a7d1eac0c"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/PREVISIONE.md",
+    "sha256": "b040e8c34e6dd7cbb5c483ee52525ffa258f0bdc9a4b8b065c20e0e02ede4d6e",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/PREVISIONE.md"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/PREVISIONE.md",
+        "sha256": "b040e8c34e6dd7cbb5c483ee52525ffa258f0bdc9a4b8b065c20e0e02ede4d6e"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/core/fiscalita.cjs",
+    "sha256": "77d8b1543b40ced393745a88fa1cf88d34273350e1317c43f9ca7e155ee0b484",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/core/fiscalita.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/core/fiscalita.cjs",
+        "sha256": "77d8b1543b40ced393745a88fa1cf88d34273350e1317c43f9ca7e155ee0b484"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/core/retribuzione.cjs",
+    "sha256": "dc09fa24e3a377efd33f75dcb4b5eb3ee6e38b1b9421dca533d4f124fd0dfc84",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/core/retribuzione.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/core/retribuzione.cjs",
+        "sha256": "dc09fa24e3a377efd33f75dcb4b5eb3ee6e38b1b9421dca533d4f124fd0dfc84"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/legacyCandidate.js",
+    "sha256": "3ad6dee9f8e652eadb244ecf1ea19a6a69e1316b80223edfcd6e08f9096fdeea",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/legacyCandidate.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/legacyCandidate.js",
+        "sha256": "3ad6dee9f8e652eadb244ecf1ea19a6a69e1316b80223edfcd6e08f9096fdeea"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/operationalPayroll.cjs",
+    "sha256": "6dfa7f2c76688caf7007ba8084e61336e0fe442e3d3d8117cb3134476965a730",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/operationalPayroll.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/operationalPayroll.cjs",
+        "sha256": "6dfa7f2c76688caf7007ba8084e61336e0fe442e3d3d8117cb3134476965a730"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/reference/RICONCILIAZIONE-ITALPOL-2026.md",
+    "sha256": "f45ab12936ce5be4cf612726b299f8dbdf01842062881bcf234c0b0763179504",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/reference/RICONCILIAZIONE-ITALPOL-2026.md"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/reference/RICONCILIAZIONE-ITALPOL-2026.md",
+        "sha256": "f45ab12936ce5be4cf612726b299f8dbdf01842062881bcf234c0b0763179504"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/reference/italpol-2026.cjs",
+    "sha256": "8fee9349e8a88f57b6ec2789eaafc96b939d4583b4cf4130cdf2a223622e27f2",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/reference/italpol-2026.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/reference/italpol-2026.cjs",
+        "sha256": "8fee9349e8a88f57b6ec2789eaafc96b939d4583b4cf4130cdf2a223622e27f2"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/tests/fiscalita.test.cjs",
+    "sha256": "54d11ba83ceb9c1517a63b1f94c223b3bbbe8d2a52397c99b204c879c2a86c21",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/tests/fiscalita.test.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/tests/fiscalita.test.cjs",
+        "sha256": "54d11ba83ceb9c1517a63b1f94c223b3bbbe8d2a52397c99b204c879c2a86c21"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/tests/italpol-2026.test.cjs",
+    "sha256": "770bcff80d53fd4a266e21cefa60f28f7d3dd653225d973638abf6d927c70e96",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/tests/italpol-2026.test.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/tests/italpol-2026.test.cjs",
+        "sha256": "770bcff80d53fd4a266e21cefa60f28f7d3dd653225d973638abf6d927c70e96"
+      }
+    ]
+  },
+  {
+    "file": "experimental/gpg-v2/tests/previsione.test.cjs",
+    "sha256": "8a3e6cb53da9866dfc32b93999bb0cbeaedc10b8d7987e3536e7eaec4238e533",
+    "identicalSources": [
+      "../official-working/experimental/gpg-v2/tests/previsione.test.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/experimental/gpg-v2/tests/previsione.test.cjs",
+        "sha256": "8a3e6cb53da9866dfc32b93999bb0cbeaedc10b8d7987e3536e7eaec4238e533"
+      }
+    ]
+  },
+  {
+    "file": "fiduciariEconomia.js",
+    "sha256": "79132b54da64a6566afe21cbffe95e03f9a2596145f882488855c8b0c2500b23",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/fiduciariEconomia.js",
+      "/workspaces/vigilanza-android-reale-test/fiduciariEconomia.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/fiduciariEconomia.js",
+        "sha256": "79132b54da64a6566afe21cbffe95e03f9a2596145f882488855c8b0c2500b23"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/fiduciariEconomia.js",
+        "sha256": "79132b54da64a6566afe21cbffe95e03f9a2596145f882488855c8b0c2500b23"
+      }
+    ]
+  },
+  {
+    "file": "fiduciariIntegrazione.js",
+    "sha256": "3fb23fa7cb4f74dd85dc881a668ba8e770064192d3298698419678c732675f49",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/fiduciariIntegrazione.js",
+      "/workspaces/vigilanza-android-reale-test/fiduciariIntegrazione.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/fiduciariIntegrazione.js",
+        "sha256": "3fb23fa7cb4f74dd85dc881a668ba8e770064192d3298698419678c732675f49"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/fiduciariIntegrazione.js",
+        "sha256": "3fb23fa7cb4f74dd85dc881a668ba8e770064192d3298698419678c732675f49"
+      }
+    ]
+  },
+  {
+    "file": "fiduciariOre.js",
+    "sha256": "17b02ea4fd6169e06e371b077614493086231f4d6eefe9c1376347a93af1ff0d",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/fiduciariOre.js",
+      "/workspaces/vigilanza-android-reale-test/fiduciariOre.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/fiduciariOre.js",
+        "sha256": "17b02ea4fd6169e06e371b077614493086231f4d6eefe9c1376347a93af1ff0d"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/fiduciariOre.js",
+        "sha256": "17b02ea4fd6169e06e371b077614493086231f4d6eefe9c1376347a93af1ff0d"
+      }
+    ]
+  },
+  {
+    "file": "fixtures/fiduciari-agosto-2026.cjs",
+    "sha256": "4912f5b2f70547d8a620af289a8bd26d28643b0f83ab02e29cbd1fc863ec1e48",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/fixtures/fiduciari-agosto-2026.cjs",
+      "/workspaces/vigilanza-android-reale-test/fixtures/fiduciari-agosto-2026.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/fixtures/fiduciari-agosto-2026.cjs",
+        "sha256": "4912f5b2f70547d8a620af289a8bd26d28643b0f83ab02e29cbd1fc863ec1e48"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/fixtures/fiduciari-agosto-2026.cjs",
+        "sha256": "4912f5b2f70547d8a620af289a8bd26d28643b0f83ab02e29cbd1fc863ec1e48"
+      }
+    ]
+  },
+  {
+    "file": "games/BlockGame.js",
+    "sha256": "0014c57fc22df16b8383737beb377c36e8fe1494796d66ea4907b39a8266e10b",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/BlockGame.js",
+        "sha256": "49a2cca17618eaf4aff75ecd7622ad12bc4fa808477d6a761985b94659f0dbd0"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/BlockGame.js",
+        "sha256": "2c5d0a3c4a1eeb60679c137a7f24e98daf4cfcb25aac645e8460229e547eccbd"
+      }
+    ]
+  },
+  {
+    "file": "games/BriscolaGame.js",
+    "sha256": "3b34a9b42a65a603a6fc84fba791560b17a7ba7f2583a308d1813bf283e73ef9",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/BriscolaGame.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/BriscolaGame.js",
+        "sha256": "3b34a9b42a65a603a6fc84fba791560b17a7ba7f2583a308d1813bf283e73ef9"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/BriscolaGame.js",
+        "sha256": "bdc24a56d4d9bb6d0e25c2d32749cc1a84d5ec169499c46b7c56f687b0aca02b"
+      }
+    ]
+  },
+  {
+    "file": "games/GiocoColleghiScreen.js",
+    "sha256": "01cdf864edae7cae0a69d7fbb71683f4647f00434f56d66da85d83ef68a23246",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/GiocoColleghiScreen.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/GiocoColleghiScreen.js",
+        "sha256": "01cdf864edae7cae0a69d7fbb71683f4647f00434f56d66da85d83ef68a23246"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/GiocoColleghiScreen.js",
+        "sha256": "c661a4ea4c47643422be29f9085be4126d57f6b6ccc20574967cae652ee240b1"
+      }
+    ]
+  },
+  {
+    "file": "games/NapoletanaCard.js",
+    "sha256": "6c08124954313655a10b616680aa1363130b1885cb66a4acca8972007a56915a",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/NapoletanaCard.js",
+      "/workspaces/vigilanza-android-reale-test/games/NapoletanaCard.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/NapoletanaCard.js",
+        "sha256": "6c08124954313655a10b616680aa1363130b1885cb66a4acca8972007a56915a"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/NapoletanaCard.js",
+        "sha256": "6c08124954313655a10b616680aa1363130b1885cb66a4acca8972007a56915a"
+      }
+    ]
+  },
+  {
+    "file": "games/PongGame.js",
+    "sha256": "18721d95638735157a1bdc17ac13d4846ca75b04801a77ead638d75f9c172df7",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/PongGame.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/PongGame.js",
+        "sha256": "18721d95638735157a1bdc17ac13d4846ca75b04801a77ead638d75f9c172df7"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/PongGame.js",
+        "sha256": "90dc624651444393faa0bb2594e8e14a70e3db459fee70ffe6206c380bd48ec4"
+      }
+    ]
+  },
+  {
+    "file": "games/ScopaGame.js",
+    "sha256": "2f706f7961357deea9d9f620982437422d1269c4651114294514146a53239e6e",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/ScopaGame.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/ScopaGame.js",
+        "sha256": "2f706f7961357deea9d9f620982437422d1269c4651114294514146a53239e6e"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/ScopaGame.js",
+        "sha256": "4fcbb0b42106964f9477a58a9deec7b6dd0271c476eba7242774fc92b2f1b2cd"
+      }
+    ]
+  },
+  {
+    "file": "games/ScopaPlayLayout.js",
+    "sha256": "170f551307b3ad006d14f8a3b45e94b26e851ec7409f1e8b804f04a3db4eb528",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/ScopaPlayLayout.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/ScopaPlayLayout.js",
+        "sha256": "170f551307b3ad006d14f8a3b45e94b26e851ec7409f1e8b804f04a3db4eb528"
+      }
+    ]
+  },
+  {
+    "file": "games/giochiOnlineEngine.js",
+    "sha256": "288b1538e8971769830f729cdaf7379539b4a5976a9ec88abcfd206b6c0ed337",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/giochiOnlineEngine.js",
+      "/workspaces/vigilanza-android-reale-test/games/giochiOnlineEngine.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/giochiOnlineEngine.js",
+        "sha256": "288b1538e8971769830f729cdaf7379539b4a5976a9ec88abcfd206b6c0ed337"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/giochiOnlineEngine.js",
+        "sha256": "288b1538e8971769830f729cdaf7379539b4a5976a9ec88abcfd206b6c0ed337"
+      }
+    ]
+  },
+  {
+    "file": "games/multiplayerDiagnostics.js",
+    "sha256": "ecbf3f4c4ef3adc96a9e08720604055d71e61f94d23eeb92a448a8294d04884b",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/multiplayerDiagnostics.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/multiplayerDiagnostics.js",
+        "sha256": "ecbf3f4c4ef3adc96a9e08720604055d71e61f94d23eeb92a448a8294d04884b"
+      }
+    ]
+  },
+  {
+    "file": "games/multiplayerPresencePolicy.cjs",
+    "sha256": "a0e5718fef88365c2cc3b1e406a6344e61a89380377391eaafa36273f8949768",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/multiplayerPresencePolicy.cjs",
+      "/workspaces/vigilanza-android-reale-test/games/multiplayerPresencePolicy.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/multiplayerPresencePolicy.cjs",
+        "sha256": "a0e5718fef88365c2cc3b1e406a6344e61a89380377391eaafa36273f8949768"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/multiplayerPresencePolicy.cjs",
+        "sha256": "a0e5718fef88365c2cc3b1e406a6344e61a89380377391eaafa36273f8949768"
+      }
+    ]
+  },
+  {
+    "file": "games/multiplayerSecurityFixture.cjs",
+    "sha256": "bbfd7381cadb6a3eac61d7be64fd86c530b519124d4cbc07f23d02ab8416c987",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/multiplayerSecurityFixture.cjs",
+      "/workspaces/vigilanza-android-reale-test/games/multiplayerSecurityFixture.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/multiplayerSecurityFixture.cjs",
+        "sha256": "bbfd7381cadb6a3eac61d7be64fd86c530b519124d4cbc07f23d02ab8416c987"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/multiplayerSecurityFixture.cjs",
+        "sha256": "bbfd7381cadb6a3eac61d7be64fd86c530b519124d4cbc07f23d02ab8416c987"
+      }
+    ]
+  },
+  {
+    "file": "games/multiplayerServerPolicy.cjs",
+    "sha256": "ece9d6b4a8e9349100020e9be7fe4c60586535aa0e2747b3dbab6abce5a5309e",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/games/multiplayerServerPolicy.cjs",
+      "/workspaces/vigilanza-android-reale-test/games/multiplayerServerPolicy.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/games/multiplayerServerPolicy.cjs",
+        "sha256": "ece9d6b4a8e9349100020e9be7fe4c60586535aa0e2747b3dbab6abce5a5309e"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/multiplayerServerPolicy.cjs",
+        "sha256": "ece9d6b4a8e9349100020e9be7fe4c60586535aa0e2747b3dbab6abce5a5309e"
+      }
+    ]
+  },
+  {
+    "file": "games/useMinigameLifecycle.js",
+    "sha256": "d6bd3bf2270d3a9f96fa889345eb0290c59a12fe1326464576bdf16c39a18581",
+    "identicalSources": [
+      "/workspaces/vigilanza-android-reale-test/games/useMinigameLifecycle.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/games/useMinigameLifecycle.js",
+        "sha256": "d6bd3bf2270d3a9f96fa889345eb0290c59a12fe1326464576bdf16c39a18581"
+      }
+    ]
+  },
+  {
+    "file": "giochiMultiplayerApi.js",
+    "sha256": "516d401ae3d259777705adc4b4c1937e191553c74cfd0e165a562ed69081659e",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/giochiMultiplayerApi.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/giochiMultiplayerApi.js",
+        "sha256": "516d401ae3d259777705adc4b4c1937e191553c74cfd0e165a562ed69081659e"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/giochiMultiplayerApi.js",
+        "sha256": "cdfd790efc9697ef1978203795ed83338746c92316a53ffbfd4490f7ac60f11f"
+      }
+    ]
+  },
+  {
+    "file": "homeElectric.js",
+    "sha256": "20773c76095791853bde385c6a0ac722f8f4dd4d15d5aa7443d68cfe1ba134cf",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/homeElectric.js",
+      "/workspaces/vigilanza-android-reale-test/homeElectric.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/homeElectric.js",
+        "sha256": "20773c76095791853bde385c6a0ac722f8f4dd4d15d5aa7443d68cfe1ba134cf"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/homeElectric.js",
+        "sha256": "20773c76095791853bde385c6a0ac722f8f4dd4d15d5aa7443d68cfe1ba134cf"
+      }
+    ]
+  },
+  {
+    "file": "homeModel.js",
+    "sha256": "c8d651203aead2afe9fd3f2f6fe478b7fcf33c5759dc4bf62371fd5feb1e2789",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/homeModel.js",
+      "/workspaces/vigilanza-android-reale-test/homeModel.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/homeModel.js",
+        "sha256": "c8d651203aead2afe9fd3f2f6fe478b7fcf33c5759dc4bf62371fd5feb1e2789"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/homeModel.js",
+        "sha256": "c8d651203aead2afe9fd3f2f6fe478b7fcf33c5759dc4bf62371fd5feb1e2789"
+      }
+    ]
+  },
+  {
+    "file": "index.js",
+    "sha256": "6885570ca536ed83c0b437277354f73db97ae31c9b64cf58e7185e7414c60ea9",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/index.js",
+      "/workspaces/vigilanza-android-reale-test/index.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/index.js",
+        "sha256": "6885570ca536ed83c0b437277354f73db97ae31c9b64cf58e7185e7414c60ea9"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/index.js",
+        "sha256": "6885570ca536ed83c0b437277354f73db97ae31c9b64cf58e7185e7414c60ea9"
+      }
+    ]
+  },
+  {
+    "file": "notificheOperative.js",
+    "sha256": "7240de4451146c18863bded038a0179655e7dccabcc096e8a7d3a95804a1e9e7",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/notificheOperative.js",
+      "/workspaces/vigilanza-android-reale-test/notificheOperative.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/notificheOperative.js",
+        "sha256": "7240de4451146c18863bded038a0179655e7dccabcc096e8a7d3a95804a1e9e7"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/notificheOperative.js",
+        "sha256": "7240de4451146c18863bded038a0179655e7dccabcc096e8a7d3a95804a1e9e7"
+      }
+    ]
+  },
+  {
+    "file": "package-lock.json",
+    "sha256": "3ab43a57ef32e0a737c4ea881a23d57e5155d3263c9c0b3d46a68d34b29f5de0",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/package-lock.json",
+        "sha256": "e43b152edcf4e350332ae3689c8050a22b76c087588edcdd6b550b0e2ee533d2"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/package-lock.json",
+        "sha256": "65305e5384e23956a2132be2223441091900f7a7a99251b948f6318382e323c8"
+      },
+      {
+        "source": "../official-working/package-lock.json",
+        "sha256": "850530803eb5ae695bb01378d9505b086959461a02242b9fcca9bfde3f48a3ac"
+      }
+    ]
+  },
+  {
+    "file": "package.json",
+    "sha256": "ad52b0624945768d565928e2b67c940644500a12b8164fb20a783a8c2b929498",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/package.json",
+        "sha256": "d838e8cf736b080dfbd7e7e47bf423fbbaea8fe71684f68e8018417ca1c3a7f9"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/package.json",
+        "sha256": "00f5de885a11e3dc542b08af2b8448420be9a6d2fcf2f7a0ed8d8c7a670fb88a"
+      },
+      {
+        "source": "../official-working/package.json",
+        "sha256": "84387595b38e1b41df254b19dfe115c6969c784fac97b9e3c4edf0baea0ec434"
+      }
+    ]
+  },
+  {
+    "file": "preferenzeAspetto.js",
+    "sha256": "583ba057a46b21846d46a8368346dc9ba9f356eb99284ce35fdd63eb8d76eb39",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/preferenzeAspetto.js",
+      "/workspaces/vigilanza-android-reale-test/preferenzeAspetto.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/preferenzeAspetto.js",
+        "sha256": "583ba057a46b21846d46a8368346dc9ba9f356eb99284ce35fdd63eb8d76eb39"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/preferenzeAspetto.js",
+        "sha256": "583ba057a46b21846d46a8368346dc9ba9f356eb99284ce35fdd63eb8d76eb39"
+      }
+    ]
+  },
+  {
+    "file": "privateIphoneDiagnostics.js",
+    "sha256": "f78316cf646772baed436e93ebdbea8027ba8f3c8c5439de037f47db3b7328c3",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/privateIphoneDiagnostics.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/privateIphoneDiagnostics.js",
+        "sha256": "f78316cf646772baed436e93ebdbea8027ba8f3c8c5439de037f47db3b7328c3"
+      }
+    ]
+  },
+  {
+    "file": "promemoriaPersonali.js",
+    "sha256": "3ed1b03c9899d648585d541e63dbe8c4541b40bd8058ebdbb256f6a2db787438",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/promemoriaPersonali.js",
+      "/workspaces/vigilanza-android-reale-test/promemoriaPersonali.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/promemoriaPersonali.js",
+        "sha256": "3ed1b03c9899d648585d541e63dbe8c4541b40bd8058ebdbb256f6a2db787438"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/promemoriaPersonali.js",
+        "sha256": "3ed1b03c9899d648585d541e63dbe8c4541b40bd8058ebdbb256f6a2db787438"
+      }
+    ]
+  },
+  {
+    "file": "promemoriaTurni.js",
+    "sha256": "99a272c5012b5d655b38a70fa917c71ba1f2b0071bdb2b71ff7fa26fee24a068",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/promemoriaTurni.js",
+      "/workspaces/vigilanza-android-reale-test/promemoriaTurni.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/promemoriaTurni.js",
+        "sha256": "99a272c5012b5d655b38a70fa917c71ba1f2b0071bdb2b71ff7fa26fee24a068"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/promemoriaTurni.js",
+        "sha256": "99a272c5012b5d655b38a70fa917c71ba1f2b0071bdb2b71ff7fa26fee24a068"
+      }
+    ]
+  },
+  {
+    "file": "pushNotifications.js",
+    "sha256": "981e026d1ca5f94657032343d792f529c834a84e44f84b2ae1a7d42fcf892f0c",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/pushNotifications.js",
+        "sha256": "b596a80266c5bda1232daf4a205cc677fad241d4a5c1558b1ad05f3fb5fb3bd7"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/pushNotifications.js",
+        "sha256": "b596a80266c5bda1232daf4a205cc677fad241d4a5c1558b1ad05f3fb5fb3bd7"
+      }
+    ]
+  },
+  {
+    "file": "runtimeMode.js",
+    "sha256": "c67a90335846ac73ef8072a99a9f04e7b1b111880dd83b25399da43f03d7863c",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/runtimeMode.js",
+        "sha256": "c582fce780e731a88b633ceec1ff949547babdfe82e802c53a3a608a13da1cd4"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/runtimeMode.js",
+        "sha256": "4478b2d101e0979faa7f9ef41fd91a56ddeba2048362b5ad485659f385cee293"
+      }
+    ]
+  },
+  {
+    "file": "scripts/check-ios-artifacts.cjs",
+    "sha256": "c733068ed03eb9871ca19b99b0748f5276f1ea81344ce178c5c64477b22fda4d",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/check-ios-artifacts.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/check-ios-artifacts.cjs",
+        "sha256": "c733068ed03eb9871ca19b99b0748f5276f1ea81344ce178c5c64477b22fda4d"
+      }
+    ]
+  },
+  {
+    "file": "scripts/create-recovery-fixtures.cjs",
+    "sha256": "809cb8a2ae122084fabc7c0e6d99d9cc6cd80d0ccc424bd0d22a6246bdc91765",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "scripts/fixtures/coordinated-protected-hashes.json",
+    "sha256": "85e38502fb68e3b99a45e72eecdbd6b1f83d233fecdb4dc3786f31e71eb36b9b",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/coordinated-protected-hashes.json",
+      "/workspaces/vigilanza-android-reale-test/scripts/fixtures/coordinated-protected-hashes.json"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/coordinated-protected-hashes.json",
+        "sha256": "85e38502fb68e3b99a45e72eecdbd6b1f83d233fecdb4dc3786f31e71eb36b9b"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/fixtures/coordinated-protected-hashes.json",
+        "sha256": "85e38502fb68e3b99a45e72eecdbd6b1f83d233fecdb4dc3786f31e71eb36b9b"
+      }
+    ]
+  },
+  {
+    "file": "scripts/fixtures/ios-authorized-integrity-changes.json",
+    "sha256": "ab736dc3b089588afb7f465bff5994fe84f5723a7265da6a25bf908910029fc0",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/ios-authorized-integrity-changes.json"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/ios-authorized-integrity-changes.json",
+        "sha256": "ab736dc3b089588afb7f465bff5994fe84f5723a7265da6a25bf908910029fc0"
+      }
+    ]
+  },
+  {
+    "file": "scripts/fixtures/ios-real-original-hashes.json",
+    "sha256": "42703ba1025ebbc2dfeb65bea2100f8df710142fe4fe102880e94be330b831bd",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/ios-real-original-hashes.json"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/ios-real-original-hashes.json",
+        "sha256": "42703ba1025ebbc2dfeb65bea2100f8df710142fe4fe102880e94be330b831bd"
+      }
+    ]
+  },
+  {
+    "file": "scripts/fixtures/private-original-functions.json",
+    "sha256": "7f65e0d89331bae29c61857f9714c77867474b0745231afb7e70e3987bfbca50",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/private-original-functions.json",
+      "/workspaces/vigilanza-android-reale-test/scripts/fixtures/private-original-functions.json"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/private-original-functions.json",
+        "sha256": "7f65e0d89331bae29c61857f9714c77867474b0745231afb7e70e3987bfbca50"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/fixtures/private-original-functions.json",
+        "sha256": "7f65e0d89331bae29c61857f9714c77867474b0745231afb7e70e3987bfbca50"
+      }
+    ]
+  },
+  {
+    "file": "scripts/fixtures/recovered-home/HomeArtwork.js",
+    "sha256": "f8924a622384cc44f0e447ea4382a6e9bf3544c950925c75a7d1b462f0251b76",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "scripts/fixtures/recovered-home/homeElectric.js",
+    "sha256": "20773c76095791853bde385c6a0ac722f8f4dd4d15d5aa7443d68cfe1ba134cf",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "scripts/fixtures/recovered-home/temi.js",
+    "sha256": "72593534e58ad18e90bff43d098594ea654e65ab6652c91e083372687a1f32fb",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "scripts/fixtures/recovery-protected.json",
+    "sha256": "f864bb63a121378c7e1baa3c3f30f55ec7343416a65cf240eb4a8698de38da50",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "scripts/fixtures/straordinari-gpg-storico.json",
+    "sha256": "2d40178e8c79e6327777ace1eee900ec8022252e06b74e4f224dca4d3493a4cf",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/straordinari-gpg-storico.json",
+      "/workspaces/vigilanza-android-reale-test/scripts/fixtures/straordinari-gpg-storico.json"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/straordinari-gpg-storico.json",
+        "sha256": "2d40178e8c79e6327777ace1eee900ec8022252e06b74e4f224dca4d3493a4cf"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/fixtures/straordinari-gpg-storico.json",
+        "sha256": "2d40178e8c79e6327777ace1eee900ec8022252e06b74e4f224dca4d3493a4cf"
+      }
+    ]
+  },
+  {
+    "file": "scripts/fixtures/turni-api-before-delete.json",
+    "sha256": "4e1b36b75d3809674617dad8fbf6d584443befd7bb506ab91d1c017dd948ff14",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/turni-api-before-delete.json"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/fixtures/turni-api-before-delete.json",
+        "sha256": "4e1b36b75d3809674617dad8fbf6d584443befd7bb506ab91d1c017dd948ff14"
+      }
+    ]
+  },
+  {
+    "file": "scripts/layout-gameplay-sha256.json",
+    "sha256": "167fe47188fd4b759f98c1e71c85777f676a90ade7887da3620195e383c9964b",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/layout-gameplay-sha256.json",
+        "sha256": "0fcb47dfd17181cc4814848ee8adb5b3f6135fee5b434bf19e4fd79ab46585bc"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-agenda-personale.cjs",
+    "sha256": "f82c50c623ac07a0bae57689cbdeb0d975a89b81176a75492d1aa15aaf328f7f",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-agenda-personale.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-agenda-personale.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-agenda-personale.cjs",
+        "sha256": "f82c50c623ac07a0bae57689cbdeb0d975a89b81176a75492d1aa15aaf328f7f"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-agenda-personale.cjs",
+        "sha256": "f82c50c623ac07a0bae57689cbdeb0d975a89b81176a75492d1aa15aaf328f7f"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-aspetto-colori.cjs",
+    "sha256": "91c65dd1178dfa87032e8162d979c59360dc423f7f98d39609271c0953803fb6",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-aspetto-colori.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-aspetto-colori.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-aspetto-colori.cjs",
+        "sha256": "91c65dd1178dfa87032e8162d979c59360dc423f7f98d39609271c0953803fb6"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-aspetto-colori.cjs",
+        "sha256": "91c65dd1178dfa87032e8162d979c59360dc423f7f98d39609271c0953803fb6"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-briscola-summary.cjs",
+    "sha256": "4832596c0b027867384bdc66c19f2444258409891b7defac3c5ae50c0772f0bd",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-briscola-summary.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-briscola-summary.cjs",
+        "sha256": "4832596c0b027867384bdc66c19f2444258409891b7defac3c5ae50c0772f0bd"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-calendar-colors.cjs",
+    "sha256": "cc86e0f87ae6f678cec1e408c2a9f6e4ec2c36f3deff1d2ee5e992ebd426c119",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-calendar-colors.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-calendar-colors.cjs",
+        "sha256": "cc86e0f87ae6f678cec1e408c2a9f6e4ec2c36f3deff1d2ee5e992ebd426c119"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-calendar-real.cjs",
+    "sha256": "b225d71304d5e0ac6c1ef4e720e782d7da9e82555dbff3290b5e0b48ea27aed9",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-calendar-real.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-calendar-real.cjs",
+        "sha256": "b225d71304d5e0ac6c1ef4e720e782d7da9e82555dbff3290b5e0b48ea27aed9"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-calendar-real.cjs",
+        "sha256": "77ec8ba006374d944bbb23cf5cc6a3d8277274b23a3fceeae5b6d21f19023efe"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-colori-manuali-home.cjs",
+    "sha256": "46b9d3bc8c6927928dbe7dd11ef63ef10a43bd45a03ef24056f6114287ae9598",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-colori-manuali-home.cjs",
+        "sha256": "f3b646dac33acaa74a04bcc0fc2fa7651be2cb398181bc4f9e5bcd378ed20745"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-colori-manuali-home.cjs",
+        "sha256": "f3b646dac33acaa74a04bcc0fc2fa7651be2cb398181bc4f9e5bcd378ed20745"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-condivisione-privacy.cjs",
+    "sha256": "1c968da61eaa578143f3c000a5125838e86c18a93b83fc89fd0145520a69b88e",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-condivisione-privacy.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-condivisione-privacy.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-condivisione-privacy.cjs",
+        "sha256": "1c968da61eaa578143f3c000a5125838e86c18a93b83fc89fd0145520a69b88e"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-condivisione-privacy.cjs",
+        "sha256": "1c968da61eaa578143f3c000a5125838e86c18a93b83fc89fd0145520a69b88e"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-coordinated-platform.cjs",
+    "sha256": "cc7bf838615595228f5d58665b5b2ab95ee79d49908f780130de3aa228c9e6e0",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-coordinated-platform.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-coordinated-platform.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-coordinated-platform.cjs",
+        "sha256": "cc7bf838615595228f5d58665b5b2ab95ee79d49908f780130de3aa228c9e6e0"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-coordinated-platform.cjs",
+        "sha256": "cc7bf838615595228f5d58665b5b2ab95ee79d49908f780130de3aa228c9e6e0"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-delete-http400.cjs",
+    "sha256": "6d2059de17288fd76c146961fafc0676744f0f0c97c13c443478e49ab7a1be5c",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-delete-http400.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-delete-http400.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-delete-http400.cjs",
+        "sha256": "6d2059de17288fd76c146961fafc0676744f0f0c97c13c443478e49ab7a1be5c"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-delete-http400.cjs",
+        "sha256": "6d2059de17288fd76c146961fafc0676744f0f0c97c13c443478e49ab7a1be5c"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-dipendenze-operative.cjs",
+    "sha256": "af77b2bcaae7666bed152e9f2cadb05f54208d2e7e86c86cbaec8707e524e8ff",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-dipendenze-operative.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-dipendenze-operative.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-dipendenze-operative.cjs",
+        "sha256": "af77b2bcaae7666bed152e9f2cadb05f54208d2e7e86c86cbaec8707e524e8ff"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-dipendenze-operative.cjs",
+        "sha256": "af77b2bcaae7666bed152e9f2cadb05f54208d2e7e86c86cbaec8707e524e8ff"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-fiduciari-integrazione.cjs",
+    "sha256": "85e240d851daef93c02218a64a91f5420454016843675c7046ea36b68cd04cca",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-fiduciari-integrazione.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-fiduciari-integrazione.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-fiduciari-integrazione.cjs",
+        "sha256": "85e240d851daef93c02218a64a91f5420454016843675c7046ea36b68cd04cca"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-fiduciari-integrazione.cjs",
+        "sha256": "85e240d851daef93c02218a64a91f5420454016843675c7046ea36b68cd04cca"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-gpg2-integration.cjs",
+    "sha256": "6dd409848c65e6ffe68977eed035250258e189883e60e86cfb24f605af191912",
+    "identicalSources": [
+      "../official-working/scripts/test-gpg2-integration.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/scripts/test-gpg2-integration.cjs",
+        "sha256": "6dd409848c65e6ffe68977eed035250258e189883e60e86cfb24f605af191912"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-gpg2.cjs",
+    "sha256": "5289a263853ed0b03c73693233ce6d182a7c8194be428ff126ad0ff69b7c4ccb",
+    "identicalSources": [
+      "../official-working/scripts/test-gpg2.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "../official-working/scripts/test-gpg2.cjs",
+        "sha256": "5289a263853ed0b03c73693233ce6d182a7c8194be428ff126ad0ff69b7c4ccb"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-home-app-integration.cjs",
+    "sha256": "87dd96e621c0ffe25e376cdabaf134f14fa224f091c9368e5c7a6d8d13583946",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-home-app-integration.cjs",
+        "sha256": "c261a78dc08aadf1737d08c53fe16b7ea7ccf82e8aaf49412fb8940d0c9fc245"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-home-app-integration.cjs",
+        "sha256": "0179c2ed3a7b2f54c4660d7cdd14254dfe8737df396eee36684ad61a1e5c133e"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-home-electric.cjs",
+    "sha256": "e164b40c6b2aa8731c8b438959da49283a5491ac8ce8dd10059d95df8bf5b35a",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-home-electric.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-home-electric.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-home-electric.cjs",
+        "sha256": "e164b40c6b2aa8731c8b438959da49283a5491ac8ce8dd10059d95df8bf5b35a"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-home-electric.cjs",
+        "sha256": "e164b40c6b2aa8731c8b438959da49283a5491ac8ce8dd10059d95df8bf5b35a"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-home-navigation.cjs",
+    "sha256": "57fb15b1dfb4b67ac05e58e8f29c9e9dd77031adb8e388a5376ae5ab5850c391",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-home-navigation.cjs",
+        "sha256": "664fdd062adab27e3639bf25065302b490688dd1d543243b4f257a209d267b7b"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-home-navigation.cjs",
+        "sha256": "05c00fb833dd6b2a16e4f6c584dbcc8cecc707e0a8e0aadeb172964c730c9e58"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-home-redesign.cjs",
+    "sha256": "9504b51fb20b9f6e9d2f58393549e0390e142b990fe696cc196b520bc3a655ac",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-home-redesign.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-home-redesign.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-home-redesign.cjs",
+        "sha256": "9504b51fb20b9f6e9d2f58393549e0390e142b990fe696cc196b520bc3a655ac"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-home-redesign.cjs",
+        "sha256": "9504b51fb20b9f6e9d2f58393549e0390e142b990fe696cc196b520bc3a655ac"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-impostazioni-reali.cjs",
+    "sha256": "722fffad319f440c2cef6c42f77280c34e7b096ea5c7fbf431f8e580dfc415b5",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-impostazioni-reali.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-impostazioni-reali.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-impostazioni-reali.cjs",
+        "sha256": "722fffad319f440c2cef6c42f77280c34e7b096ea5c7fbf431f8e580dfc415b5"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-impostazioni-reali.cjs",
+        "sha256": "722fffad319f440c2cef6c42f77280c34e7b096ea5c7fbf431f8e580dfc415b5"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-ios-auth.cjs",
+    "sha256": "4bfff210b9adea1745b53c9fe4152772d5ae4399b322ef3bc862271a15003539",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-ios-auth.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-ios-auth.cjs",
+        "sha256": "4bfff210b9adea1745b53c9fe4152772d5ae4399b322ef3bc862271a15003539"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-ios-native.cjs",
+    "sha256": "bc8a3dd0d19da2cc795eca438fd8c511732e3f8453372508e5bf9bc00a3d4991",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-ios-native.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-ios-native.cjs",
+        "sha256": "bc8a3dd0d19da2cc795eca438fd8c511732e3f8453372508e5bf9bc00a3d4991"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-ios-private.cjs",
+    "sha256": "a746544ee8eeb0dc03aa64399e048a2d2bbabd24cb2f4e54a94a65ef7b6f38c9",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-ios-private.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-ios-private.cjs",
+        "sha256": "a746544ee8eeb0dc03aa64399e048a2d2bbabd24cb2f4e54a94a65ef7b6f38c9"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-iphone-diagnostics.cjs",
+    "sha256": "98380554c81c2f38c156010e924dfbe3258e8567cc8c97e80a933e6c71f48d04",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-iphone-diagnostics.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-iphone-diagnostics.cjs",
+        "sha256": "98380554c81c2f38c156010e924dfbe3258e8567cc8c97e80a933e6c71f48d04"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-layout-minigiochi.cjs",
+    "sha256": "9d979acfb6740d2579c7499cc89cf9135b31b8d2f8973e6d363b6c144efa9e8f",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-layout-minigiochi.cjs",
+        "sha256": "2cf12f3cee92528a224aaf0ba3f7fb1b38b9eae5a922449389d4582e60f7e43e"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-manual-save.cjs",
+    "sha256": "de9a513d1020b3b2e4c7d3c3b8e6ca27837f7dc95187d765fff43760bf39ed0d",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-manual-save.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-manual-save.cjs",
+        "sha256": "de9a513d1020b3b2e4c7d3c3b8e6ca27837f7dc95187d765fff43760bf39ed0d"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-meteo-render.cjs",
+    "sha256": "55ecc715a716d3c4dcc31dbc0f20efb28babf4be3cd90356c661d963c836913c",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-meteo-render.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-meteo-render.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-meteo-render.cjs",
+        "sha256": "55ecc715a716d3c4dcc31dbc0f20efb28babf4be3cd90356c661d963c836913c"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-meteo-render.cjs",
+        "sha256": "55ecc715a716d3c4dcc31dbc0f20efb28babf4be3cd90356c661d963c836913c"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-minigiochi-stabilita.cjs",
+    "sha256": "9b02aa992ced98c456f3130c547f3a3ccb695c8fbe4f8815a05ebcd4a7d7047b",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-minigiochi-stabilita.cjs",
+        "sha256": "99c5195cbc2a645390e38be00dec155f75fadc93b1744323fb39d380fea58406"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-multiplayer-diagnostics.cjs",
+    "sha256": "c4116b3a77406bfaad04c3b570fff2da48154e4736c4fdf747ff797f410bbf4e",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-diagnostics.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-diagnostics.cjs",
+        "sha256": "c4116b3a77406bfaad04c3b570fff2da48154e4736c4fdf747ff797f410bbf4e"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-multiplayer-migration-contract.cjs",
+    "sha256": "17c7b3a374c3094500a9ab7bf40ddecfc7548c7874fb99282e7b0ddaafd73ec0",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-migration-contract.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-multiplayer-migration-contract.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-migration-contract.cjs",
+        "sha256": "17c7b3a374c3094500a9ab7bf40ddecfc7548c7874fb99282e7b0ddaafd73ec0"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-multiplayer-migration-contract.cjs",
+        "sha256": "17c7b3a374c3094500a9ab7bf40ddecfc7548c7874fb99282e7b0ddaafd73ec0"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-multiplayer-presenza.cjs",
+    "sha256": "e350a78a4836732d2237c1c691422974809a7f8ad3db3b876cff934f2b00ccca",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-presenza.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-multiplayer-presenza.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-presenza.cjs",
+        "sha256": "e350a78a4836732d2237c1c691422974809a7f8ad3db3b876cff934f2b00ccca"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-multiplayer-presenza.cjs",
+        "sha256": "e350a78a4836732d2237c1c691422974809a7f8ad3db3b876cff934f2b00ccca"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-multiplayer-server-policy.cjs",
+    "sha256": "2c7e36d36add19a6953af81a2bc69038c69a6b1d805c9c150716a1446e58bd64",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-server-policy.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-multiplayer-server-policy.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-server-policy.cjs",
+        "sha256": "2c7e36d36add19a6953af81a2bc69038c69a6b1d805c9c150716a1446e58bd64"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-multiplayer-server-policy.cjs",
+        "sha256": "2c7e36d36add19a6953af81a2bc69038c69a6b1d805c9c150716a1446e58bd64"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-multiplayer-sicurezza-locale.cjs",
+    "sha256": "81e40e27a97ef5a858095752275be54250bf050ea3eb394e7d3b657349266569",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-sicurezza-locale.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-multiplayer-sicurezza-locale.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-multiplayer-sicurezza-locale.cjs",
+        "sha256": "81e40e27a97ef5a858095752275be54250bf050ea3eb394e7d3b657349266569"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-multiplayer-sicurezza-locale.cjs",
+        "sha256": "81e40e27a97ef5a858095752275be54250bf050ea3eb394e7d3b657349266569"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-palette-globali.cjs",
+    "sha256": "944a9c2472a119bb0c01c726078d44f502fb2c5e8968930cce7aa637a3ac817f",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-palette-globali.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-palette-globali.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-palette-globali.cjs",
+        "sha256": "944a9c2472a119bb0c01c726078d44f502fb2c5e8968930cce7aa637a3ac817f"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-palette-globali.cjs",
+        "sha256": "944a9c2472a119bb0c01c726078d44f502fb2c5e8968930cce7aa637a3ac817f"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-private-real.cjs",
+    "sha256": "2e18e0efbd2b551d3d30b30b2884ed1d34352e9d269b884a6963e545a633062d",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-private-real.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-private-real.cjs",
+        "sha256": "2e18e0efbd2b551d3d30b30b2884ed1d34352e9d269b884a6963e545a633062d"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-private-real.cjs",
+        "sha256": "13ec630e2e6a2d7e519513e50b96a384a0e5ff8408c8346eebb164c9fda2b400"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-private-ui.cjs",
+    "sha256": "7f9b5c08621c93e9143d48e01b3fad576a3224cf0b66cb64eac62aa104cee69e",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-private-ui.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-private-ui.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-private-ui.cjs",
+        "sha256": "7f9b5c08621c93e9143d48e01b3fad576a3224cf0b66cb64eac62aa104cee69e"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-private-ui.cjs",
+        "sha256": "7f9b5c08621c93e9143d48e01b3fad576a3224cf0b66cb64eac62aa104cee69e"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-promemoria-turni.cjs",
+    "sha256": "ec690748bad7c78eea1ee91abf5f59aead814c67ced1476d213a4899eb5b74df",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-promemoria-turni.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-promemoria-turni.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-promemoria-turni.cjs",
+        "sha256": "ec690748bad7c78eea1ee91abf5f59aead814c67ced1476d213a4899eb5b74df"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-promemoria-turni.cjs",
+        "sha256": "ec690748bad7c78eea1ee91abf5f59aead814c67ced1476d213a4899eb5b74df"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-recovery-runtime.cjs",
+    "sha256": "7434d9396848f337ee857013c6df450a588c98434dac9f41210d72c7501ceb32",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "scripts/test-recovery.cjs",
+    "sha256": "54d9b97c306ebae9489b4e6df27460940d44c75f409bd7dc72decaceb0df8c00",
+    "identicalSources": [],
+    "sourceVariants": []
+  },
+  {
+    "file": "scripts/test-release-operations.cjs",
+    "sha256": "e767931fecd58eef471b12ab494fe8395a7a3eff97b21669d8d238bdc5e308b9",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "../official-working/scripts/test-release-operations.cjs",
+        "sha256": "a1fbcf7d2d80c94755eac53ce54447aebac299b1cdde4e18d1eb6ea1fe7737ad"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-rimozione-chat.cjs",
+    "sha256": "f1db7cf0ef7b2f75e1f1d9d1428f375bb447bacc52e1979571e20c03178e1da6",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-rimozione-chat.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-rimozione-chat.cjs",
+        "sha256": "f1db7cf0ef7b2f75e1f1d9d1428f375bb447bacc52e1979571e20c03178e1da6"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-rimozione-chat.cjs",
+        "sha256": "9cae125383e8f868783a12f50d87bb146281985b04b11e22d3fbc1101807bd20"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-scopa-summary.cjs",
+    "sha256": "6b9653ca8174f8bf38d2004c3573e3271dec331141f4a2c61b29c6b53ff556ae",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-scopa-summary.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-scopa-summary.cjs",
+        "sha256": "6b9653ca8174f8bf38d2004c3573e3271dec331141f4a2c61b29c6b53ff556ae"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-sfide-colleghi.cjs",
+    "sha256": "a66103a57402d0d22902bc898268d5a17c52894076286137b86efdd87ca6f2ac",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-sfide-colleghi.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-sfide-colleghi.cjs",
+        "sha256": "a66103a57402d0d22902bc898268d5a17c52894076286137b86efdd87ca6f2ac"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-sfide-colleghi.cjs",
+        "sha256": "64328321e64fb40d8954adf5601a2cdefbf5fd949a6a0c4351286bee0e37530a"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-social-real.cjs",
+    "sha256": "2a98a204e913cbab2a23af6d463d79408e9437f6017c9cd182d8248bbf84cae0",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-social-real.cjs",
+        "sha256": "4adfc25c2672e981463f0f69155e1859cb50a3b5b3b60347d1a1d8321a1063ff"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-social-real.cjs",
+        "sha256": "4adfc25c2672e981463f0f69155e1859cb50a3b5b3b60347d1a1d8321a1063ff"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-stipendio-persistenza.cjs",
+    "sha256": "7c1d14adaf988269ec1e9bbfac96b11eabd0922bc9839334d6447ba0893c0dc9",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-stipendio-persistenza.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-stipendio-persistenza.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-stipendio-persistenza.cjs",
+        "sha256": "7c1d14adaf988269ec1e9bbfac96b11eabd0922bc9839334d6447ba0893c0dc9"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-stipendio-persistenza.cjs",
+        "sha256": "7c1d14adaf988269ec1e9bbfac96b11eabd0922bc9839334d6447ba0893c0dc9"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-straordinari-gpg.cjs",
+    "sha256": "e64c2b4511cc4e8eb48bc291a96fa1b55daab4b7756218eb58c428b3b936d6fb",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-straordinari-gpg.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-straordinari-gpg.cjs",
+        "sha256": "e64c2b4511cc4e8eb48bc291a96fa1b55daab4b7756218eb58c428b3b936d6fb"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-straordinari-gpg.cjs",
+        "sha256": "1be0b526ae59304aff8554f04cc9dc7a0742fbc0d66b6444f4f0596edbb776cb"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-straordinari-manuali.cjs",
+    "sha256": "8e0f669130cb24403b04c398737b1f50868aeb878de73ea31c27a3718463e5f7",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-straordinari-manuali.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-straordinari-manuali.cjs",
+        "sha256": "8e0f669130cb24403b04c398737b1f50868aeb878de73ea31c27a3718463e5f7"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-straordinari-manuali.cjs",
+        "sha256": "95c10c943818740e0f82aca1223e5e8210a204d612248a91faec21461a61e39e"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-temi-home.cjs",
+    "sha256": "d035bb83106867894f1c57996971ca3052b7804d6cc9a1beca6dce7856e2dadb",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-temi-home.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-temi-home.cjs",
+        "sha256": "d035bb83106867894f1c57996971ca3052b7804d6cc9a1beca6dce7856e2dadb"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-temi-home.cjs",
+        "sha256": "bca1be991b2e361d0395c00205cd6b52b427030a90a5aef98988e694975bcc0d"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-temi.cjs",
+    "sha256": "5dc26f46c0d806dd12515ff4efd4c31b06c7e72bef747bd3283a00e1ab68aeb2",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-temi.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-temi.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-temi.cjs",
+        "sha256": "5dc26f46c0d806dd12515ff4efd4c31b06c7e72bef747bd3283a00e1ab68aeb2"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-temi.cjs",
+        "sha256": "5dc26f46c0d806dd12515ff4efd4c31b06c7e72bef747bd3283a00e1ab68aeb2"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-theme-effects.cjs",
+    "sha256": "b4588b3066c511d8462208261c1664395f4fd1f1d0d7ba89a72eaefeb58e4337",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-theme-effects.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-theme-effects.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-theme-effects.cjs",
+        "sha256": "b4588b3066c511d8462208261c1664395f4fd1f1d0d7ba89a72eaefeb58e4337"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-theme-effects.cjs",
+        "sha256": "b4588b3066c511d8462208261c1664395f4fd1f1d0d7ba89a72eaefeb58e4337"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-turni-condivisi-reali.cjs",
+    "sha256": "3364edd5ea4a4ff91817a041433cb1fe72d3bb965fd32fd533b35f0ddd42ac49",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-turni-condivisi-reali.cjs",
+        "sha256": "661518e3b74f38b8be37b4f5ffff572de85e6b99f02b95d5c6105d058c29ddba"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-turni-condivisi-reali.cjs",
+        "sha256": "a742aaeb56c6f5defecd49eaa13cfd345d2ab2e8a2319ee967cffc4e4ec0fb8e"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-turni-rapidi-anteprima.cjs",
+    "sha256": "5b875e47261a171fcaa999070ab161af8754db359cd8eb98af4222af69bb4d37",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-turni-rapidi-anteprima.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-turni-rapidi-anteprima.cjs",
+        "sha256": "5b875e47261a171fcaa999070ab161af8754db359cd8eb98af4222af69bb4d37"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-turni-rapidi-anteprima.cjs",
+        "sha256": "6312b8bb264add5f4b21c9c2316c2d8f1f66c080a498927f72eeb2d91a5cabf6"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-turni-rapidi-operazioni.cjs",
+    "sha256": "440851131dd597eae637620c6b8e97967928bc6c11dfd183b7bb98fd34c1718e",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-turni-rapidi-operazioni.cjs",
+        "sha256": "300ce430b68791757ee0ce48cb167d561b01c8dad7f6ad8c64c83bac337aa81a"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-turni-rapidi-operazioni.cjs",
+        "sha256": "3f1db161baa58abe6b6f6eb84b87b8e495051a27e82a7d767000ab3505687d1d"
+      }
+    ]
+  },
+  {
+    "file": "scripts/test-watch-turni.cjs",
+    "sha256": "f0c74525d774be33ea606f70158a9de078f7b3bee627c24b6740396a81f1e3ca",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/scripts/test-watch-turni.cjs",
+      "/workspaces/vigilanza-android-reale-test/scripts/test-watch-turni.cjs"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/scripts/test-watch-turni.cjs",
+        "sha256": "f0c74525d774be33ea606f70158a9de078f7b3bee627c24b6740396a81f1e3ca"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/scripts/test-watch-turni.cjs",
+        "sha256": "f0c74525d774be33ea606f70158a9de078f7b3bee627c24b6740396a81f1e3ca"
+      }
+    ]
+  },
+  {
+    "file": "settingsOptions.ts",
+    "sha256": "c38d897e1c0287c071068d4d86758f6a303115baf149e95fb83c3d156fa23ebf",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/settingsOptions.ts",
+      "/workspaces/vigilanza-android-reale-test/settingsOptions.ts"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/settingsOptions.ts",
+        "sha256": "c38d897e1c0287c071068d4d86758f6a303115baf149e95fb83c3d156fa23ebf"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/settingsOptions.ts",
+        "sha256": "c38d897e1c0287c071068d4d86758f6a303115baf149e95fb83c3d156fa23ebf"
+      }
+    ]
+  },
+  {
+    "file": "socialOptions.ts",
+    "sha256": "352d9997710f173cb3c2fe879d4ae241cb8e05605ecba0a91b0633ae02a76a58",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/socialOptions.ts",
+        "sha256": "16cf488a4f5328221a58730eec4e64df7434a0db5efe4956cc9be530521bf872"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/socialOptions.ts",
+        "sha256": "16cf488a4f5328221a58730eec4e64df7434a0db5efe4956cc9be530521bf872"
+      }
+    ]
+  },
+  {
+    "file": "stipendioCalcoli.js",
+    "sha256": "272813ef4527b374406e10c35e0e702f0a03e3faf12b57220510b57db18a0ee7",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/stipendioCalcoli.js",
+      "/workspaces/vigilanza-android-reale-test/stipendioCalcoli.js",
+      "../official-working/stipendioCalcoli.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/stipendioCalcoli.js",
+        "sha256": "272813ef4527b374406e10c35e0e702f0a03e3faf12b57220510b57db18a0ee7"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/stipendioCalcoli.js",
+        "sha256": "272813ef4527b374406e10c35e0e702f0a03e3faf12b57220510b57db18a0ee7"
+      },
+      {
+        "source": "../official-working/stipendioCalcoli.js",
+        "sha256": "272813ef4527b374406e10c35e0e702f0a03e3faf12b57220510b57db18a0ee7"
+      }
+    ]
+  },
+  {
+    "file": "straordinariGpg.js",
+    "sha256": "1b126d992c203bee1be237b921509272d64b2b20be0b1ef2ac1ae69e0a0a10e0",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/straordinariGpg.js",
+      "/workspaces/vigilanza-android-reale-test/straordinariGpg.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/straordinariGpg.js",
+        "sha256": "1b126d992c203bee1be237b921509272d64b2b20be0b1ef2ac1ae69e0a0a10e0"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/straordinariGpg.js",
+        "sha256": "1b126d992c203bee1be237b921509272d64b2b20be0b1ef2ac1ae69e0a0a10e0"
+      }
+    ]
+  },
+  {
+    "file": "straordinariManuali.js",
+    "sha256": "cc0b5d4e1a3f7c848b9c5cd235f1a711dd94f63016672c4076e3a9922dec04e6",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/straordinariManuali.js",
+      "/workspaces/vigilanza-android-reale-test/straordinariManuali.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/straordinariManuali.js",
+        "sha256": "cc0b5d4e1a3f7c848b9c5cd235f1a711dd94f63016672c4076e3a9922dec04e6"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/straordinariManuali.js",
+        "sha256": "cc0b5d4e1a3f7c848b9c5cd235f1a711dd94f63016672c4076e3a9922dec04e6"
+      }
+    ]
+  },
+  {
+    "file": "temaSchermate.js",
+    "sha256": "eca44b4f888f5fca285688c58ec688d635b3d3aa80566fba207993408ea4ce95",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/temaSchermate.js",
+      "/workspaces/vigilanza-android-reale-test/temaSchermate.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/temaSchermate.js",
+        "sha256": "eca44b4f888f5fca285688c58ec688d635b3d3aa80566fba207993408ea4ce95"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/temaSchermate.js",
+        "sha256": "eca44b4f888f5fca285688c58ec688d635b3d3aa80566fba207993408ea4ce95"
+      }
+    ]
+  },
+  {
+    "file": "temi.js",
+    "sha256": "72593534e58ad18e90bff43d098594ea654e65ab6652c91e083372687a1f32fb",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/temi.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/temi.js",
+        "sha256": "72593534e58ad18e90bff43d098594ea654e65ab6652c91e083372687a1f32fb"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/temi.js",
+        "sha256": "b8b9c72f20515ca147f0c5ff5a5cbb82dc860e1ed2147f208cf73e9fb743a5a1"
+      }
+    ]
+  },
+  {
+    "file": "themeDecorationsModel.js",
+    "sha256": "4d7b7d49e1bf539033e6fb47638bba9bbd076b92b4cb908c9f9b38971210e990",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/themeDecorationsModel.js",
+        "sha256": "9930848faf9357766c8c6044582e220537a35cad3357e2309fcd9356d87bf433"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/themeDecorationsModel.js",
+        "sha256": "9930848faf9357766c8c6044582e220537a35cad3357e2309fcd9356d87bf433"
+      }
+    ]
+  },
+  {
+    "file": "turniApi.js",
+    "sha256": "8fc4c456dd0e253b7f42ccfd38e35c96da314c520522fc3e4a2b4c7436ed009b",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/turniApi.js",
+        "sha256": "036fc0ebb2229315e8764913ac5535efa1e863c3bb5f328088054b8f75f52e24"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/turniApi.js",
+        "sha256": "a765fdce22ac24ca3a0942c193b04469299ba5b00350c4713f13397c2f0528eb"
+      }
+    ]
+  },
+  {
+    "file": "turniCondivisiModel.js",
+    "sha256": "7c55ca8c9591675209b406a5eaf834c3b6cb5cba0e4603de85a3e20edccda12d",
+    "identicalSources": [],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/turniCondivisiModel.js",
+        "sha256": "9ed237289938d5062deddd01f5ae94412c5f6bd879a3217088376485f28bbf19"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/turniCondivisiModel.js",
+        "sha256": "9ed237289938d5062deddd01f5ae94412c5f6bd879a3217088376485f28bbf19"
+      }
+    ]
+  },
+  {
+    "file": "turniCondivisiPresentazione.js",
+    "sha256": "05f0dc0e40def28aa5bdddb6e87397eea27ff34a01b1197deff902964fc375c0",
+    "identicalSources": [
+      "/workspaces/vigilanza-android-reale-test/turniCondivisiPresentazione.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/turniCondivisiPresentazione.js",
+        "sha256": "05f0dc0e40def28aa5bdddb6e87397eea27ff34a01b1197deff902964fc375c0"
+      }
+    ]
+  },
+  {
+    "file": "turniRete.js",
+    "sha256": "6280dcde1386982c6f5416620c674a2997980b3b39d06ea13f04634be219655b",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/turniRete.js",
+      "/workspaces/vigilanza-android-reale-test/turniRete.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/turniRete.js",
+        "sha256": "6280dcde1386982c6f5416620c674a2997980b3b39d06ea13f04634be219655b"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/turniRete.js",
+        "sha256": "6280dcde1386982c6f5416620c674a2997980b3b39d06ea13f04634be219655b"
+      }
+    ]
+  },
+  {
+    "file": "watchTurni.js",
+    "sha256": "49c2f8d56436e76a29edcbeeb48e724778d072eaee1a853c695ab53169c9e46a",
+    "identicalSources": [
+      "/workspaces/vigilanza-ios-reale-test/watchTurni.js",
+      "/workspaces/vigilanza-android-reale-test/watchTurni.js"
+    ],
+    "sourceVariants": [
+      {
+        "source": "/workspaces/vigilanza-ios-reale-test/watchTurni.js",
+        "sha256": "49c2f8d56436e76a29edcbeeb48e724778d072eaee1a853c695ab53169c9e46a"
+      },
+      {
+        "source": "/workspaces/vigilanza-android-reale-test/watchTurni.js",
+        "sha256": "49c2f8d56436e76a29edcbeeb48e724778d072eaee1a853c695ab53169c9e46a"
+      }
+    ]
+  }
+]

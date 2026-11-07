@@ -1,0 +1,16 @@
+{
+  "directory": "/workspaces/apk-android/recupero-ufficiale-20261107/bundle-android-delivery",
+  "platform": "android",
+  "format": "Hermes bytecode",
+  "sourceModules": 1084,
+  "requiredRuntimeSourcesMatchCheckout": true,
+  "experimentalModules": [],
+  "bundleSha256": "3ac31dd2c41641a9e42d6f83953aa4ced5eaf416411f57b4ff49fcbf9ac0f6a1",
+  "sourceMapSha256": "4d069524b3c828ad2a75b3a1deb1b6da527d72e74efd8d412c401d5ba8936257",
+  "officialVersion": "1.0.4",
+  "sourceHash": "af77c156f6615b94",
+  "salaryEngine": "legacy",
+  "usesFixturePublicKey": true,
+  "publishable": false,
+  "nativeDeviceTest": false
+}
