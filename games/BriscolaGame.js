@@ -12,6 +12,8 @@ import {
 } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import NapoletanaCard from './NapoletanaCard';
+import BriscolaPlayLayout from './BriscolaPlayLayout';
+
 import {
   cartaVincenteBriscola,
   creaMazzoBriscola,
@@ -521,6 +523,26 @@ export default function BriscolaGame({ onBack }) {
     return 'PAREGGIO';
   };
 
+
+  if (fase !== 'fine') {
+    return (
+      <BriscolaPlayLayout
+        onBack={esci}
+        onRestart={nuovaPartita}
+        briscola={briscola}
+        mazzo={mazzo}
+        manoCpu={manoCpu}
+        manoGiocatore={manoGiocatore}
+        cartaCpu={cartaCpu}
+        cartaGiocatore={cartaGiocatore}
+        puntiCpu={puntiCpu}
+        puntiGiocatore={puntiGiocatore}
+        messaggio={messaggio}
+        fase={fase}
+        onPlay={giocaCartaGiocatore}
+      />
+    );
+  }
 
   return (
     <SafeAreaView
