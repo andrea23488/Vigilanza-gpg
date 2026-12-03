@@ -32,7 +32,10 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.vigilanzagpg.app"
+      "package": "com.vigilanzagpg.app",
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -60,7 +63,15 @@
           "faceIDPermission": "Vigilanza GPG usa Face ID per proteggere l’accesso alla tua sessione quando scegli di abilitarlo."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Vigilanza GPG accede alla libreria foto per consentirti di scegliere immagini da utilizzare nell’app.",
+          "savePhotosPermission": "Vigilanza GPG salva nelle foto la locandina che scegli di conservare.",
+          "granularPermissions": []
+        }
+      ]
     ],
     "scheme": "vigilanzagpg"
   }

@@ -1,3 +1,4 @@
+import FraseDelGiorno from './passatempo/FraseDelGiorno';
 import { useMinigameBack, useGameTimers } from './games/useMinigameLifecycle';
 import FeedbackScreen from './FeedbackScreen';
 import SpacePatrolGame from './games/SpacePatrolGame';
@@ -14362,6 +14363,8 @@ if (screen === 'configuraStipendio') {
             Cinque piccoli giochi, zero stress.
           </Text>
         </View>
+
+        <FraseDelGiorno palette={paletteHome} />
 
         <View
           style={{

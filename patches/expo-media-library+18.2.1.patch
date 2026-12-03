@@ -1,0 +1,10 @@
+diff --git a/node_modules/expo-media-library/android/src/main/java/expo/modules/medialibrary/MediaLibraryModule.kt b/node_modules/expo-media-library/android/src/main/java/expo/modules/medialibrary/MediaLibraryModule.kt
+--- a/node_modules/expo-media-library/android/src/main/java/expo/modules/medialibrary/MediaLibraryModule.kt
++++ b/node_modules/expo-media-library/android/src/main/java/expo/modules/medialibrary/MediaLibraryModule.kt
+@@ -389,4 +389,5 @@
+-  private fun hasWritePermissions() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
++  // Asset creation uses MediaStore from API 30 and can write new files without storage permission.
++  private fun hasWritePermissions() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+     false
+   } else {
+     appContext.permissions
