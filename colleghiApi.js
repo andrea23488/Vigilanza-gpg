@@ -12,6 +12,13 @@ async function getCurrentUser() {
   return session.user;
 }
 
+function inviaPushCollegamento(tipo, id) {
+  // Una richiesta già salvata resta valida se il trasporto push non è disponibile.
+  Promise.resolve().then(() => supabase.functions.invoke('send-push', { body: { tipo, id } }))
+    .then(({ error }) => { if (error) console.log('Push collegamento non inviata:', tipo); })
+    .catch(() => console.log('Push collegamento non inviata:', tipo));
+}
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -325,6 +332,10 @@ async function inserisciRichiestaCollega(user, profiloCollega) {
   if (error?.code === '23505') throw new Error('Esiste già un collegamento o una richiesta.');
   if (error) throw error;
 
+  if (data?.id == null || data.stato !== 'in_attesa') {
+    throw new Error('Invio non confermato. Aggiorna i collegamenti.');
+  }
+  inviaPushCollegamento('richiesta_collega', data.id);
   return { ...data, profilo: profiloCollega, altro_user_id: collegaId, ricevuta: false };
 }
 
@@ -352,23 +363,28 @@ export async function accettaCollega(idRelazione) {
     .eq('collega_id', user.id)
     .eq('stato', 'in_attesa')
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
+  if (data?.id == null || data.stato !== 'accettato') throw new Error('La richiesta non è più pendente.');
+  inviaPushCollegamento('collega_accettato', data.id);
   return data;
 }
 
 export async function rifiutaCollega(idRelazione) {
   const user = await getCurrentUser();
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('colleghi')
     .delete()
     .eq('id', idRelazione)
     .eq('collega_id', user.id)
-    .eq('stato', 'in_attesa');
+    .eq('stato', 'in_attesa')
+    .select('id')
+    .maybeSingle();
 
   if (error) throw error;
+  if (data?.id == null) throw new Error('La richiesta non è più pendente.');
   return true;
 }
 

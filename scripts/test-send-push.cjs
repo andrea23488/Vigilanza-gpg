@@ -9,8 +9,13 @@ const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS },
 }).outputText;
 
-function handlerFor({ gameStatus = 'in_attesa', authenticated = true } = {}) {
+const alice = '11111111-1111-4111-8111-111111111111';
+const bea = '22222222-2222-4222-8222-222222222222';
+
+function handlerFor({ gameStatus = 'in_attesa', authenticated = true, userId = 'a',
+  stato = 'in_attesa', bloccato = false } = {}) {
   const calls = [];
+  const inoltri = new Set();
   const records = {
     profili: { nome: 'Test' },
     consegne_servizio: { id: 7, mittente_id: 'a', destinatario_id: 'b' },
@@ -19,14 +24,26 @@ function handlerFor({ gameStatus = 'in_attesa', authenticated = true } = {}) {
       stato: gameStatus, turno_user_id: 'b',
     },
     push_tokens: [{ expo_token: 'fixture' }],
+    colleghi: { id: 7, user_id: alice, collega_id: bea, stato },
+    utenti_bloccati: bloccato ? [{ id: 9 }] : [],
+    push_collegamenti_inoltri: [],
   };
   const admin = {
-    auth: { getUser: async () => ({ data: { user: authenticated ? { id: 'a' } : null } }) },
+    auth: { getUser: async () => ({ data: { user: authenticated ? { id: userId } : null } }) },
     from(table) {
       assert.ok(Object.hasOwn(records, table), table);
       calls.push(['table', table]);
       const query = {
         select: () => query,
+        or: () => query,
+        limit: async () => ({ data: records[table] }),
+        insert: async row => {
+          assert.equal(table, 'push_collegamenti_inoltri');
+          const chiave = row.tipo + ':' + row.richiesta_id;
+          if (inoltri.has(chiave)) return { error: { code: '23505' } };
+          inoltri.add(chiave);
+          return {};
+        },
         eq: (...args) => { calls.push(['eq', ...args]); return query; },
         maybeSingle: async () => ({ data: records[table] }),
         then: resolve => resolve({ data: records[table] }),
@@ -81,4 +98,42 @@ test('consegne, inviti e turni multiplayer mantengono le push operative', async 
     assert.equal(sends[0][2][0].data.tipo, tipo);
     assert.equal(sends[0][2][0].data[tipo === 'consegna' ? 'consegnaId' : 'partitaId'], '7');
   }
+});
+
+test('richiesta e accettazione inviano al collega giusto una volta sola', async () => {
+  for (const [tipo, userId, destinatarioId, stato, titolo, body] of [
+    ['richiesta_collega', alice, bea, 'in_attesa', 'Nuova richiesta di collegamento',
+      'Test ti ha inviato una richiesta di collegamento. Apri l’app per accettare o rifiutare.'],
+    ['collega_accettato', bea, alice, 'accettato', 'Richiesta di collegamento accettata',
+      'Test ha accettato la tua richiesta di collegamento.'],
+  ]) {
+    const { request, calls } = handlerFor({ userId, stato });
+    const [prima, seconda] = await Promise.all([request({ tipo, id: 7 }), request({ tipo, id: 7 })]);
+    const conteggi = await Promise.all([prima.json(), seconda.json()]);
+    assert.deepEqual(conteggi.map(c => c.inviate).sort(), [0, 1]);
+    const push = calls.filter(c => c[0] === 'push');
+    assert.equal(push.length, 1);
+    assert.deepEqual(push[0][2][0], {
+      to: 'fixture', sound: 'default', title: titolo, body, priority: 'high', channelId: 'default',
+      data: { tipo, richiestaId: '7', destinatarioId },
+    });
+    assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'user_id' && c[2] === destinatarioId));
+  }
+});
+
+test('la push esige attore e stato giusti, rispetta i blocchi e non prevede il rifiuto', async () => {
+  for (const [tipo, userId, stato, status] of [
+    ['richiesta_collega', bea, 'in_attesa', 403],
+    ['richiesta_collega', alice, 'accettato', 403],
+    ['collega_accettato', bea, 'in_attesa', 403],
+    ['collega_accettato', alice, 'accettato', 403],
+    ['collega_rifiutato', bea, 'in_attesa', 400],
+  ]) {
+    const { request, calls } = handlerFor({ userId, stato });
+    assert.equal((await request({ tipo, id: 7 })).status, status);
+    assert.ok(!calls.some(c => c[0] === 'push' || c[1] === 'push_collegamenti_inoltri'));
+  }
+  const bloccato = handlerFor({ userId: alice, bloccato: true });
+  assert.equal((await (await bloccato.request({ tipo: 'richiesta_collega', id: 7 })).json()).inviate, 0);
+  assert.ok(!bloccato.calls.some(c => c[0] === 'push'));
 });

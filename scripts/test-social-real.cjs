@@ -6,7 +6,7 @@ function load(file,imports){const exports={};vm.runInNewContext(ts.transpileModu
 test('destinazioni Social reali e ritorno Home senza scritture',async()=>{
  const a=app.indexOf("  if (screen === 'social') {"),b=app.indexOf('  /* Home isolata:',a);
  const calls=[];
- const env={screen:'social',paletteHome:{},SocialScreen:'social',ColleghiSocialScreen:'colleghi',React:{createElement:(type,props)=>({type,props})},setScreen:x=>calls.push(x),setOrigineSocial:x=>calls.push(x),aggiornaColleghi:async()=>{},Alert:{alert:()=>{}},colleghi:[],loadingColleghi:false,cercaPaginaColleghi:()=>{},utenteAutenticato:{id:"me"},aggiornaColleghiSocial:async()=>{},setCollegaSelezionato:x=>calls.push(x)};
+ const env={screen:'social',paletteHome:{},SocialScreen:'social',ColleghiSocialScreen:'colleghi',React:{createElement:(type,props)=>({type,props})},setScreen:x=>calls.push(x),setOrigineSocial:x=>calls.push(x),aggiornaColleghi:async()=>{},Alert:{alert:()=>{}},colleghi:[],loadingColleghi:false,cercaPaginaColleghi:()=>{},utenteAutenticato:{id:"me"},aggiornaRichieste:async()=>{},chiediConferma:()=>{},setCollegaSelezionato:x=>calls.push(x)};
  vm.createContext(env);vm.runInContext(require('@babel/core').transformSync(`function render(){${app.slice(a,b)}}`,{babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx']}).code,env);
  const r=env.render();r.props.onSelect('chat');assert.deepEqual(calls,[]);for(const id of ['shared-shifts','colleague-profiles','find-colleague'])r.props.onSelect(id);
  assert.deepEqual(calls,['calendarioColleghi','profiliSocial','cercaCollegaSocial']);r.props.onBack();assert.deepEqual(calls.slice(-2),[false,'home']);
@@ -26,7 +26,7 @@ test('UI reale riusa layout approvato, tema globale e azioni dal Social',()=>{
  assert.doesNotMatch(social,/DEMO|useDemoTheme|SocialDemoDetail|homePreview/);
  assert.match(social,/paletteHome \|\| PALETTE_ORIGINALE/);
  assert.match(ui,/c\.stato === 'accettato'/);assert.match(ui,/keyExtractor/);
- assert.match(ui,/request.current/);assert.match(ui,/onAggiungi\(id\)/);
+ assert.match(ui,/request.current/);assert.match(ui,/onAggiungi\(profilo\)/);
  assert.match(ui,/onAccetta\(relazione\)/);assert.match(ui,/onRifiuta\(relazione\)/);
  assert.doesNotMatch(ui,/Gestione colleghi originale|ID:|supabase|inviaMessaggio/);
  for(const marker of ["if (screen === 'calendarioColleghi') {","if (screen === 'colleghi') {"]){const a=app.indexOf(marker);assert.match(app.slice(a,a+1800),/origineSocial \? 'social' : 'home'/);}
@@ -76,8 +76,10 @@ test('ricerca e collegamento fra due account con la stessa relazione e le notifi
   const relazioni = [];
   let utente = a;
   let inserimenti = 0;
+  const push = [];
   const supabase = {
     auth: { getSession: async () => ({ data: { session: { user: { id: utente } } } }) },
+    functions: { invoke: async (name, { body }) => { push.push([name, body.tipo]); return {}; } },
     from(table) {
       let rows = table === 'profili' ? profili : table === 'colleghi' ? relazioni : [];
       let modifica;
@@ -106,7 +108,7 @@ test('ricerca e collegamento fra due account con la stessa relazione e le notifi
           modifica = () => rows.forEach(riga => relazioni.splice(relazioni.indexOf(riga), 1));
           return this;
         },
-        maybeSingle: async () => ({ data: rows[0] || null }),
+        maybeSingle: async () => { const data = rows[0] || null; modifica?.(); return { data }; },
         single: async () => ({ data: modifica?.() || rows[0] }),
         limit: async () => ({ data: rows }),
         then(resolve) { modifica?.(); resolve({ data: rows }); },
@@ -134,6 +136,7 @@ test('ricerca e collegamento fra due account con la stessa relazione e le notifi
   await assert.rejects(api.richiediCollegamento(a), /già/);
   await api.rifiutaCollega(ricevuta.id);
   assert.equal((await api.caricaColleghi()).length, 0);
+  assert.deepEqual(push, [['send-push', 'richiesta_collega']]);
 
   utente = a;
   const inviata = await api.richiediCollegamento(b);
@@ -146,6 +149,11 @@ test('ricerca e collegamento fra due account con la stessa relazione e le notifi
   const [collega] = await api.caricaColleghi();
   assert.equal(collega.profilo.nome, 'Bea');
   assert.equal(collega.stato, 'accettato');
+  assert.deepEqual(push, [['send-push', 'richiesta_collega'], ['send-push', 'richiesta_collega'], ['send-push', 'collega_accettato']]);
+  utente = b;
+  await assert.rejects(api.accettaCollega(inviata.id), /non è più pendente/);
+  await assert.rejects(api.rifiutaCollega(inviata.id), /non è più pendente/);
+  assert.equal(push.length, 3);
 });
 
 test('schermata ricerca con debounce, risultati obsoleti ignorati e azioni per stato', async () => {
@@ -208,7 +216,7 @@ test('schermata ricerca con debounce, risultati obsoleti ignorati e azioni per s
   const props = {
     ricerca: true, colleghi: [], utenteId: 'me', onBack() {}, onAggiorna: async () => {},
     cerca: q => new Promise(resolve => ricerche.push({ q, resolve })),
-    onAggiungi: id => azioni.push(['aggiungi', id]),
+    onAggiungi: profilo => azioni.push(['aggiungi', profilo.user_id]),
     onAccetta: c => azioni.push(['accetta', c.id]),
     onRifiuta: c => azioni.push(['rifiuta', c.id]),
   };

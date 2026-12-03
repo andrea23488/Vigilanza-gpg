@@ -22,7 +22,7 @@ function mount(overrides = {}) {
     setRitornoListaTurni: value => calls.push(['ritornoListaTurni',value]), setRitornoAspetto: value => calls.push(['ritornoAspetto',value]), setOrigineSocial: value => calls.push(value), setScreen: value => calls.push(value), apriProfilo: () => calls.push('profilo-originale'),
     aggiornaColleghi: async () => calls.push('aggiorna-colleghi'),
     caricaColleghi: async () => [{id:'r',stato:'in_attesa',ricevuta:true}], riepilogoRichiesteColleghi: rows => ({richieste:rows.length}), caricaConsegneRicevute: async () => ['consegna'],
-    setNotificheColleghi: value => calls.push(value.richieste), setConsegneRicevute: value => calls.push(value[0]),
+    setColleghi: value => calls.push(value.length), setConsegneRicevute: value => calls.push(value[0]),
     ...overrides,
   };
   vm.createContext(env);

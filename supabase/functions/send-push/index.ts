@@ -55,11 +55,12 @@ Deno.serve(async (req) => {
       return json({ success: true, inviate: 0 })
     }
 
-    if (!input || (tipo !== 'consegna' && tipo !== 'sfida_gioco' && tipo !== 'turno_gioco')) {
+    const collegamento = tipo === 'richiesta_collega' || tipo === 'collega_accettato'
+    if (!input || (!collegamento && tipo !== 'consegna' && tipo !== 'sfida_gioco' && tipo !== 'turno_gioco')) {
       return json({ error: 'Tipo push non valido' }, 400)
     }
 
-    if (input.id === undefined || input.id === null || String(input.id).trim() === '') {
+    if ((typeof input.id !== 'string' && typeof input.id !== 'number') || String(input.id).trim() === '') {
       return json({ error: 'ID mancante' }, 400)
     }
 
@@ -77,7 +78,33 @@ Deno.serve(async (req) => {
     const nomeMittente =
       [profilo?.nome, profilo?.cognome].filter(Boolean).join(' ') || 'Un collega'
 
-    if (tipo === 'consegna') {
+    if (collegamento) {
+      const { data: record, error } = await admin.from('colleghi')
+        .select('id, user_id, collega_id, stato').eq('id', input.id).maybeSingle()
+      if (error || !record) return json({ error: 'Richiesta non disponibile' }, 404)
+
+      const richiesta = tipo === 'richiesta_collega'
+      const autore = richiesta ? record.user_id : record.collega_id
+      const stato = richiesta ? 'in_attesa' : 'accettato'
+      if (String(autore) !== String(user.id) || record.stato !== stato) {
+        return json({ error: 'Operazione non autorizzata' }, 403)
+      }
+      destinatarioId = String(richiesta ? record.collega_id : record.user_id)
+      if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(destinatarioId) || destinatarioId === user.id) {
+        return json({ error: 'Destinatario non valido' }, 400)
+      }
+
+      const { data: blocchi, error: erroreBlocchi } = await admin.from('utenti_bloccati')
+        .select('id').or(`and(bloccante_id.eq.${user.id},bloccato_id.eq.${destinatarioId}),and(bloccante_id.eq.${destinatarioId},bloccato_id.eq.${user.id})`)
+        .limit(1)
+      if (erroreBlocchi) throw erroreBlocchi
+      if (blocchi?.length) return json({ success: true, inviate: 0 })
+
+      titolo = richiesta ? 'Nuova richiesta di collegamento' : 'Richiesta di collegamento accettata'
+      corpo = richiesta ? `${nomeMittente} ti ha inviato una richiesta di collegamento. Apri l’app per accettare o rifiutare.`
+        : `${nomeMittente} ha accettato la tua richiesta di collegamento.`
+      data = { tipo, richiestaId: String(record.id), destinatarioId }
+    } else if (tipo === 'consegna') {
       const { data: record, error } = await admin
         .from('consegne_servizio')
         .select('id, mittente_id, destinatario_id')
@@ -181,6 +208,14 @@ Deno.serve(async (req) => {
       return json({ success: true, inviate: 0 })
     }
 
+    if (collegamento) {
+      // Una sola chiamata può inoltrare questo evento, anche con invocazioni simultanee.
+      const { error } = await admin.from('push_collegamenti_inoltri')
+        .insert({ tipo, richiesta_id: data.richiestaId })
+      if (error?.code === '23505') return json({ success: true, inviate: 0 })
+      if (error) throw error
+    }
+
     const messaggi = dispositivi.map((d) => ({
       to: d.expo_token,
       sound: 'default',
@@ -188,6 +223,7 @@ Deno.serve(async (req) => {
       body: corpo,
       data,
       priority: 'high',
+      ...(collegamento ? { channelId: 'default' } : {}),
     }))
 
     const expoHeaders: Record<string, string> = {

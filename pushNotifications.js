@@ -123,25 +123,27 @@ export async function disattivaPushDispositivo() {
   }
 }
 
+const tapCollegamentiGestiti = new Set();
+
 export function ascoltaTapNotifiche(onApri) {
-  const gestisci = (response) => {
-    if (notificaMessaggisticaPrivata(response?.notification)) return;
-    const dati = response?.notification?.request?.content?.data;
-    if (dati && typeof onApri === 'function') {
-      onApri(dati);
+  let attivo = true;
+  const gestisci = response => {
+    if (!attivo || notificaMessaggisticaPrivata(response?.notification)) return;
+    const richiesta = response?.notification?.request;
+    const dati = richiesta?.content?.data;
+    if (!dati || typeof onApri !== 'function') return;
+
+    if ((dati.tipo === 'richiesta_collega' || dati.tipo === 'collega_accettato') && richiesta.identifier) {
+      if (tapCollegamentiGestiti.has(richiesta.identifier)) return;
+      tapCollegamentiGestiti.add(richiesta.identifier);
     }
+    onApri(dati);
   };
 
-  const subscription =
-    Notifications.addNotificationResponseReceivedListener(gestisci);
-
+  const subscription = Notifications.addNotificationResponseReceivedListener(gestisci);
   Notifications.getLastNotificationResponseAsync()
-    .then((response) => {
-      if (response) gestisci(response);
-    })
-    .catch((error) => {
-      console.log('Errore lettura notifica iniziale:', error);
-    });
+    .then(gestisci)
+    .catch(error => console.log('Errore lettura notifica iniziale:', error));
 
-  return () => subscription.remove();
+  return () => { attivo = false; subscription.remove(); };
 }

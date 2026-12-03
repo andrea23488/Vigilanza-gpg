@@ -2,11 +2,12 @@ import { registerRootComponent } from 'expo';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeEffectsProvider } from './ThemeEffects';
 import App from './App';
+import { PopupColleghiProvider } from './PopupColleghi';
 
 function Root() {
   return (
     <SafeAreaProvider>
-      <ThemeEffectsProvider><App /></ThemeEffectsProvider>
+      <ThemeEffectsProvider><PopupColleghiProvider><App /></PopupColleghiProvider></ThemeEffectsProvider>
     </SafeAreaProvider>
   );
 }

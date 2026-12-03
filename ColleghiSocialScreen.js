@@ -172,7 +172,7 @@ export default function ColleghiSocialScreen({
       } else if (relazione?.stato === 'in_attesa') {
         azioni = <Text style={testoSecondario}>Richiesta inviata</Text>;
       } else {
-        azioni = <Pulsante label="Aggiungi" palette={palette} disabled={disabled} onPress={() => esegui(id, () => onAggiungi(id))} />;
+        azioni = <Pulsante label="Aggiungi" palette={palette} disabled={disabled} onPress={() => onAggiungi(profilo)} />;
       }
     }
     return <SchedaCollega profilo={profilo || {}} palette={palette}

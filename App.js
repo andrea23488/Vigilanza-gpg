@@ -10,6 +10,7 @@ import SettingsScreen, { SettingsDetailScreen } from './SettingsScreen';
 import { BiometriaImpostazioni, LegaleAssistenzaImpostazioni } from './ImpostazioniOriginali';
 import SocialScreen from './SocialScreen';
 import ColleghiSocialScreen from './ColleghiSocialScreen';
+import { useRichiesteColleghi } from './useRichiesteColleghi';
 import HomeScreen from './HomeScreen';
 import CalendarScreen from './CalendarScreen';
 import { creaCoordinatoreTurniRapidi } from './turniRapidiOperazioni';
@@ -89,11 +90,8 @@ import { caricaProfiloUtente, salvaProfiloUtente, caricaFotoProfilo, eliminaFoto
 import {
   caricaColleghi,
   cercaPaginaColleghi,
-  richiediCollegamento,
   aggiungiCollega,
   rimuoviCollega,
-  accettaCollega,
-  rifiutaCollega,
   bloccaUtente,
   sbloccaUtente,
   utenteBloccato,
@@ -101,7 +99,7 @@ import {
   segnalaUtente,
 } from './colleghiApi';
 import { caricaColleghiInServizio } from './servizioApi';
-import React, { useRef, useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import SchedaPostoScreen from './SchedaPostoScreen';
 import PostiSalvatiScreen from './PostiSalvatiScreen';
 import CalendarioColleghiScreen from './CalendarioColleghiScreen';
@@ -541,77 +539,6 @@ export default function App() {
     if (!OFFLINE_TEST) return rimuoviNotifichePrivateConsegnate();
     return undefined;
   }, []);
-
-  useEffect(() => {
-    if (OFFLINE_TEST || !utenteAutenticato?.id) return undefined;
-
-    registraPushDispositivo().catch((error) => {
-      console.log('Registrazione push non disponibile:', error?.message || error);
-    });
-
-    const stop = ascoltaTapNotifiche(async (dati) => {
-      try {
-        if (dati?.tipo === 'consegna' && dati?.consegnaId) {
-          const { data: consegna, error } = await supabase
-            .from('consegne_servizio')
-            .select('*')
-            .eq('id', dati.consegnaId)
-            .eq('destinatario_id', utenteAutenticato.id)
-            .maybeSingle();
-
-          if (error) throw error;
-          if (!consegna) return;
-
-          const dettaglio = {
-            ...consegna,
-            nomeMittente: String(dati?.nomeMittente || 'Collega'),
-          };
-
-          setConsegnaSelezionata(dettaglio);
-
-          if (!consegna.letta) {
-            try {
-              await segnaConsegnaComeLetta(consegna.id);
-              setConsegneRicevute((prev) =>
-                prev.map((item) =>
-                  String(item.id) === String(consegna.id)
-                    ? {
-                        ...item,
-                        letta: true,
-                        letta_at: new Date().toISOString(),
-                      }
-                    : item
-                )
-              );
-            } catch (erroreLettura) {
-              console.log('Errore lettura consegna da push:', erroreLettura);
-            }
-          }
-
-          setScreen('dettaglioConsegna');
-          return;
-        }
-
-        if (
-          (dati?.tipo === 'sfida_gioco' || dati?.tipo === 'turno_gioco') &&
-          dati?.partitaId &&
-          (dati?.gioco === 'scopa' || dati?.gioco === 'briscola')
-        ) {
-          setPartitaOnlinePushId(String(dati.partitaId));
-          setScreen(
-            dati.gioco === 'scopa'
-              ? 'scopaOnline'
-              : 'briscolaOnline'
-          );
-          return;
-        }
-      } catch (error) {
-        console.log('Errore apertura notifica push:', error);
-      }
-    });
-
-    return stop;
-  }, [utenteAutenticato?.id]);
 
   // Agenda personale: separata dai turni di lavoro.
   const [impegniPersonali, setImpegniPersonali] = useState([]);
@@ -2207,38 +2134,6 @@ export default function App() {
   ]);
 
 
-    /* ===== LIVE CENTRO NOTIFICHE ===== */
-  useEffect(() => {
-    if (screen !== 'centroNotifiche') return;
-
-    let attivo = true;
-
-    const aggiornaCentroNotifiche = async () => {
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const mioId = sessionData?.session?.user?.id;
-
-        if (!mioId) return;
-
-        const listaColleghiNotifiche = await caricaColleghi();
-
-        if (!attivo) return;
-
-        setNotificheColleghi(riepilogoRichiesteColleghi(listaColleghiNotifiche));
-
-      } catch (error) {
-        console.log('ERRORE CENTRO NOTIFICHE:', error);
-      }
-    };
-
-    aggiornaCentroNotifiche();
-
-    return () => {
-      attivo = false;
-    };
-  }, [screen]);
-
-
   useEffect(() => {
     const caricaConfigurazioneStipendio = async () => {
       try {
@@ -2427,47 +2322,114 @@ if (dati.tariffaStraordinario != null) {
     caricaConfigurazioneStipendio();
   }, []);
   const [colleghi, setColleghi] = useState([]);
-
-
-  const [notificheColleghi, setNotificheColleghi] = useState({});
-  const [numeroNotifiche, setNumeroNotifiche] = useState(0);
+  const { chiediConferma, apriRichiesta, risolviRichiesta, aggiorna: aggiornaRichieste } = useRichiesteColleghi({
+    userId: OFFLINE_TEST ? null : utenteAutenticato?.id,
+    sbloccato: accessoTest && authInizializzata && biometriaInizializzata && (!biometriaAbilitata || biometriaSbloccata),
+    palette: paletteHome,
+    onLista: setColleghi,
+  });
+  const notificheColleghi = useMemo(() => riepilogoRichiesteColleghi(colleghi), [colleghi]);
+  const [numeroConsegneNonLette, setNumeroConsegneNonLette] = useState(0);
+  const numeroNotifiche = numeroConsegneNonLette + contaNotificheOperative([], colleghi);
 
   useEffect(() => {
-    if (OFFLINE_TEST) return;
+    if (OFFLINE_TEST || !utenteAutenticato?.id) return undefined;
     let attivo = true;
-
-  const aggiornaNumeroNotifiche = async () => {
-    try {
-      const [consegne, listaColleghi] =
-        await Promise.all([
-          caricaConsegneRicevute(),
-          caricaColleghi(),
-        ]);
-
-      const totale = contaNotificheOperative(consegne, listaColleghi);
-
-      if (attivo) {
-        setNumeroNotifiche(totale);
+    const aggiorna = async () => {
+      try {
+        const consegne = await caricaConsegneRicevute();
+        if (attivo) setNumeroConsegneNonLette(contaNotificheOperative(consegne));
+      } catch (error) {
+        console.log('Errore conteggio notifiche:', error);
       }
-    } catch (error) {
-      console.log(
-        'Errore conteggio notifiche:',
-        error
-      );
-    }
-  };
-
-    aggiornaNumeroNotifiche();
-
-    const timerNotifiche = setInterval(() => {
-      aggiornaNumeroNotifiche();
-    }, 4000);
-
-    return () => {
-      attivo = false;
-      clearInterval(timerNotifiche);
     };
-  }, []);
+    void aggiorna();
+    const timer = setInterval(aggiorna, 4000);
+    return () => { attivo = false; clearInterval(timer); };
+  }, [utenteAutenticato?.id]);
+
+  useEffect(() => {
+    if (OFFLINE_TEST || !utenteAutenticato?.id) return undefined;
+
+    registraPushDispositivo().catch((error) => {
+      console.log('Registrazione push non disponibile:', error?.message || error);
+    });
+
+    const stop = ascoltaTapNotifiche(async (dati) => {
+      try {
+        if (dati?.tipo === 'richiesta_collega') {
+          apriRichiesta(dati.richiestaId, dati.destinatarioId);
+          return;
+        }
+        if (dati?.tipo === 'collega_accettato') {
+          if (dati.destinatarioId === utenteAutenticato.id) {
+            void aggiornaRichieste().catch(() => {});
+            setScreen('profiliSocial');
+          }
+          return;
+        }
+        if (dati?.tipo === 'consegna' && dati?.consegnaId) {
+          const { data: consegna, error } = await supabase
+            .from('consegne_servizio')
+            .select('*')
+            .eq('id', dati.consegnaId)
+            .eq('destinatario_id', utenteAutenticato.id)
+            .maybeSingle();
+
+          if (error) throw error;
+          if (!consegna) return;
+
+          const dettaglio = {
+            ...consegna,
+            nomeMittente: String(dati?.nomeMittente || 'Collega'),
+          };
+
+          setConsegnaSelezionata(dettaglio);
+
+          if (!consegna.letta) {
+            try {
+              await segnaConsegnaComeLetta(consegna.id);
+              setConsegneRicevute((prev) =>
+                prev.map((item) =>
+                  String(item.id) === String(consegna.id)
+                    ? {
+                        ...item,
+                        letta: true,
+                        letta_at: new Date().toISOString(),
+                      }
+                    : item
+                )
+              );
+            } catch (erroreLettura) {
+              console.log('Errore lettura consegna da push:', erroreLettura);
+            }
+          }
+
+          setScreen('dettaglioConsegna');
+          return;
+        }
+
+        if (
+          (dati?.tipo === 'sfida_gioco' || dati?.tipo === 'turno_gioco') &&
+          dati?.partitaId &&
+          (dati?.gioco === 'scopa' || dati?.gioco === 'briscola')
+        ) {
+          setPartitaOnlinePushId(String(dati.partitaId));
+          setScreen(
+            dati.gioco === 'scopa'
+              ? 'scopaOnline'
+              : 'briscolaOnline'
+          );
+          return;
+        }
+      } catch (error) {
+        console.log('Errore apertura notifica push:', error);
+      }
+    });
+
+    return stop;
+  }, [utenteAutenticato?.id, apriRichiesta, aggiornaRichieste]);
+
   const [colleghiInServizio, setColleghiInServizio] = useState([]);
   const [collegaSelezionato, setCollegaSelezionato] = useState(null);
 
@@ -4580,12 +4542,6 @@ const cambiaStatoDotazione = (id, stato) => {
       setLoadingServizio(false);
     }
   }
-
-  const aggiornaColleghiSocial = useCallback(async () => {
-    if (OFFLINE_TEST) return;
-    const lista = await caricaColleghi();
-    setColleghi(lista);
-  }, []);
 
   async function aggiornaColleghi() {
     if (OFFLINE_TEST) return;
@@ -8921,9 +8877,8 @@ async function logout() {
                   [...new Set(nuoveNascoste)]
                 );
 
-                setNotificheColleghi({});
                 setConsegneRicevute([]);
-                setNumeroNotifiche(0);
+                setNumeroConsegneNonLette(0);
               } catch (error) {
                 console.log(
                   'Errore cancellazione Centro Notifiche:',
@@ -9084,9 +9039,7 @@ async function logout() {
                 key={String(n.id)}
                 activeOpacity={0.82}
                 onPress={() => {
-                  aggiornaColleghi()
-                    .catch(error => console.log('Errore aggiornamento richiesta collega:', error))
-                    .finally(() => setScreen('colleghi'));
+                  apriRichiesta(n.richiestaId, utenteAutenticato?.id);
                 }}
               style={{
                   flexDirection: 'row',
@@ -9595,8 +9548,7 @@ if (screen === 'colleghi') {
                           <TouchableOpacity
                             onPress={async () => {
                               try {
-                                await accettaCollega(c.id);
-                                await aggiornaColleghi();
+                                await risolviRichiesta(c.id, true);
                               } catch (error) {
                                 Alert.alert('Errore', error.message);
                               }
@@ -9623,8 +9575,7 @@ if (screen === 'colleghi') {
                           <TouchableOpacity
                             onPress={async () => {
                               try {
-                                await rifiutaCollega(c.id);
-                                await aggiornaColleghi();
+                                await risolviRichiesta(c.id, false);
                               } catch (error) {
                                 Alert.alert('Errore', error.message);
                               }
@@ -26679,19 +26630,10 @@ if (screen === 'profiloCollega') {
     return <ColleghiSocialScreen key={screen} paletteHome={paletteHome}
       ricerca={screen === 'cercaCollegaSocial'} colleghi={colleghi} loading={loadingColleghi}
       cerca={cercaPaginaColleghi} utenteId={utenteAutenticato?.id} onBack={() => setScreen('social')}
-      onAggiorna={aggiornaColleghiSocial}
-      onAggiungi={async id => {
-        const relazione = await richiediCollegamento(id);
-        setColleghi(lista => [relazione, ...lista.filter(c => c.altro_user_id !== id)]);
-      }}
-      onAccetta={async relazione => {
-        const aggiornata = await accettaCollega(relazione.id);
-        setColleghi(lista => lista.map(c => c.id === relazione.id ? { ...c, ...aggiornata } : c));
-      }}
-      onRifiuta={async relazione => {
-        await rifiutaCollega(relazione.id);
-        setColleghi(lista => lista.filter(c => c.id !== relazione.id));
-      }}
+      onAggiorna={aggiornaRichieste}
+      onAggiungi={chiediConferma}
+      onAccetta={relazione => risolviRichiesta(relazione.id, true)}
+      onRifiuta={relazione => risolviRichiesta(relazione.id, false)}
       onProfile={c => { setCollegaSelezionato(c); setScreen('profiloCollega'); }}
       onGestione={() => { setScreen('colleghi'); aggiornaColleghi().catch(error => Alert.alert('Errore', error.message)); }} />;
   }
@@ -26741,7 +26683,7 @@ if (screen === 'profiloCollega') {
           const [datiColleghi, datiConsegne] = await Promise.all([
             caricaColleghi(), caricaConsegneRicevute(),
           ]);
-          setNotificheColleghi(riepilogoRichiesteColleghi(datiColleghi));
+          setColleghi(datiColleghi);
           setConsegneRicevute(datiConsegne || []);
         } catch (error) { console.log('Errore aggiornamento Centro Notifiche:', error); }
         setScreen('centroNotifiche');
