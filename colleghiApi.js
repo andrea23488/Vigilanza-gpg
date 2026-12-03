@@ -126,9 +126,12 @@ export async function cercaPaginaColleghi(testo, offset = 0) {
     .or(`bloccante_id.eq.${user.id},bloccato_id.eq.${user.id}`);
   if (erroreBlocchi) throw erroreBlocchi;
 
-  const esclusi = [user.id, ...(blocchi || [])
-    .map(b => b.bloccante_id === user.id ? b.bloccato_id : b.bloccante_id)
-    .filter(id => UUID_RE.test(id))];
+  const esclusi = [...new Set([
+    user.id,
+    ...(blocchi || []).map(b =>
+      b.bloccante_id === user.id ? b.bloccato_id : b.bloccante_id
+    ),
+  ].filter(id => UUID_RE.test(id)))];
 
   let query = supabase.from('profili').select(CAMPI_PROFILO)
     .not('user_id', 'in', `(${esclusi.join(',')})`);
