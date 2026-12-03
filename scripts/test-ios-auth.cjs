@@ -8,12 +8,16 @@ const login = fs.readFileSync('LoginScreen.js', 'utf8');
 const ast = babel.parseSync(login, { babelrc: false, configFile: false, parserOpts: { plugins: ['jsx'] } });
 const app = ast.program.body.find(n => n.type === 'ExportDefaultDeclaration').declaration;
 const functions = app.body.body.filter(n => n.type === 'FunctionDeclaration');
-const code = functions.map(n => login.slice(n.start, n.end)).join('\n');
+const dichiarazioneUrl = ast.program.body.find(n =>
+  n.type === 'VariableDeclaration' && n.declarations.some(d => d.id.name === 'URL_RECUPERO'));
+const controlloUrl = ast.program.body.find(n => n.declaration?.id?.name === 'linkDiRecuperoValido').declaration;
+const code = [dichiarazioneUrl, controlloUrl, ...functions].map(n => login.slice(n.start, n.end)).join('\n');
 
 function harness({ error = null, session = { user: { id: 'test-user' } } } = {}) {
   const calls = [], alerts = [], loading = [];
   const env = { email: ' TEST@EXAMPLE.INVALID ', password: 'test-password', nome: ' Ada ', cognome: ' Rossi ', matricola: '',
-    mode: 'login', recuperoPassword: false, URLSearchParams, ...identita,
+    mode: 'login', recuperoPassword: false, URLSearchParams, attivo: true, ...identita,
+    onFineRecupero: v => calls.push(['fineRecupero', v]),
     onAuthenticated: () => calls.push(['authenticated']),
     setLoading: v => loading.push(v), setMode: v => calls.push(['mode', v]),
     setPassword: v => calls.push(['password', v]), setRecuperoPassword: v => calls.push(['recovery', v]),
@@ -61,24 +65,36 @@ test('registrazione personale: metadata reali e nessun accesso prima della confe
 test('recupero password: redirect dedicato e salvataggio solo tramite adapter simulato', async () => {
   const h = harness(); await h.env.inviaRecuperoPassword();
   assert.equal(h.calls[0][0], 'resetPasswordForEmail');
-  assert.equal(h.calls[0][2].redirectTo, 'vigilanzagpg-ios-privata://reset-password');
+  assert.equal(h.calls[0][2].redirectTo, 'vigilanzagpg://reset-password');
   await h.env.salvaNuovaPassword();
   assert.ok(h.calls.some(c => c[0] === 'updateUser'));
   assert.ok(h.calls.some(c => c[0] === 'signOut'));
 });
 
-test('link recupero: ignora ufficiale/Android/Beta e accetta solo lo schema iOS privato', async () => {
+test('il collegamento ufficiale mantiene visibile Login durante la sessione di recupero', async () => {
   let declaration;
   require('@babel/traverse').default(ast, { VariableDeclarator(p) {
     if (p.node.id.name === 'gestisciLinkRecupero') declaration = login.slice(p.parent.start, p.parent.end);
   } });
   assert.ok(declaration);
-  const h = harness(); vm.runInContext(declaration + '\nthis.handleRecovery = gestisciLinkRecupero;', h.env);
-  for (const scheme of ['vigilanzagpg', 'vigilanzagpg-private', 'vigilanzagpg-beta']) {
-    await h.env.handleRecovery(`${scheme}://reset-password#type=recovery&access_token=fake&refresh_token=fake`);
+  const h = harness();
+  vm.runInContext(declaration + '\nthis.handleRecovery = gestisciLinkRecupero; this.isRecovery = linkDiRecuperoValido;', h.env);
+  for (const scheme of ['vigilanzagpg-ios-privata', 'vigilanzagpg-private', 'vigilanzagpg-beta']) {
+    assert.equal(h.env.isRecovery(`${scheme}://reset-password#type=recovery`), false);
   }
-  assert.equal(h.calls.length, 0);
-  await h.env.handleRecovery('vigilanzagpg-ios-privata://reset-password#type=recovery&access_token=fake&refresh_token=fake');
+  assert.equal(h.env.isRecovery('vigilanzagpg://reset-password-altro?type=recovery'), false);
+  const recovery = 'vigilanzagpg://reset-password#type=recovery&access_token=fake&refresh_token=fake';
+  assert.equal(h.env.isRecovery(recovery), true);
+  await h.env.handleRecovery(recovery);
   assert.equal(h.calls[0][0], 'setSession');
   assert.ok(h.calls.some(c => c[0] === 'recovery' && c[1] === true));
+  assert.ok(!h.calls.some(c => c[0] === 'fineRecupero'));
+
+  await h.env.salvaNuovaPassword();
+  assert.ok(h.calls.findIndex(c => c[0] === 'signOut') < h.calls.findIndex(c => c[0] === 'fineRecupero'));
+  await h.env.handleRecovery('vigilanzagpg://reset-password?type=recovery');
+  assert.equal(h.calls.filter(c => c[0] === 'setSession').length, 1);
+  assert.equal(h.alerts.at(-1)[0], 'Link non valido');
+  assert.match(fs.readFileSync('App.js', 'utf8'), /if \(!accessoTest \|\| linkRecupero\) return<LoginScreen/);
+  assert.ok(recovery.startsWith(require('../app.json').expo.scheme + '://'));
 });

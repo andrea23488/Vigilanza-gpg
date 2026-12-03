@@ -20,20 +20,24 @@ test('API turni reali: sessione necessaria, JWT, proprietario imposto e filtri s
     './supabase':{supabase:{auth:{getSession:async()=>({data:{session},error:null})}}},
     './turniRete':{
       creaErroreBackendTurni:details=>Object.assign(new Error('backend'),details),
-      eseguiRichiestaTurni:async args=>{calls.push(args);return {response:{ok:true},testo:JSON.stringify([{id:42,user_id:'personal-user'}])};},
+      eseguiRichiestaTurni: async args => {
+        calls.push(args);
+        const verifica = args.opzioni.method === 'GET' && args.url.includes('select=id');
+        return { response: { ok: true }, testo: JSON.stringify(verifica ? [] : [{ id: 42, user_id: 'personal-user' }]) };
+      },
     },
-  }, {process:{env:{EXPO_PUBLIC_SUPABASE_URL:'https://example.invalid',EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'public-test-key'}}});
+  }, {URLSearchParams, process:{env:{EXPO_PUBLIC_SUPABASE_URL:'https://example.invalid',EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'public-test-key'}}});
   await api.caricaTurniUtente();
   await api.creaTurnoUtente({user_id:'other-user',tipo:'turno'});
   await api.aggiornaTurnoUtente(42,{user_id:'other-user',inizio:'14:00'});
   await api.eliminaTurnoUtente(42);
-  assert.deepEqual(calls.map(c=>c.opzioni.method),['GET','POST','PATCH','DELETE']);
+  assert.deepEqual(calls.map(c=>c.opzioni.method),['GET','POST','PATCH','DELETE','GET']);
   for (const c of calls) assert.equal(c.opzioni.headers.Authorization,'Bearer test-jwt');
-  for (const c of [calls[0],calls[2],calls[3]]) assert.ok(c.url.includes('user_id=eq.personal-user'));
+  for (const c of [calls[0],calls[2],calls[3],calls[4]]) assert.ok(c.url.includes('user_id=eq.personal-user'));
   for (const c of [calls[1],calls[2]]) assert.equal(JSON.parse(c.opzioni.body).user_id,'personal-user');
   session=null;
   await assert.rejects(api.caricaTurniUtente(),/non autenticato/);
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,5);
 });
 test('profilo reale: lettura e upsert associati alla sessione personale, senza fixture', async () => {
   const calls=[];
@@ -54,9 +58,9 @@ test('grafo reale: nessuna sostituzione Beta, login personale, niente importazio
   assert.match(source('supabase.js'),/persistSession: true/);
   assert.doesNotMatch(source('LoginScreen.js'),/onEnterTest|ENTRA IN MODALITÀ TEST/);
   assert.match(source('LoginScreen.js'),/signInWithPassword/);assert.match(source('LoginScreen.js'),/signUp/);
-  assert.match(source('LoginScreen.js'),/vigilanzagpg-ios-privata:\/\/reset-password/);
+  assert.match(source('LoginScreen.js'),/vigilanzagpg:\/\/reset-password/);
   assert.doesNotMatch(source('runtimeMode.js'),/OFFLINE_TEST = true/);
-  for (const file of ['App.js','supabase.js','turniApi.js','metro.config.js'])
+  for (const file of ['App.js','supabase.js','turniApi.js', ...['metro.config.js'].filter(file => fs.existsSync(file))])
     assert.doesNotMatch(source(file),/fullBeta|BETA_CLOUD_DISABLED|beta-local-|ripristinaTurniLocaliBeta|ImportaTurni|importazioneTurni/);
   assert.doesNotMatch(source('App.js'),/from ['"][^'"]*chatApi/);
 });

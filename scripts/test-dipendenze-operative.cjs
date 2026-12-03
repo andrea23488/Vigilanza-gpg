@@ -60,14 +60,14 @@ test('vecchie destinazioni chat non apribili neppure tramite navigazione generic
  assert.doesNotMatch(fs.readFileSync('HomeScreen.js','utf8'),/row\('Chat'/);
  assert.doesNotMatch(fs.readFileSync('socialOptions.ts','utf8'),/id: 'chat'/);
 });
-test('push private filtrate; consegne e giochi conservano presentazione e tap',async()=>{
+test('banner privati e gioco silenziati; consegne e tap utili preservati',async()=>{
  let handler,tap;const opened=[];
  const Notifications={setNotificationHandler:h=>handler=h,addNotificationResponseReceivedListener:fn=>{tap=fn;return{remove(){}};},getLastNotificationResponseAsync:async()=>({notification:{request:{content:{data:{tipo:'chat'}}}}})};
  const api=load('pushNotifications.js',{'expo-notifications':Notifications,'expo-constants':{},'react-native':{Platform:{OS:'ios'}},'./supabase':{supabase:{}}});
  const stop=api.ascoltaTapNotifiche(d=>opened.push(d.tipo));
  for(const tipo of ['chat','messaggio','messaggio_privato','consegna','sfida_gioco','turno_gioco']){
   const result=await handler.handleNotification({request:{content:{data:{tipo}}}});
-  assert.ok(Object.values(result).every(v=>v===(!['chat','messaggio','messaggio_privato'].includes(tipo))));
+  assert.ok(Object.values(result).every(v=>v===(!['chat','messaggio','messaggio_privato','sfida_gioco','turno_gioco'].includes(tipo))));
   tap({notification:{request:{content:{data:{tipo}}}}});
  }
  assert.deepEqual(opened,['consegna','sfida_gioco','turno_gioco']);stop();

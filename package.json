@@ -51,7 +51,7 @@
     "test:gpg2": "node scripts/test-gpg2.cjs",
     "test:recovery": "node scripts/test-recovery.cjs",
     "test:recovery:release": "node scripts/test-release-operations.cjs",
-    "test:frase": "node --test scripts/test-frase-del-giorno.cjs"
+    "test:frase": "node --test scripts/test-frase-del-giorno.cjs scripts/test-frase-esportazione.cjs"
   },
   "private": true,
   "devDependencies": {

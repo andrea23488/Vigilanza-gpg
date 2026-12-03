@@ -79,7 +79,7 @@ function mount(gioco, overrides = {}) {
     return found;
   }
   render();
-  return { flush, button, nodes: () => nodes(tree), text: () => text(tree), back: () => back(), calls, alerts,
+  return { flush, button, aggiornaFeed: () => { props.giochiOnline.partite = [...props.giochiOnline.partite]; render(); }, nodes: () => nodes(tree), text: () => text(tree), back: () => back(), calls, alerts,
     get loads() { return loads; }, get exits() { return exits; }, unmount() { effects.forEach(e => e?.cleanup?.()); unmounted = true; } };
 }
 
@@ -151,3 +151,28 @@ if (require.main === module) for (const gioco of ['scopa', 'briscola']) {
   });
 }
 module.exports = { mount, pending, diagnosticTools };
+
+
+if (require.main === module) test('una lettura lenta resta valida mentre il feed si aggiorna', async () => {
+  const prima = pending();
+  const seconda = pending();
+  const signals = [];
+  const h = mount('briscola', {
+    props: { partitaInizialeId: 'p' },
+    caricaPartitaGioco: (_id, signal) => {
+      signals.push(signal);
+      return signals.length === 1 ? prima.promise : seconda.promise;
+    },
+  });
+  await h.flush();
+  h.aggiornaFeed();
+  h.aggiornaFeed();
+  assert.equal(signals.length, 1);
+  prima.resolve({ id: 'p', gioco: 'briscola', sfidante_id: 'me', sfidato_id: 'other', stato: 'in_attesa', versione: 0 });
+  await h.flush();
+  assert.equal(signals.length, 2);
+  assert.match(h.text(), /In attesa di accettazione/);
+  h.unmount();
+  assert.equal(signals[1].aborted, true);
+  seconda.resolve(null);
+});

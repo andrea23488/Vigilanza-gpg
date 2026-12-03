@@ -133,7 +133,10 @@ export async function cercaPaginaColleghi(testo, offset = 0) {
   let query = supabase.from('profili').select(CAMPI_PROFILO)
     .not('user_id', 'in', `(${esclusi.join(',')})`);
 
-  for (const parola of parole) {
+  const ricercaPerId = parole.length === 1 && UUID_RE.test(parole[0]);
+  if (ricercaPerId) query = query.eq('user_id', parole[0].toLowerCase());
+
+  for (const parola of ricercaPerId ? [] : parole) {
     // Escape separati per il pattern SQL ILIKE e per il valore quotato PostgREST.
     const letterale = parola.replace(/[\\%_*]/g, '\\$&');
     const pattern = `"%${letterale.replace(/[\\"]/g, '\\$&')}%"`;

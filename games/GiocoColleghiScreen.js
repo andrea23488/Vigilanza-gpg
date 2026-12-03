@@ -100,15 +100,20 @@ export default function GiocoColleghiScreen({
     setErrorePartita(false);
     if (!id) return undefined;
     let attivo = true;
-    let progressivo = 0;
+    let controller;
+    let daAggiornare = false;
     async function aggiorna() {
       if (!attivo || AppState.currentState !== 'active') return;
-      const lettura = ++progressivo;
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6500);
+      if (controller) {
+        daAggiornare = true;
+        return;
+      }
+      const lettura = new AbortController();
+      controller = lettura;
+      const timeout = setTimeout(() => lettura.abort(), 6500);
       try {
-        const p = await caricaPartitaGioco(id, controller.signal);
-        if (!attivo || lettura !== progressivo) return;
+        const p = await caricaPartitaGioco(id, lettura.signal);
+        if (!attivo || AppState.currentState !== 'active') return;
         if (p?.gioco !== gioco) {
           setErrorePartita(true);
           setDettaglio(null);
@@ -117,13 +122,22 @@ export default function GiocoColleghiScreen({
         setDettaglio(old => old?.id === id && old.versione > p.versione ? old : p);
         setErrorePartita(false);
       } catch {
-        if (attivo && lettura === progressivo) setErrorePartita(true);
+        if (attivo && AppState.currentState === 'active') setErrorePartita(true);
       } finally {
         clearTimeout(timeout);
+        controller = null;
+        if (daAggiornare) {
+          daAggiornare = false;
+          void aggiorna();
+        }
       }
     }
     leggi.current = aggiorna;
-    return () => { attivo = false; leggi.current = null; };
+    return () => {
+      attivo = false;
+      leggi.current = null;
+      controller?.abort();
+    };
   }, [id, gioco]);
 
   // Il feed globale rilegge anche dopo la riconnessione e in assenza di eventi Realtime.

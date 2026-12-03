@@ -13,7 +13,6 @@ import {
   ActivityIndicator,
   Image,
   Keyboard,
-  Linking,
 } from 'react-native';
 
 import { supabase } from './supabase';
@@ -30,7 +29,13 @@ const COLORS = {
   green: '#50D89F',
 };
 
-export default function LoginScreen({ onAuthenticated }) {
+const URL_RECUPERO = 'vigilanzagpg://reset-password';
+
+export function linkDiRecuperoValido(url) {
+  return typeof url === 'string' && (url.startsWith(URL_RECUPERO + '#') || url.startsWith(URL_RECUPERO + '?'));
+}
+
+export default function LoginScreen({ onAuthenticated, linkRecupero, onFineRecupero }) {
   const [mode, setMode] = useState('login');
 
   const [email, setEmail] = useState('');
@@ -118,64 +123,45 @@ export default function LoginScreen({ onAuthenticated }) {
   }
 
   useEffect(() => {
+    if (!linkDiRecuperoValido(linkRecupero)) return undefined;
+    let attivo = true;
+
     const gestisciLinkRecupero = async (url) => {
-      if (!url || !url.startsWith('vigilanzagpg-ios-privata://reset-password')) {
-        return;
-      }
-
+      setLoading(true);
       try {
-        const parteParametri = url.includes('#')
-          ? url.split('#')[1]
-          : url.split('?')[1];
-
-        const params = new URLSearchParams(parteParametri || '');
-
+        const separatore = url.includes('#') ? '#' : '?';
+        const params = new URLSearchParams(url.slice(url.indexOf(separatore) + 1));
         const accessToken = params.get('access_token');
         const refreshToken = params.get('refresh_token');
-        const tipo = params.get('type');
 
-        if (accessToken && refreshToken) {
-          const { error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-
-          if (error) throw error;
+        if (params.get('type') !== 'recovery' || !accessToken || !refreshToken) {
+          throw new Error('Dati di recupero mancanti');
         }
+        const { data, error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (error || !data?.session) throw new Error('Sessione di recupero non valida');
+        if (!attivo) return;
 
-        if (
-          tipo === 'recovery' ||
-          (accessToken && refreshToken)
-        ) {
-          setRecuperoPassword(true);
-          setPassword('');
-
-          Alert.alert(
-            'Nuova password',
-            'Inserisci una nuova password nel campo Password e premi SALVA NUOVA PASSWORD.'
-          );
-        }
-      } catch (error) {
-        console.log('ERRORE LINK RECUPERO:', error);
-
+        setMode('login');
+        setRecuperoPassword(true);
+        setPassword('');
         Alert.alert(
-          'Link non valido',
-          'Il link di recupero non è valido o è scaduto. Richiedine uno nuovo.'
+          'Nuova password',
+          'Inserisci una nuova password nel campo Password e premi SALVA NUOVA PASSWORD.'
         );
+      } catch {
+        if (!attivo) return;
+        Alert.alert('Link non valido', 'Il link di recupero non è valido o è scaduto. Richiedine uno nuovo.');
+        onFineRecupero?.(null);
+      } finally {
+        if (attivo) setLoading(false);
       }
     };
-
-    Linking.getInitialURL().then((url) => {
-      if (url) gestisciLinkRecupero(url);
-    });
-
-    const subscription = Linking.addEventListener(
-      'url',
-      ({ url }) => gestisciLinkRecupero(url)
-    );
-
-    return () => subscription.remove();
-  }, []);
+    void gestisciLinkRecupero(linkRecupero);
+    return () => { attivo = false; };
+  }, [linkRecupero, onFineRecupero]);
 
 
   async function inviaRecuperoPassword() {
@@ -196,7 +182,7 @@ export default function LoginScreen({ onAuthenticated }) {
         await supabase.auth.resetPasswordForEmail(
           emailPulita,
           {
-            redirectTo: 'vigilanzagpg-ios-privata://reset-password',
+            redirectTo: URL_RECUPERO,
           }
         );
 
@@ -238,10 +224,11 @@ export default function LoginScreen({ onAuthenticated }) {
 
       if (error) throw error;
 
+      const { error: erroreUscita } = await supabase.auth.signOut();
+      if (erroreUscita) throw erroreUscita;
       setRecuperoPassword(false);
       setPassword('');
-
-      await supabase.auth.signOut();
+      onFineRecupero?.(null);
 
       Alert.alert(
         'Password aggiornata ✅',

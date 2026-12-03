@@ -34,6 +34,12 @@ USING (
   OR auth.uid() = sfidato_id
 );
 
+-- Un'eventuale policy permissiva legacy non deve allargare la visibilità.
+DROP POLICY IF EXISTS partite_gioco_limite_partecipanti_07 ON public.partite_gioco;
+CREATE POLICY partite_gioco_limite_partecipanti_07
+  ON public.partite_gioco AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (auth.uid() IN (sfidante_id, sfidato_id));
+
 REVOKE INSERT, UPDATE, DELETE ON TABLE public.partite_gioco FROM PUBLIC, anon, authenticated;
 REVOKE SELECT ON TABLE public.partite_gioco FROM PUBLIC, anon;
 GRANT SELECT ON TABLE public.partite_gioco TO authenticated;
@@ -85,11 +91,6 @@ ALTER TABLE public.partite_gioco_push_07 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.partite_gioco_stati_07, public.partite_gioco_preferenze_07,
   public.partite_gioco_presenze_07, public.partite_gioco_push_07 FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.partite_gioco_stati_07 TO service_role;
-INSERT INTO public.partite_gioco_stati_07
-SELECT id, stato_partita FROM public.partite_gioco WHERE stato_partita <> '{}'::jsonb
-ON CONFLICT DO NOTHING;
-UPDATE public.partite_gioco SET stato_partita = '{}'::jsonb WHERE stato_partita <> '{}'::jsonb;
-
 -- Disattiva le scritture legacy anche se il progetto ha già le RPC della release precedente.
 DO $$
 DECLARE f regprocedure;
@@ -111,6 +112,12 @@ BEGIN
       WHERE stato_completo @> ''{"inizializzato":true}''::jsonb ON CONFLICT DO NOTHING';
   END IF;
 END $$;
+
+-- Lo stato privato v2 ha precedenza su eventuali copie pubbliche meno recenti.
+INSERT INTO public.partite_gioco_stati_07
+SELECT id, stato_partita FROM public.partite_gioco WHERE stato_partita <> '{}'::jsonb
+ON CONFLICT DO NOTHING;
+UPDATE public.partite_gioco SET stato_partita = '{}'::jsonb WHERE stato_partita <> '{}'::jsonb;
 
 -- Il controllo legacy del prossimo turno lasciava passare NULL. Ripristina
 -- soltanto i turni mancanti quando il salvataggio contiene un'indicazione univoca.

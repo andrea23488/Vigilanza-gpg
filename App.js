@@ -36,7 +36,7 @@ import { Linking,
   Keyboard,
   Share,
 } from 'react-native';
-import LoginScreen from './LoginScreen';
+import LoginScreen, { linkDiRecuperoValido } from './LoginScreen';
 
 import { inviaConsegna, caricaConsegneRicevute, segnaConsegnaComeLetta } from './consegneApi';
 import { riepilogoRichiesteColleghi, contaNotificheOperative } from './notificheOperative';
@@ -103,7 +103,7 @@ import {
   segnalaUtente,
 } from './colleghiApi';
 import { caricaColleghiInServizio } from './servizioApi';
-import React, { useRef, useEffect, useMemo, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState, useCallback } from 'react';
 import SchedaPostoScreen from './SchedaPostoScreen';
 import PostiSalvatiScreen from './PostiSalvatiScreen';
 import CalendarioColleghiScreen from './CalendarioColleghiScreen';
@@ -481,6 +481,17 @@ export default function App() {
 
   const giorniSettimana = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
  const [accessoTest, setAccessoTest] = useState(OFFLINE_TEST);
+  const [linkRecupero, setLinkRecupero] = useState(null);
+  useEffect(() => {
+    if (OFFLINE_TEST) return undefined;
+    let attivo = true;
+    const apriRecupero = (url) => {
+      if (attivo && linkDiRecuperoValido(url)) setLinkRecupero(corrente => corrente ?? url);
+    };
+    void Linking.getInitialURL().then(apriRecupero).catch(() => {});
+    const subscription = Linking.addEventListener('url', ({ url }) => apriRecupero(url));
+    return () => { attivo = false; subscription.remove(); };
+  }, []);
   const [authInizializzata, setAuthInizializzata] = useState(OFFLINE_TEST);
   const [utenteAutenticato, setUtenteAutenticato] = useState(null);
   const [profiloSalvato, setProfiloSalvato] = useState(null);
@@ -2338,7 +2349,7 @@ if (dati.tariffaStraordinario != null) {
   const [colleghi, setColleghi] = useState([]);
   const { chiediConferma, mostraAvvisoProfilo, apriRichiesta, risolviRichiesta, aggiorna: aggiornaRichieste } = useRichiesteColleghi({
     userId: OFFLINE_TEST ? null : utenteAutenticato?.id,
-    sbloccato: accessoTest && authInizializzata && biometriaInizializzata && (!biometriaAbilitata || biometriaSbloccata)
+    sbloccato: !linkRecupero && accessoTest && authInizializzata && biometriaInizializzata && (!biometriaAbilitata || biometriaSbloccata)
       && !configurazioneIniziale && screen !== 'profiloGuidato',
     identitaSalvata: Boolean(nomeCompletoProfilo(profiloSalvato)),
     onCompletaProfilo: apriProfiloGuidato,
@@ -2346,7 +2357,7 @@ if (dati.tariffaStraordinario != null) {
     onLista: setColleghi,
   });
   const notificheColleghi = useMemo(() => riepilogoRichiesteColleghi(colleghi), [colleghi]);
-  const accessoGiochi = !OFFLINE_TEST && accessoTest && authInizializzata && biometriaInizializzata
+  const accessoGiochi = !OFFLINE_TEST && !linkRecupero && accessoTest && authInizializzata && biometriaInizializzata
     && (!biometriaAbilitata || biometriaSbloccata) && !configurazioneIniziale && screen !== 'profiloGuidato';
   const apriPartitaGioco = useCallback(partita => {
     setPartitaOnlinePushId(partita.id);
@@ -8561,7 +8572,9 @@ async function logout() {
     );
   }
 
- if (!accessoTest) return<LoginScreen
+ if (!accessoTest || linkRecupero) return<LoginScreen
+   linkRecupero={linkRecupero}
+   onFineRecupero={setLinkRecupero}
    onAuthenticated={() => setBiometriaSbloccata(true)}
  />;
 

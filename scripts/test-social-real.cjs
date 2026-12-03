@@ -122,6 +122,9 @@ test('ricerca e collegamento fra due account con la stessa relazione e le notifi
   const pagina = await api.cercaPaginaColleghi('gpg 002');
   assert.equal(pagina.risultati.length, 1);
   assert.equal(pagina.risultati[0].user_id, b);
+  assert.equal((await api.cercaPaginaColleghi(b)).risultati[0].user_id, b);
+  assert.equal((await api.cercaPaginaColleghi(a)).risultati.length, 0);
+  assert.equal((await api.cercaPaginaColleghi('10000000-0000-4000-8000-000000000099')).risultati.length, 0);
   await assert.rejects(api.richiediCollegamento(a), /non valido/);
   profili[0].cognome = '';
   await assert.rejects(api.richiediCollegamento(b), { code: 'PROFILO_INCOMPLETO' });

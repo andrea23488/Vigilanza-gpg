@@ -37,6 +37,10 @@ test('Due account sintetici: inviti, partite complete, mosse concorrenti, presen
   `);
   // Costruisce lo schema legacy, inserisce una partita già esistente, poi applica tutto.
   await db.exec(sql.slice(0, sql.indexOf('-- Gli aggiornamenti Realtime')) + 'COMMIT;');
+  await db.exec(`
+    CREATE POLICY partite_legacy_lettura ON public.partite_gioco FOR SELECT TO authenticated USING (true);
+    CREATE TABLE public.partite_gioco_stati_privati_v2 (partita_id uuid PRIMARY KEY, stato_completo jsonb NOT NULL);
+  `);
   const vecchioStato = motore.creaStatoScopaOnline(a, b);
   await db.query(`INSERT INTO public.partite_gioco(id, gioco, sfidante_id, sfidato_id, stato, stato_partita, created_at)
     VALUES ($1,'scopa',$2,$3,'finita',$4,now() - interval '1 day')`, [storico, a, b, vecchioStato]);
@@ -44,6 +48,10 @@ test('Due account sintetici: inviti, partite complete, mosse concorrenti, presen
     VALUES ($1,'scopa',$2,$3,'in_corso',$4,now() - interval '1 day'),
            ($5,'scopa',$2,$3,'in_corso',$4,now() - interval '1 day')`,
   [bloccata, a, estraneo, motore.creaStatoScopaOnline(a, estraneo), duplicata]);
+  const statoPrivato = { ...vecchioStato, mani: {
+    ...vecchioStato.mani, [b]: [...vecchioStato.mani[b]].reverse(),
+  } };
+  await db.query('INSERT INTO public.partite_gioco_stati_privati_v2 VALUES ($1, $2)', [storico, statoPrivato]);
   await db.exec(sql);
 
   async function come(utente, istruzione, valori = []) {
@@ -134,10 +142,11 @@ test('Due account sintetici: inviti, partite complete, mosse concorrenti, presen
   }));
 
   const legacy = await leggi(b, storico);
-  assert.deepEqual(legacy.stato_partita.mani[b], vecchioStato.mani[b]);
+  assert.deepEqual(legacy.stato_partita.mani[b], statoPrivato.mani[b]);
   assert.equal(legacy.stato_partita.mani[a], undefined);
   assert.equal(legacy.stato_partita.mazzo, undefined);
   assert.equal(await leggi(estraneo, storico), undefined);
+  assert.deepEqual(await come(estraneo, 'SELECT id FROM partite_gioco WHERE id = $1', [storico]), []);
   await assert.rejects(come(b, 'SELECT * FROM partite_gioco_stati_07'), { code: '42501' });
   assert.equal(await valore(a, 'SELECT stato_partita AS v FROM partite_gioco WHERE id = $1', [storico]).then(JSON.stringify), '{}');
 
@@ -240,4 +249,43 @@ test('Due account sintetici: inviti, partite complete, mosse concorrenti, presen
   const daAnnullare = (await sfida(a, 'scopa', b)).partita;
   assert.equal((await gestisci(a, daAnnullare.id, 'annulla')).stato, 'annullata');
   assert.ok(invii.length >= 36);
+});
+
+
+test('Proposte collegamenti 02, 04 e 06 su schema sintetico', async t => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE ROLE service_role BYPASSRLS;
+    CREATE TABLE public.profili (user_id uuid PRIMARY KEY, nome text, cognome text);
+    CREATE TABLE public.colleghi (user_id uuid, collega_id uuid, stato text);
+    CREATE TABLE public.utenti_bloccati (bloccante_id uuid, bloccato_id uuid);
+  `);
+  const proposta = (nome) => readFileSync(join(__dirname, '../supabase/proposte', nome), 'utf8');
+  const indice = proposta('intervento-02-colleghi.sql');
+  const definizione = indice.indexOf('create unique index concurrently');
+  await db.exec(indice.slice(0, definizione));
+  await db.exec(indice.slice(definizione));
+  await db.exec(proposta('intervento-04-push-collegamenti.sql'));
+  const crea = (u, altro, stato) => db.query('INSERT INTO public.colleghi VALUES ($1, $2, $3)', [u, altro, stato]);
+  await crea(estraneo, a, 'in_attesa');
+  await db.exec(proposta('intervento-06-identita-collegamenti.sql'));
+  await db.query('INSERT INTO public.profili VALUES ($1, $2, $3), ($4, $5, $6)',
+    [a, 'Ada', 'Rossi', b, 'Mario', 'Neri']);
+  await crea(a, b, 'in_attesa');
+  await assert.rejects(crea(b, a, 'in_attesa'), { code: '23505' });
+  await assert.rejects(crea(estraneo, b, 'in_attesa'), { message: 'PROFILO_INCOMPLETO' });
+  await db.query("UPDATE public.colleghi SET stato = 'accettato' WHERE user_id = $1", [estraneo]);
+  const prenota = () => db.transaction(async tx => {
+    await tx.exec('SET LOCAL ROLE service_role');
+    await tx.exec("INSERT INTO public.push_collegamenti_inoltri(tipo, richiesta_id) VALUES ('richiesta_collega', '1')");
+  });
+  await prenota();
+  await assert.rejects(prenota(), { code: '23505' });
+  await assert.rejects(db.transaction(async tx => {
+    await tx.exec('SET LOCAL ROLE authenticated');
+    await tx.exec('SELECT * FROM public.push_collegamenti_inoltri');
+  }), { code: '42501' });
 });
