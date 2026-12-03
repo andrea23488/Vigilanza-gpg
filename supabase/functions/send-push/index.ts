@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     }
 
     const input = await req.json().catch(() => null) as
-      | { tipo?: unknown; id?: string | number }
+      | { tipo?: unknown; id?: string | number; versione?: number }
       | null
 
     const tipo = input?.tipo
@@ -64,6 +64,9 @@ Deno.serve(async (req) => {
     if ((typeof input.id !== 'string' && typeof input.id !== 'number') || String(input.id).trim() === '') {
       return json({ error: 'ID mancante' }, 400)
     }
+
+    const gioco = tipo === 'sfida_gioco' || tipo === 'turno_gioco'
+    if (gioco && !Number.isInteger(input.versione)) return json({ success: true, inviate: 0 })
 
     let destinatarioId = ''
     let data: Record<string, string> = {}
@@ -135,13 +138,15 @@ Deno.serve(async (req) => {
     } else {
       const { data: record, error } = await admin
         .from('partite_gioco')
-        .select('id, gioco, sfidante_id, sfidato_id, stato, turno_user_id')
+        .select('id, gioco, sfidante_id, sfidato_id, stato, turno_user_id, versione')
         .eq('id', input.id)
         .maybeSingle()
 
       if (error || !record) {
         return json({ error: 'Partita non trovata' }, 404)
       }
+
+      if (record.versione !== input.versione) return json({ success: true, inviate: 0 })
 
       const partecipante =
         String(record.sfidante_id) === String(user.id) ||
@@ -183,7 +188,7 @@ Deno.serve(async (req) => {
 
         destinatarioId = String(record.turno_user_id)
         titolo = `Tocca a te · ${nomeGioco}`
-        corpo = `${nomeMittente} ha giocato. Ora tocca a te.`
+        corpo = `Apri la partita per giocare il tuo turno.`
         data = {
           tipo: 'turno_gioco',
           partitaId: String(record.id),
@@ -212,6 +217,16 @@ Deno.serve(async (req) => {
       return json({ success: true, inviate: 0 })
     }
 
+    if (gioco) {
+      const { data: prenotata, error } = await admin.rpc('prenota_push_giochi_07', {
+        p_id: input.id, p_versione: input.versione, p_tipo: tipo, p_mittente: user.id,
+      })
+      if (error) throw error
+      if (!prenotata) return json({ success: true, inviate: 0 })
+      data.destinatarioId = destinatarioId
+      data.versione = String(input.versione)
+    }
+
     if (collegamento) {
       // Una sola chiamata può inoltrare questo evento, anche con invocazioni simultanee.
       const { error } = await admin.from('push_collegamenti_inoltri')
@@ -227,7 +242,8 @@ Deno.serve(async (req) => {
       body: corpo,
       data,
       priority: 'high',
-      ...(collegamento ? { channelId: 'default' } : {}),
+      ...(collegamento || gioco ? { channelId: 'default' } : {}),
+      ...(gioco ? { ttl: tipo === 'turno_gioco' ? 120 : 3600 } : {}),
     }))
 
     const expoHeaders: Record<string, string> = {

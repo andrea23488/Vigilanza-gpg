@@ -3,57 +3,32 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const root = path.resolve(__dirname, '..');
-const up = fs.readFileSync(path.join(root, 'supabase/migrations/202610260001_giochi_server_protetti_v2.sql'), 'utf8');
-const down = fs.readFileSync(path.join(root, 'supabase/rollback/202610260001_giochi_server_protetti_v2.down.sql'), 'utf8');
-const sqlTest = fs.readFileSync(path.join(root, 'supabase/tests/multiplayer_server_protected_v2.sql'), 'utf8');
-const fixture = fs.readFileSync(path.join(root, 'supabase/tests/multiplayer_server_protected_v2_fixture.sql'), 'utf8');
+const sql = fs.readFileSync(path.join(__dirname, '../supabase/proposte/intervento-07-multiplayer.sql'), 'utf8');
 
-test('migration isolates private state, presence, operation ledger and outbox behind RLS', () => {
-  for (const table of [
-    'partite_gioco_stati_privati_v2',
-    'partite_gioco_presenze_v2',
-    'partite_gioco_operazioni_v2',
-    'partite_gioco_push_outbox_v2',
-    'partite_gioco_push_consegne_v2',
-  ]) {
-    assert.match(up, new RegExp(`CREATE TABLE public\\.${table}\\b`));
-    assert.match(up, new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`));
+test('stato privato, preferenze, presenze e versioni inviate sono protetti da RLS', () => {
+  for (const nome of ['stati', 'preferenze', 'presenze', 'push']) {
+    assert.match(sql, new RegExp(`ALTER TABLE public.partite_gioco_${nome}_07 ENABLE ROW LEVEL SECURITY`));
   }
-  assert.match(up, /UNIQUE \(tipo, partita_id, versione, destinatario_id\)/);
-  assert.match(up, /UNIQUE \(evento_id, dispositivo_id\)/);
+  assert.match(sql, /PRIMARY KEY \(partita_id, versione, tipo\)/);
+  assert.match(sql, /PRIMARY KEY \(utente_id, sessione\)/);
+  assert.match(sql, /WHERE excluded\.sequenza > p\.sequenza/);
+  assert.match(sql, /scadenza > now\(\)/);
 });
 
-test('migration includes authenticated gates, safe player projection and legacy cutover', () => {
-  for (const fn of [
-    'leggi_partita_gioco_v2', 'elenco_partite_gioco_v2',
-    'heartbeat_partita_gioco_v2', 'rilascia_presenza_partita_gioco_v2',
-    'valida_mossa_partita_gioco_v2', 'risultato_partita_gioco_v2',
-    'crea_sfida_gioco_v2', 'rispondi_sfida_gioco_v2', 'annulla_sfida_gioco_v2',
-    'accoda_push_gioco_v2',
-  ]) assert.ok(up.includes(`FUNCTION public.${fn}`), `missing ${fn}`);
-  assert.match(up, /REVOKE SELECT ON TABLE public\.partite_gioco FROM authenticated/);
-  assert.match(up, /REVOKE EXECUTE ON FUNCTION public\.salva_stato_partita_gioco/);
-  assert.match(up, /'mani' - 'mazzo' - 'deck' - 'hands'/);
-  assert.match(up, /lease_expires_at = clock_timestamp\(\)/);
-  assert.match(up, /GREATEST\(old\.versione_ack, EXCLUDED\.versione_ack\)/);
-  assert.match(up, /FOR UPDATE/);
+test('la transazione copia lo storico prima di svuotare lo stato pubblico', () => {
+  const copia = sql.indexOf('SELECT id, stato_partita FROM public.partite_gioco');
+  const oscura = sql.indexOf("UPDATE public.partite_gioco SET stato_partita = '{}'::jsonb");
+  assert.ok(copia >= 0 && oscura > copia);
+  assert.match(sql, /stato_completo FROM public\.partite_gioco_stati_privati_v2/);
+  assert.match(sql, /s\.stato - 'mani' - 'mazzo' - 'prese' - 'hands' - 'deck'/);
+  assert.match(sql, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.partite_gioco/);
 });
 
-test('rollback restores legacy privileges/state and refuses pending or uncertain push work', () => {
-  assert.match(down, /stato_partita = s\.stato_completo/);
-  assert.match(down, /GRANT SELECT ON TABLE public\.partite_gioco TO authenticated/);
-  assert.match(down, /GRANT EXECUTE ON FUNCTION public\.salva_stato_partita_gioco/);
-  assert.match(down, /stato IN \('pending', 'claimed', 'uncertain'\)/);
-  assert.match(down, /DROP TABLE public\.partite_gioco_stati_privati_v2/);
-});
-
-test('SQL fixture and integration script use synthetic-only users and cover denials/duplicates', () => {
-  assert.match(fixture, /example\.invalid/);
-  assert.match(fixture, /synthetic-/);
-  assert.match(sqlTest, /partite_gioco_stati_privati_v2/);
-  assert.match(sqlTest, /event_a = event_b/);
-  assert.match(sqlTest, /expect_error/);
-  assert.match(sqlTest, /heartbeat_partita_gioco_v2/);
-  assert.doesNotMatch(up, /https?:\/\/|EXPO_ACCESS_TOKEN|SUPABASE_SERVICE_ROLE_KEY/);
+test('scritture legacy revocate, nuove mosse riservate al server e inviti serializzati', () => {
+  assert.match(sql, /'salva_stato_partita_gioco'/);
+  assert.match(sql, /REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.salva_giochi_07[^;]+TO service_role;/);
+  assert.match(sql, /FOR UPDATE/);
+  assert.match(sql, /pg_advisory_xact_lock[\s\S]+least\(u,p_collega\)[\s\S]+greatest\(u,p_collega\)/);
+  assert.doesNotMatch(sql, /https?:\/\/|EXPO_ACCESS_TOKEN|SUPABASE_SERVICE_ROLE_KEY/);
 });

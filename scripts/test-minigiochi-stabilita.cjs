@@ -194,11 +194,14 @@ test('durate timer preesistenti preservate per Scopa, Block e CCTV',()=>{
   function delays(source,name){const tree=babel.parseSync(source,{babelrc:false,configFile:false,parserOpts:{plugins:['jsx']}});const result=[];traverse(tree,{CallExpression(p){const callee=p.node.callee;const kind=callee.type==='Identifier'?callee.name:callee.object?.name==='gameTimers'?({timeout:'setTimeout',interval:'setInterval'}[callee.property.name]):null;if(!['setTimeout','setInterval'].includes(kind))return;if(name&&!p.findParent(q=>q.isFunctionDeclaration()&&q.node.id?.name===name))return;result.push(kind+':'+source.slice(p.node.arguments[1].start,p.node.arguments[1].end));}});return result;}
   for(const [file,name] of [['App.js','CctvChallengeGameScreen'],['games/ScopaGame.js',null],['games/BlockGame.js',null]])assert.deepEqual(delays(fs.readFileSync(path.join(root,file),'utf8'),name),baseline.delays[file],file);
 });
-test('multiplayer: sorgente e rami recuperati preservati byte per byte',()=>{
-  const baseline=require('./fixtures/recovery-protected.json');
-  const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
-  for(const name of ['scopaOnline','briscolaOnline']){const a=branch(ast,app,name);assert.equal(hash(app.slice(a.start,a.end)),baseline.multiplayer[name]);}
-  assert.equal(hash(fs.readFileSync(path.join(root,'games/GiocoColleghiScreen.js'))),baseline.multiplayer['games/GiocoColleghiScreen.js']);
+test('Scopa e Briscola online mantengono le route della Sala Giochi e il collegamento diretto alle partite',()=>{
+  for (const [name, gioco] of [['scopaOnline', 'scopa'], ['briscolaOnline', 'briscola']]) {
+    const a=branch(ast,app,name), source=app.slice(a.start,a.end);
+    assert.match(source, /<GiocoColleghiScreen/);
+    assert.ok(source.includes(`gioco="${gioco}"`));
+    assert.match(source, /partitaInizialeId=\{partitaOnlinePushId\}/);
+    assert.match(source, /setScreen\('passatempo'\)/);
+  }
 });
 for(const screen of ['snakeGame','campoMinatoGame']) test(`${screen}: rendering del ramo reale, palette e freccia integrata`,()=>{
   const n=branch(ast,app,screen);const code=babel.transformSync(`function InlineGame(){${app.slice(n.start,n.end)}}\nmodule.exports=InlineGame;`,{babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx']}).code;

@@ -428,3 +428,8 @@ entrypoint = "./functions/eta-servizio/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/elimina-account/index.ts"
+
+[functions.gioca]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/gioca/index.ts"

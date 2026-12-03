@@ -1,191 +1,64 @@
 import { supabase } from './supabase';
-import { diagnosticaMultiplayer } from './games/multiplayerDiagnostics';
 
-async function utenteCorrente() {
-  const {
-    data: { session },
-    error,
-  } = await supabase.auth.getSession();
-
-  if (error) throw error;
-  if (!session?.user) {
-    throw new Error('Utente non autenticato.');
-  }
-
-  return session.user;
+export function inviaPushGioco(tipo, partita) {
+  void supabase.functions.invoke('send-push', {
+    body: { tipo, id: partita.id, versione: partita.versione },
+  }).then(({ error }) => {
+    if (error) console.warn('Push partita non disponibile');
+  }).catch(() => console.warn('Push partita non disponibile'));
 }
 
-function inviaPushGiocoSenzaBloccare(tipo, id) {
-  if (!id) return;
-
-  supabase.functions
-    .invoke('send-push', {
-      body: { tipo, id },
-    })
-    .then(({ error }) => {
-      if (error) {
-        console.log(diagnosticaMultiplayer('PUSH', error).codice);
-      }
-    })
-    .catch((error) => {
-      console.log(diagnosticaMultiplayer('PUSH', error).codice);
-    });
-}
-
-export async function creaSfidaGioco(gioco, sfidatoId) {
-  const user = await utenteCorrente();
-
-  if (!['scopa', 'briscola'].includes(gioco)) {
-    throw new Error('Gioco non valido.');
-  }
-
-  if (!sfidatoId || String(sfidatoId) === String(user.id)) {
-    throw new Error('Avversario non valido.');
-  }
-
-  const { data, error } = await supabase.rpc('crea_sfida_gioco', {
-    p_gioco: gioco,
-    p_sfidato_id: sfidatoId,
-  });
-
-  if (error) throw error;
-
-  inviaPushGiocoSenzaBloccare('sfida_gioco', data?.id);
-  return data;
-}
-
-export async function rispondiSfidaGioco(partitaId, accetta) {
-  const { data, error } = await supabase.rpc('rispondi_sfida_gioco', {
-    p_partita_id: partitaId,
-    p_accetta: !!accetta,
-  });
-
-  if (error) throw error;
-
-  if (accetta && data?.id) {
-    inviaPushGiocoSenzaBloccare('turno_gioco', data.id);
-  }
-
-  return data;
-}
-
-export async function annullaSfidaGioco(partitaId) {
-  const { data, error } = await supabase.rpc('annulla_sfida_gioco', {
-    p_partita_id: partitaId,
-  });
-
+async function rpc(nome, parametri, signal) {
+  const richiesta = supabase.rpc(nome, parametri);
+  const { data, error } = await (signal ? richiesta.abortSignal(signal) : richiesta);
   if (error) throw error;
   return data;
 }
 
-export async function caricaPartiteGioco() {
-  const user = await utenteCorrente();
-
-  const { data, error } = await supabase
-    .from('partite_gioco')
-    .select('*')
-    .or(`sfidante_id.eq.${user.id},sfidato_id.eq.${user.id}`)
-    .order('updated_at', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+export async function creaSfidaGioco(gioco, collegaId) {
+  const risultato = await rpc('sfida_giochi_07', { p_gioco: gioco, p_collega: collegaId });
+  if (risultato.creata) inviaPushGioco('sfida_gioco', risultato.partita);
+  return risultato;
 }
 
-export async function caricaPartitaGioco(partitaId) {
-  await utenteCorrente();
-
-  const { data, error } = await supabase
-    .from('partite_gioco')
-    .select('*')
-    .eq('id', partitaId)
-    .maybeSingle();
-
-  if (error) throw error;
-  return data || null;
+export async function gestisciPartitaGioco(id, azione) {
+  const partita = await rpc('gestisci_giochi_07', { p_id: id, p_azione: azione });
+  if (azione === 'accetta') inviaPushGioco('turno_gioco', partita);
+  return partita;
 }
 
-export async function inizializzaStatoPartitaGioco({
-  partitaId,
-  versione,
-  statoPartita,
-  turnoUserId,
-}) {
-  const { data, error } = await supabase.rpc('salva_stato_partita_gioco', {
-    p_partita_id: partitaId,
-    p_versione_attesa: Number(versione || 0),
-    p_stato_partita: statoPartita || {},
-    p_prossimo_turno_user_id: turnoUserId || null,
-    p_finita: false,
-    p_vincitore_id: null,
+export function caricaPartiteGioco(signal) {
+  return rpc('leggi_giochi_07', {}, signal);
+}
+
+export async function caricaPartitaGioco(id, signal) {
+  const partite = await rpc('leggi_giochi_07', { p_id: id }, signal);
+  return partite[0] || null;
+}
+
+export async function azioneCarteGioco(partita, azione, carta, presa = []) {
+  const { error } = await supabase.functions.invoke('gioca', {
+    body: { id: partita.id, versione: partita.versione, azione, carta, presa },
   });
-
   if (error) throw error;
-  return data;
 }
 
-export async function salvaStatoPartitaGioco({
-  partitaId,
-  versione,
-  statoPartita,
-  prossimoTurnoUserId,
-  finita = false,
-  vincitoreId = null,
-}) {
-  const { data, error } = await supabase.rpc('salva_stato_partita_gioco', {
-    p_partita_id: partitaId,
-    p_versione_attesa: Number(versione || 0),
-    p_stato_partita: statoPartita || {},
-    p_prossimo_turno_user_id: prossimoTurnoUserId || null,
-    p_finita: !!finita,
-    p_vincitore_id: vincitoreId || null,
+export function aggiornaPresenzaGioco(sessione, sequenza, attiva, id) {
+  return rpc('presenza_giochi_07', {
+    p_sessione: sessione, p_sequenza: sequenza, p_attiva: attiva, p_id: id,
   });
-
-  if (error) throw error;
-
-  if (!finita) {
-    inviaPushGiocoSenzaBloccare('turno_gioco', data?.id);
-  }
-
-  return data;
 }
 
-export async function mioUserIdGioco() {
-  const user = await utenteCorrente();
-  return user.id;
-}
-
-export function sottoscriviPartitaGioco(partitaId, onAggiornamento, onErrore, onStato) {
-  if (!partitaId) {
-    throw new Error('Partita non valida.');
+let progressivo = 0;
+export function osservaPartiteGioco(utenteId, aggiorna) {
+  const canale = supabase.channel(`giochi-${utenteId}-${++progressivo}`);
+  for (const campo of ['sfidante_id', 'sfidato_id']) {
+    canale.on('postgres_changes', {
+      event: '*', schema: 'public', table: 'partite_gioco', filter: `${campo}=eq.${utenteId}`,
+    }, aggiorna);
   }
-
-  const canale = supabase
-    .channel(`partita-gioco-${partitaId}-${Date.now()}`)
-    .on(
-      'postgres_changes',
-      {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'partite_gioco',
-        filter: `id=eq.${partitaId}`,
-      },
-      (payload) => {
-        onAggiornamento?.(payload.new);
-      }
-    )
-    .subscribe((stato, errore) => {
-      onStato?.(stato);
-      if (stato === 'CHANNEL_ERROR' || stato === 'TIMED_OUT') {
-        onErrore?.(errore || new Error(`Realtime non disponibile: ${stato}`));
-      }
-    });
-
+  canale.subscribe(stato => { if (stato === 'SUBSCRIBED') aggiorna(); });
   return () => {
-    try {
-      const chiusura = supabase.removeChannel(canale);
-      chiusura?.catch?.(error => console.log(diagnosticaMultiplayer('REALTIME', error).codice));
-    } catch (error) {
-      console.log(diagnosticaMultiplayer('REALTIME', error).codice);
-    }
+    void supabase.removeChannel(canale).catch(() => console.warn('Chiusura Realtime giochi non disponibile'));
   };
 }

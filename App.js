@@ -109,6 +109,8 @@ import CalendarioColleghiScreen from './CalendarioColleghiScreen';
 import BriscolaGame from './games/BriscolaGame';
 import ScopaGame from './games/ScopaGame';
 import GiocoColleghiScreen from './games/GiocoColleghiScreen';
+import { useGiochiOnline, useIndicatoreGiochi } from './games/useGiochiOnline';
+import { caricaPartitaGioco } from './giochiMultiplayerApi';
 import BlockGame from './games/BlockGame';
 import PongGame from './games/PongGame';
 import * as Clipboard from 'expo-clipboard';
@@ -462,6 +464,7 @@ function calcolaStraordinariConfigurati({
 const PRIVATE_IPHONE_DIAGNOSTICS = privateIphoneIdentity(Constants.expoConfig, Platform.OS, Constants.platform?.ios?.buildNumber);
 
 export default function App() {
+  const setIndicatoreGiochi = useIndicatoreGiochi();
   const archivioAspettoRef = useRef(null);
   if (!archivioAspettoRef.current) archivioAspettoRef.current = creaArchivioAspetto();
   const [preferenzaAspetto, setPreferenzaAspetto] = useState(ripristinaAspetto);
@@ -506,6 +509,7 @@ export default function App() {
   const [ritornoAspetto, setRitornoAspetto] = useState('profile');
   const { motion: movimentoTurniRapidi } = useThemeEffects();
   useThemeDecorationPage(preferenzaAspetto, screen, accessoTest && authInizializzata && biometriaInizializzata && (!biometriaAbilitata || biometriaSbloccata));
+  const [partitaGiocoVisibile, setPartitaGiocoVisibile] = useState(null);
   const [partitaOnlinePushId, setPartitaOnlinePushId] = useState(null);
   const contestoRapidiRef = useRef(null);
   const operazioniRapideRef = useRef(null);
@@ -2341,6 +2345,25 @@ if (dati.tariffaStraordinario != null) {
     onLista: setColleghi,
   });
   const notificheColleghi = useMemo(() => riepilogoRichiesteColleghi(colleghi), [colleghi]);
+  const accessoGiochi = !OFFLINE_TEST && accessoTest && authInizializzata && biometriaInizializzata
+    && (!biometriaAbilitata || biometriaSbloccata) && !configurazioneIniziale && screen !== 'profiloGuidato';
+  const apriPartitaGioco = useCallback(partita => {
+    setPartitaOnlinePushId(partita.id);
+    setScreen(partita.gioco === 'scopa' ? 'scopaOnline' : 'briscolaOnline');
+  }, []);
+  const giochiOnline = useGiochiOnline(
+    accessoGiochi ? utenteAutenticato?.id : null, partitaGiocoVisibile, apriPartitaGioco,
+  );
+  const turnoInArrivo = accessoGiochi && giochiOnline.partite.find(p =>
+    p.stato === 'in_corso' && !p.pausa && p.turno_user_id === utenteAutenticato?.id && p.id !== partitaGiocoVisibile);
+  useEffect(() => {
+    setIndicatoreGiochi(turnoInArrivo ? {
+      testo: `Tocca a te · ${turnoInArrivo.gioco === 'scopa' ? 'Scopa' : 'Briscola'}`,
+      sfondo: coloreHome(paletteHome, 'surfaceRaised', '#182747'),
+      colore: coloreHome(paletteHome, 'text', '#FFFFFF'),
+      apri: () => apriPartitaGioco(turnoInArrivo),
+    } : null);
+  }, [turnoInArrivo?.id, turnoInArrivo?.gioco, paletteHome, setIndicatoreGiochi, apriPartitaGioco]);
   const [numeroConsegneNonLette, setNumeroConsegneNonLette] = useState(0);
   const numeroNotifiche = numeroConsegneNonLette + contaNotificheOperative([], colleghi);
 
@@ -2366,7 +2389,11 @@ if (dati.tariffaStraordinario != null) {
     registraPushDispositivo().catch((error) => {
       console.log('Registrazione push non disponibile:', error?.message || error);
     });
+  }, [utenteAutenticato?.id]);
 
+  useEffect(() => {
+    if (OFFLINE_TEST || !utenteAutenticato?.id) return undefined;
+    let attivo = true;
     const stop = ascoltaTapNotifiche(async (dati) => {
       try {
         if (dati?.tipo === 'richiesta_collega') {
@@ -2426,21 +2453,23 @@ if (dati.tariffaStraordinario != null) {
           dati?.partitaId &&
           (dati?.gioco === 'scopa' || dati?.gioco === 'briscola')
         ) {
-          setPartitaOnlinePushId(String(dati.partitaId));
-          setScreen(
-            dati.gioco === 'scopa'
-              ? 'scopaOnline'
-              : 'briscolaOnline'
-          );
+          if (!accessoGiochi || (dati.destinatarioId && dati.destinatarioId !== utenteAutenticato.id)) return;
+          const p = await caricaPartitaGioco(dati.partitaId);
+          if (!attivo || p?.gioco !== dati.gioco) return;
+          if (dati.tipo === 'sfida_gioco' && (p.stato !== 'in_attesa' || p.sfidato_id !== utenteAutenticato.id)) return;
+          if (dati.tipo === 'turno_gioco' &&
+            (p.stato !== 'in_corso' || p.pausa || p.turno_user_id !== utenteAutenticato.id ||
+              (dati.versione != null && Number(dati.versione) !== p.versione))) return;
+          apriPartitaGioco(p);
           return;
         }
       } catch (error) {
         console.log('Errore apertura notifica push:', error);
       }
-    });
+    }, { giochiAbilitati: accessoGiochi });
 
-    return stop;
-  }, [utenteAutenticato?.id, apriRichiesta, aggiornaRichieste]);
+    return () => { attivo = false; stop(); };
+  }, [utenteAutenticato?.id, apriRichiesta, aggiornaRichieste, accessoGiochi, apriPartitaGioco]);
 
   const [colleghiInServizio, setColleghiInServizio] = useState([]);
   const [collegaSelezionato, setCollegaSelezionato] = useState(null);
@@ -13327,8 +13356,13 @@ if (screen === 'configuraStipendio') {
   if (screen === 'scopaOnline') {
     return (
       <GiocoColleghiScreen
+        key={`scopa-${utenteAutenticato?.id}`}
         gioco="scopa"
-        colleghi={colleghi}
+        palette={paletteHome}
+        utenteId={utenteAutenticato?.id}
+        giochiOnline={giochiOnline}
+        onPartitaVisibile={setPartitaGiocoVisibile}
+        onChiudiPartita={() => setPartitaOnlinePushId(null)}
         partitaInizialeId={partitaOnlinePushId}
         onBack={() => {
           setPartitaOnlinePushId(null);
@@ -13341,8 +13375,13 @@ if (screen === 'configuraStipendio') {
   if (screen === 'briscolaOnline') {
     return (
       <GiocoColleghiScreen
+        key={`briscola-${utenteAutenticato?.id}`}
         gioco="briscola"
-        colleghi={colleghi}
+        palette={paletteHome}
+        utenteId={utenteAutenticato?.id}
+        giochiOnline={giochiOnline}
+        onPartitaVisibile={setPartitaGiocoVisibile}
+        onChiudiPartita={() => setPartitaOnlinePushId(null)}
         partitaInizialeId={partitaOnlinePushId}
         onBack={() => {
           setPartitaOnlinePushId(null);
@@ -15744,11 +15783,11 @@ Alert.alert(
 if (screen === 'strumenti') {
     const strumentiCards = [
       {
-        id: 'dotazionePersonale',
-        icon: 'shirt-outline',
-        titolo: 'Dotazione personale',
-        testo: 'Divisa, equipaggiamento e consegne',
-        colore: '#6FEAFF',
+        id: 'passatempo',
+        icon: 'game-controller-outline',
+        titolo: 'Passatempo',
+        testo: 'Snake, Block, Pong e altri giochi vintage',
+        colore: '#8B7CFF',
       },
 
       {
@@ -15807,15 +15846,14 @@ if (screen === 'strumenti') {
         testo: 'Giuramento, regole e riferimenti professionali',
         colore: '#B596FF',
       },
-    
-    {
-      id: 'passatempo',
-      icon: 'game-controller-outline',
-      titolo: 'Passatempo',
-      testo: 'Snake, Block, Pong e altri giochi vintage',
-      colore: '#8B7CFF',
-    },
-];
+      {
+        id: 'dotazionePersonale',
+        icon: 'shirt-outline',
+        titolo: 'Dotazione personale',
+        testo: 'Divisa, equipaggiamento e consegne',
+        colore: '#6FEAFF',
+      },
+    ];
 
     return (
       <Screen homePalette={paletteHome}>

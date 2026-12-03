@@ -22,7 +22,7 @@ function handlerFor({ gameStatus = 'in_attesa', authenticated = true, userId = '
     consegne_servizio: { id: 7, mittente_id: 'a', destinatario_id: 'b' },
     partite_gioco: {
       id: 7, gioco: 'scopa', sfidante_id: 'a', sfidato_id: 'b',
-      stato: gameStatus, turno_user_id: 'b',
+      stato: gameStatus, turno_user_id: 'b', versione: 3,
     },
     push_tokens: [{ expo_token: 'fixture' }],
     colleghi: { id: 7, user_id: alice, collega_id: bea, stato },
@@ -31,6 +31,11 @@ function handlerFor({ gameStatus = 'in_attesa', authenticated = true, userId = '
   };
   const admin = {
     auth: { getUser: async () => ({ data: { user: authenticated ? { id: userId } : null } }) },
+    async rpc(nome, parametri) {
+      assert.equal(nome, 'prenota_push_giochi_07');
+      assert.equal(parametri.p_versione, 3);
+      return { data: true };
+    },
     from(table) {
       assert.ok(Object.hasOwn(records, table), table);
       calls.push(['table', table]);
@@ -91,7 +96,7 @@ test('le richieste legacy non leggono dati e non inviano push', async () => {
 test('consegne, inviti e turni multiplayer mantengono le push operative', async () => {
   for (const tipo of ['consegna', 'sfida_gioco', 'turno_gioco']) {
     const { request, calls } = handlerFor({ gameStatus: tipo === 'turno_gioco' ? 'in_corso' : 'in_attesa' });
-    const response = await request({ tipo, id: 7 });
+    const response = await request({ tipo, id: 7, versione: 3 });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { success: true, inviate: 1, richieste: 1 });
     assert.ok(calls.some(call => call[0] === 'eq' && call[1] === 'user_id' && call[2] === 'b'));

@@ -10,7 +10,8 @@ function notificaMessaggisticaPrivata(notification) {
 
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
-    const mostra = !notificaMessaggisticaPrivata(notification);
+    const tipo = notification?.request?.content?.data?.tipo;
+    const mostra = !notificaMessaggisticaPrivata(notification) && tipo !== 'turno_gioco' && tipo !== 'sfida_gioco';
     return {
       shouldShowBanner: mostra,
       shouldShowList: mostra,
@@ -123,9 +124,9 @@ export async function disattivaPushDispositivo() {
   }
 }
 
-const tapCollegamentiGestiti = new Set();
+const tapNotificheGestiti = new Set();
 
-export function ascoltaTapNotifiche(onApri) {
+export function ascoltaTapNotifiche(onApri, { giochiAbilitati = true } = {}) {
   let attivo = true;
   const gestisci = response => {
     if (!attivo || notificaMessaggisticaPrivata(response?.notification)) return;
@@ -133,9 +134,11 @@ export function ascoltaTapNotifiche(onApri) {
     const dati = richiesta?.content?.data;
     if (!dati || typeof onApri !== 'function') return;
 
-    if ((dati.tipo === 'richiesta_collega' || dati.tipo === 'collega_accettato') && richiesta.identifier) {
-      if (tapCollegamentiGestiti.has(richiesta.identifier)) return;
-      tapCollegamentiGestiti.add(richiesta.identifier);
+    const gioco = dati.tipo === 'turno_gioco' || dati.tipo === 'sfida_gioco';
+    if (gioco && !giochiAbilitati) return;
+    if ((gioco || dati.tipo === 'richiesta_collega' || dati.tipo === 'collega_accettato') && richiesta.identifier) {
+      if (tapNotificheGestiti.has(richiesta.identifier)) return;
+      tapNotificheGestiti.add(richiesta.identifier);
     }
     onApri(dati);
   };

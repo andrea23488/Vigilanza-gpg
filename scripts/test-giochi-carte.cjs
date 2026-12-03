@@ -17,7 +17,7 @@ function caricaModulo(percorso, nomi, dipendenze = {}, trasforma = (s) => s) {
   return sandbox.module.exports;
 }
 
-const mazzo = caricaModulo('games/mazzoItaliano.js', [
+const mazzo = caricaModulo('supabase/functions/_shared/giochi/mazzoItaliano.js', [
   'SEMI_ITALIANI', 'VALORI_ITALIANI', 'nomeCompletoCarta',
   'creaMazzoItaliano',
 ]);
@@ -39,11 +39,13 @@ const scopa = caricaModulo(
   {
     nomeCompletoCarta: mazzo.nomeCompletoCarta,
     risolviAssetCarta: asset.risolviAssetCarta,
-  }
+  },
+  sorgente => fs.readFileSync('supabase/functions/_shared/giochi/scopaRegole.js', 'utf8') +
+    sorgente.replace(/^export \* .*;\n/m, '')
 );
 
 const briscola = caricaModulo(
-  'games/briscolaRegole.js',
+  'supabase/functions/_shared/giochi/briscolaRegole.js',
   ['REGOLE_BRISCOLA', 'creaMazzoBriscola', 'cartaVincenteBriscola'],
   { creaMazzoItaliano: mazzo.creaMazzoItaliano }
 );
@@ -116,7 +118,7 @@ function main() {
   // I e Briscola: entrambi i giochi passano dalla fonte centrale.
   const scopaSource = fs.readFileSync('games/ScopaGame.js', 'utf8');
   const briscolaSource = fs.readFileSync('games/BriscolaGame.js', 'utf8');
-  const briscolaRulesSource = fs.readFileSync('games/briscolaRegole.js', 'utf8');
+  const briscolaRulesSource = fs.readFileSync('supabase/functions/_shared/giochi/briscolaRegole.js', 'utf8');
   assert.match(scopaSource, /creaMazzoItaliano/);
   assert.match(briscolaRulesSource, /creaMazzoItaliano/);
   assert.match(briscolaSource, /creaMazzoBriscola/);

@@ -29,7 +29,7 @@ function harness(){
         if(n==='react-native-safe-area-context')return {SafeAreaView:'SafeAreaView',useSafeAreaInsets:()=>({top:47,bottom:34,left:0,right:0})};
         if(n==='./NapoletanaCard')return {__esModule:true,default:'Card'};
         if(n.endsWith('.png'))return n;
-        if(n.startsWith('./'))return load(path.resolve(path.dirname(file),n+'.js'));
+        if(n.startsWith('.'))return load(path.resolve(path.dirname(file),n.endsWith('.js')?n:n+'.js'));
         throw Error(n);}};
     vm.runInNewContext(compile(text),c);cache.set(file,c.exports);return c.exports;
   }
@@ -134,10 +134,10 @@ test('smazzata completa con carte reali e timer simulati raggiunge il riepilogo'
   assert.ok(h.nodes.some(n=>n.props.testID==='scopa-summary-layout'));assert.equal(h.timers.size,0);
 });
 
-test('regole, punteggi, carte, Briscola e multiplayer identici alla baseline',()=>{
+test('regole e punteggi CPU, immagini e Briscola corrispondono alla base',()=>{
   const prefix=source.slice(source.indexOf('const PRIMIERA'),source.indexOf('export default function ScopaGame'));
   assert.equal(crypto.createHash('sha256').update(prefix).digest('hex'),'e8253c1add6b151890d97530cb14bada883e069b60332e63ee0a6f0f676a1fb9');
-  const protectedFiles={"games/scopaRegole.js": "2bcc1288fceac4786ec8c98ca94213e1719680f5f6df2f9b6e4adc1e73fa8c37", "games/mazzoItaliano.js": "38a16e00cb45b1f0def118a78c1d98ad77a0168f9c3dd92dd4aac0689ee11ed4", "games/cartePiacentine.js": "522254b23a1e2062b7973a8526f6e9e1476151587e4f8856adb2493b49f3f1cd", "games/NapoletanaCard.js": "6c08124954313655a10b616680aa1363130b1885cb66a4acca8972007a56915a", "games/BriscolaGame.js": "3b34a9b42a65a603a6fc84fba791560b17a7ba7f2583a308d1813bf283e73ef9", "games/GiocoColleghiScreen.js": "01cdf864edae7cae0a69d7fbb71683f4647f00434f56d66da85d83ef68a23246", "giochiMultiplayerApi.js": "516d401ae3d259777705adc4b4c1937e191553c74cfd0e165a562ed69081659e"};
+  const protectedFiles = {"games/cartePiacentine.js": "522254b23a1e2062b7973a8526f6e9e1476151587e4f8856adb2493b49f3f1cd", "games/NapoletanaCard.js": "6c08124954313655a10b616680aa1363130b1885cb66a4acca8972007a56915a", "games/BriscolaGame.js": "ad67e161a04ba86d797cd23f22717905d728eb7b3cba5a36b9b9746cb4c1b349"};
   for(const [file,expected] of Object.entries(protectedFiles))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),expected,file);
 });
 

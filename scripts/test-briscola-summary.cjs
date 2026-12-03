@@ -15,17 +15,17 @@ function harness(seed=1){
     useRef:init=>{const i=ri++;return refs[i]||(refs[i]={current:init});},
     useCallback:(fn,deps)=>{const i=ci++;if(changed(callbacks[i]?.deps,deps))callbacks[i]={fn,deps};return callbacks[i].fn;},
     useEffect:(fn,deps)=>{const i=ei++;if(changed(effects[i]?.deps,deps)){pendingEffects.push(()=>{effects[i]?.cleanup?.();effects[i]={deps,cleanup:fn()};});}}};
-  const native={...Object.fromEntries(['View','Text','TouchableOpacity','ScrollView'].map(n=>[n,n])),Alert:{alert(){}}};
+  const native={...Object.fromEntries(['View','Text','TouchableOpacity','ScrollView','Pressable'].map(n=>[n,n])),Alert:{alert(){}},useWindowDimensions:()=>({width:390,height:844})};
   function load(file){if(cache.has(file))return cache.get(file);let text=fs.readFileSync(file,'utf8');
-    if(file.endsWith('/BriscolaGame.js')){const at=text.indexOf('  return (\n    <SafeAreaView',text.indexOf('export default function'));text=text.slice(0,at)+'  globalThis.captureBriscola({'+captureNames.join(',')+'});\n'+text.slice(at);}
+    if(file.endsWith('/BriscolaGame.js')){const at=text.indexOf("  if (fase !== 'fine') {",text.indexOf('export default function'));text=text.slice(0,at)+'  globalThis.captureBriscola({'+captureNames.join(',')+'});\n'+text.slice(at);}
     const math=Object.create(Math);math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
     const c={exports:{},Math:math,captureBriscola:v=>api=v,console:{log(){},warn(){}},setTimeout:(fn,delay)=>{const k=++id;timers.set(k,{fn,at:time+delay});return k;},clearTimeout:k=>timers.delete(k),
-      require:n=>{if(n==='react')return react;if(n==='react-native')return native;if(n==='react-native-safe-area-context')return {SafeAreaView:'SafeAreaView',useSafeAreaInsets:()=>({top:47,bottom:34})};if(n==='@expo/vector-icons')return {Ionicons:'Icon'};if(n==='./NapoletanaCard')return {__esModule:true,default:'Card'};if(n.endsWith('.png'))return n;if(n.startsWith('./'))return load(path.resolve(path.dirname(file),n+'.js'));throw Error(n);}};
+      require:n=>{if(n==='react')return react;if(n==='react-native')return native;if(n==='react-native-safe-area-context')return {SafeAreaView:'SafeAreaView',useSafeAreaInsets:()=>({top:47,bottom:34})};if(n==='@expo/vector-icons')return {Ionicons:'Icon'};if(n==='./NapoletanaCard'||n==='./CompactCard')return {__esModule:true,default:'Card'};if(n.endsWith('.png'))return n;if(n.startsWith('.'))return load(path.resolve(path.dirname(file),n.endsWith('.js')?n:n+'.js'));throw Error(n);}};
     vm.runInNewContext(compile(text),c);cache.set(file,c.exports);return c.exports;
   }
   const mod=load(path.join(root,'games/BriscolaGame.js'));
-  function walk(n){if(Array.isArray(n))return n.forEach(walk);if(!n||typeof n!=='object')return;nodes.push(n);if(n.type==='ScrollView'){if(scrollKey!==n.props.key){scrollKey=n.props.key;scrollOffset=0;}}walk(n.props?.children);}
-  function render(){let guard=0;do{assert.ok(++guard<10);dirty=false;si=ri=ci=ei=0;nodes=[];walk(mod.default({onBack:()=>back++}));while(pendingEffects.length)pendingEffects.shift()();}while(dirty);return nodes;}
+  function walk(n){if(Array.isArray(n))return n.forEach(walk);if(!n||typeof n!=='object')return;nodes.push(n);if(typeof n.type==='function'){walk(n.type(n.props));return;}if(n.type==='ScrollView'){if(scrollKey!==n.props.key){scrollKey=n.props.key;scrollOffset=0;}}walk(n.props?.children);}
+  function render(){let guard=0;do{assert.ok(++guard<10);dirty=false;si=ri=ci=ei=0;nodes=[];walk(mod.default({onBack:()=>back++}));if(!nodes.some(n=>n.type==='ScrollView')){scrollKey=undefined;scrollOffset=0;}while(pendingEffects.length)pendingEffects.shift()();}while(dirty);return nodes;}
   render();return {render,get api(){return api;},get nodes(){return nodes;},get timers(){return timers;},get lateWrites(){return late;},get backs(){return back;},
     get:name=>states[names.indexOf(name)],set:(name,v)=>states[names.indexOf(name)]=v,text:()=>JSON.stringify(nodes.map(n=>n.props.children)),
     scroll:value=>scrollOffset=value,get offset(){return scrollOffset;},
@@ -83,6 +83,6 @@ test('nuova partita dopo esito riporta lo scorrimento all’inizio senza mostrar
 });
 
 test('avvio, prese, pesca, punteggi, fine partita e vincitore identici alla baseline',()=>{
-  const logic=source.slice(source.indexOf('  const nuovaPartita ='),source.indexOf('  return (\n    <SafeAreaView'));
+  const logic=source.slice(source.indexOf('  const nuovaPartita ='),source.indexOf("  if (fase !== 'fine') {"));
   assert.equal(crypto.createHash('sha256').update(logic).digest('hex'),'5dfcf52c74afb4499f1b53151562c2c76d8277c150379c72e1c0a09e5ea7c5f8');
 });
