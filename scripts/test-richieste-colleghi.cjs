@@ -83,6 +83,7 @@ function setup(db) {
   };
   const hook = load('useRichiesteColleghi.js', {
     require: name => ({
+      './supabase/functions/_shared/identitaProfilo': require('../supabase/functions/_shared/identitaProfilo.js'),
       react, 'react-native': { AppState: {
         currentState: 'active', addEventListener: (_, fn) => { listeners.add(fn); return { remove: () => listeners.delete(fn) }; },
       } },
@@ -92,7 +93,8 @@ function setup(db) {
     setInterval: fn => { timers.add(fn); return fn; }, clearInterval: fn => timers.delete(fn),
     console: { log() {} },
   });
-  const props = { userId: 'bea', sbloccato: true, palette: {},
+  const props = { userId: 'bea', sbloccato: true, palette: {}, identitaSalvata: true,
+    onCompletaProfilo: () => telegrafo.push('completa'),
     onLista: next => { elenco = typeof next === 'function' ? next(elenco) : next; } };
   function render() {
     do {
@@ -188,4 +190,32 @@ test('popup senza push, attesa per sessione, richiesta mirata e aggiornamenti co
   await riapertura.flush();
   assert.equal(riapertura.popup(), null);
   assert.ok(!db.lista.some(c => c.id === 'arrivata mentre aperta'));
+});
+
+test('avviso per il mittente senza identità salvata, ritorno esplicito e nessun invio automatico', async () => {
+  const h = setup({ lista: [] });
+  h.props.identitaSalvata = false;
+  h.render();
+  const azioni = await h.flush();
+  const collega = { user_id: 'a', nome: 'Ada', cognome: 'Rossi' };
+  azioni.chiediConferma(collega);
+  h.render();
+  assert.equal(h.popup().profiloIncompleto, true);
+  h.popup().onChiudi();
+  h.render();
+  assert.equal(h.popup(), null);
+
+  azioni.chiediConferma(collega);
+  h.render();
+  h.popup().onCompletaProfilo();
+  h.props.identitaSalvata = true;
+  const aggiornate = h.render();
+  assert.ok(h.telegrafo.includes('completa'));
+  assert.ok(!h.telegrafo.some(Array.isArray));
+  assert.equal(h.popup(), null);
+  aggiornate.chiediConferma(collega);
+  h.render();
+  assert.equal(h.popup().invio, true);
+  await h.popup().onConferma();
+  assert.deepEqual(h.telegrafo.filter(Array.isArray), [['crea', 'a']]);
 });

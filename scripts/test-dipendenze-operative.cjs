@@ -2,7 +2,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 function load(file,imports){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,{exports,require:k=>{assert.ok(k in imports,'Import inatteso '+k);return imports[k];},console});return exports;}
-const model=load('notificheOperative.js',{});
+const identita = require('../supabase/functions/_shared/identitaProfilo.js');
+const model=load('notificheOperative.js',{'./supabase/functions/_shared/identitaProfilo':identita});
 test('richieste ricevute separate: profilo e identita preservati, esclusi accettati e richieste inviate',()=>{
  const received={id:'r',stato:'in_attesa',ricevuta:true,altro_user_id:'B',profilo:{nome:'Mario',cognome:'Rossi'},created_at:'2026-10-01'};
  const rows=[received,{id:'sent',stato:'in_attesa',ricevuta:false},{id:'ok',stato:'accettato',ricevuta:true}];

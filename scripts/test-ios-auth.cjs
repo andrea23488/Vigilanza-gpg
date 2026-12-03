@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const babel = require('@babel/core');
+const identita = require('../supabase/functions/_shared/identitaProfilo.js');
 const login = fs.readFileSync('LoginScreen.js', 'utf8');
 const ast = babel.parseSync(login, { babelrc: false, configFile: false, parserOpts: { plugins: ['jsx'] } });
 const app = ast.program.body.find(n => n.type === 'ExportDefaultDeclaration').declaration;
@@ -11,8 +12,8 @@ const code = functions.map(n => login.slice(n.start, n.end)).join('\n');
 
 function harness({ error = null, session = { user: { id: 'test-user' } } } = {}) {
   const calls = [], alerts = [], loading = [];
-  const env = { email: ' TEST@EXAMPLE.INVALID ', password: 'test-password', nome: ' Nome ', cognome: ' Cognome ', matricola: '',
-    mode: 'login', recuperoPassword: false, URLSearchParams,
+  const env = { email: ' TEST@EXAMPLE.INVALID ', password: 'test-password', nome: ' Ada ', cognome: ' Rossi ', matricola: '',
+    mode: 'login', recuperoPassword: false, URLSearchParams, ...identita,
     onAuthenticated: () => calls.push(['authenticated']),
     setLoading: v => loading.push(v), setMode: v => calls.push(['mode', v]),
     setPassword: v => calls.push(['password', v]), setRecuperoPassword: v => calls.push(['recovery', v]),
@@ -49,9 +50,10 @@ test('login: campi mancanti o password breve non invocano servizi', async () => 
 test('registrazione personale: metadata reali e nessun accesso prima della conferma email', async () => {
   const h = harness({ session: null }); h.env.mode = 'register'; await h.env.continua();
   assert.equal(h.calls[0][0], 'signUp');
-  assert.equal(h.calls[0][1].options.data.nome, 'Nome');
-  assert.equal(h.calls[0][1].options.data.cognome, 'Cognome');
+  assert.equal(h.calls[0][1].options.data.nome, 'Ada');
+  assert.equal(h.calls[0][1].options.data.cognome, 'Rossi');
   assert.equal(h.calls[0][1].options.data.matricola, null);
+  assert.equal(h.calls[0][1].options.data.configurazione_profilo_v1, true);
   assert.ok(!h.calls.some(c => c[0] === 'authenticated'));
   assert.match(h.alerts[0][1], /conferma/);
 });

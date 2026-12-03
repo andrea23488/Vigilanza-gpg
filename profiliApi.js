@@ -35,9 +35,10 @@ export async function caricaProfiloUtente() {
   return data;
 }
 
-export async function salvaProfiloUtente(profilo) {
+export async function salvaProfiloUtente(profilo, { parziale = false, utenteAtteso } = {}) {
   const user = await getCurrentUser();
 
+  if (utenteAtteso && user.id !== utenteAtteso) throw new Error('Sessione cambiata. Accedi di nuovo.');
   const payload = {
     user_id: user.id,
     nome: profilo.nome || '',
@@ -70,10 +71,17 @@ export async function salvaProfiloUtente(profilo) {
     payload.foto_url = profilo.foto_url;
   };
 
+  if (parziale) {
+    for (const campo of Object.keys(payload)) {
+      if (campo !== 'user_id' && campo !== 'updated_at' && profilo[campo] === undefined) delete payload[campo];
+    }
+  }
+
   const { data, error } = await supabase
     .from('profili')
     .upsert(payload, {
       onConflict: 'user_id',
+      ...(parziale ? { defaultToNull: false } : {}),
     })
     .select()
     .single();
@@ -85,8 +93,10 @@ export async function salvaProfiloUtente(profilo) {
   return data;
 }
 
-export async function caricaFotoProfilo(uriLocale) {
+export async function caricaFotoProfilo(uriLocale, utenteAtteso) {
   const user = await getCurrentUser();
+
+  if (utenteAtteso && user.id !== utenteAtteso) throw new Error('Sessione cambiata. Accedi di nuovo.');
 
   if (!uriLocale) {
     throw new Error('Nessuna foto selezionata.');

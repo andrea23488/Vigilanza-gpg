@@ -3,8 +3,9 @@ import { AppState } from 'react-native';
 import { accettaCollega, caricaColleghi, richiediCollegamento, rifiutaCollega } from './colleghiApi';
 import { usePortaleColleghi } from './PopupColleghi';
 import { prossimaRichiesta } from './richiesteColleghi';
+import { CODICE_PROFILO_INCOMPLETO } from './supabase/functions/_shared/identitaProfilo';
 
-export function useRichiesteColleghi({ userId, sbloccato, palette, onLista }) {
+export function useRichiesteColleghi({ userId, sbloccato, palette, onLista, identitaSalvata, onCompletaProfilo }) {
   const mostra = usePortaleColleghi();
   const sessione = useRef(null);
   const [dialogo, setDialogo] = useState(null);
@@ -79,7 +80,7 @@ export function useRichiesteColleghi({ userId, sbloccato, palette, onLista }) {
   useEffect(() => {
     const corrente = sessione.current;
     if (!corrente || !snapshot || snapshot.sessione !== corrente || corrente.scrittura ||
-      dialogo?.invio || !foreground || !sbloccato) return;
+      (dialogo?.invio || dialogo?.profiloIncompleto) || !foreground || !sbloccato) return;
     const puntata = priorita?.sessione === corrente ? priorita : null;
     if (puntata && snapshot.numero <= puntata.dopo) return;
     const richiesta = prossimaRichiesta(snapshot.lista, corrente.rimandate, puntata?.id, dialogo?.id);
@@ -93,9 +94,17 @@ export function useRichiesteColleghi({ userId, sbloccato, palette, onLista }) {
     if (puntata) setPriorita(null);
   }, [snapshot, dialogo, priorita, foreground, sbloccato, occupato]);
 
+  function mostraAvvisoProfilo() {
+    const corrente = sessione.current;
+    if (!corrente || corrente.scrittura) return;
+    setErrore('');
+    setDialogo({ profiloIncompleto: true, sessione: corrente });
+  }
+
   const chiediConferma = profilo => {
     const corrente = sessione.current;
     if (!corrente || corrente.scrittura || dialogo || !profilo?.user_id) return;
+    if (!identitaSalvata) { mostraAvvisoProfilo(); return; }
     setErrore('');
     setDialogo({ invio: true, profilo, sessione: corrente });
   };
@@ -103,7 +112,7 @@ export function useRichiesteColleghi({ userId, sbloccato, palette, onLista }) {
   function chiudi() {
     const corrente = sessione.current;
     if (!corrente || corrente.scrittura || dialogo?.sessione !== corrente) return;
-    if (!dialogo.invio) corrente.rimandate.add(dialogo.id);
+    if (dialogo.id != null) corrente.rimandate.add(dialogo.id);
     setPriorita(null);
     setDialogo(null);
   }
@@ -154,6 +163,7 @@ export function useRichiesteColleghi({ userId, sbloccato, palette, onLista }) {
       setDialogo(prev => prev === dialogo ? null : prev);
     } catch (error) {
       if (sessione.current !== corrente) return;
+      if (error?.code === CODICE_PROFILO_INCOMPLETO) { mostraAvvisoProfilo(); return; }
       setErrore(error?.message === 'La richiesta non è più pendente.'
         ? error.message : 'Operazione non riuscita. Riprova.');
     }
@@ -163,14 +173,16 @@ export function useRichiesteColleghi({ userId, sbloccato, palette, onLista }) {
     if (!mostra) return undefined;
     const ancoraPendente = snapshot?.lista.some(c => String(c.id) === dialogo?.id && c.ricevuta && c.stato === 'in_attesa');
     const visibile = dialogo && dialogo.sessione === sessione.current && foreground && sbloccato &&
-      (dialogo.invio || ancoraPendente);
+      (dialogo.invio || dialogo.profiloIncompleto || ancoraPendente);
     mostra(visibile ? {
       palette, invio: dialogo.invio, profilo: dialogo.profilo || dialogo.richiesta?.profilo,
-      occupato, errore, onChiudi: chiudi, onConferma: () => decidi(true), onRifiuta: () => decidi(false),
+      occupato, errore, onChiudi: chiudi, profiloIncompleto: dialogo.profiloIncompleto,
+      onCompletaProfilo: () => { chiudi(); onCompletaProfilo(); },
+      onConferma: () => decidi(true), onRifiuta: () => decidi(false),
     } : null);
-  }, [mostra, dialogo, snapshot, foreground, sbloccato, palette, occupato, errore, userId]);
+  }, [mostra, dialogo, snapshot, foreground, sbloccato, palette, occupato, errore, userId, onCompletaProfilo]);
 
   useEffect(() => () => mostra?.(null), [mostra]);
 
-  return { chiediConferma, apriRichiesta, aggiorna, risolviRichiesta };
+  return { chiediConferma, mostraAvvisoProfilo, apriRichiesta, aggiorna, risolviRichiesta };
 }

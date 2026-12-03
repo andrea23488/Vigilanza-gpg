@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 
 import { supabase } from './supabase';
+import { nomeProfiloValido, normalizzaNomeProfilo } from './supabase/functions/_shared/identitaProfilo';
 
 const COLORS = {
   bg: '#07111F',
@@ -100,11 +101,11 @@ export default function LoginScreen({ onAuthenticated }) {
 
     if (
       mode === 'register' &&
-      (!nome.trim() || !cognome.trim())
+      (!nomeProfiloValido(nome) || !nomeProfiloValido(cognome))
     ) {
       Alert.alert(
         'Dati mancanti',
-        'Inserisci nome e cognome.'
+        'Inserisci un nome e un cognome validi.'
       );
       return;
     }
@@ -269,9 +270,10 @@ export default function LoginScreen({ onAuthenticated }) {
         password,
         options: {
           data: {
-            nome: nome.trim(),
-            cognome: cognome.trim(),
-          matricola: matricola.trim() || null,
+            nome: normalizzaNomeProfilo(nome),
+            cognome: normalizzaNomeProfilo(cognome),
+            matricola: matricola.trim() || null,
+            configurazione_profilo_v1: true,
           },
         },
       });
@@ -282,11 +284,6 @@ export default function LoginScreen({ onAuthenticated }) {
 
       if (data.session) {
         onAuthenticated?.();
-        Alert.alert(
-          'Account creato ✅',
-          'Registrazione completata. Il tuo account è già attivo.',
-          [{ text: 'OK' }]
-        );
       } else {
         Alert.alert(
           'Account creato ✅',

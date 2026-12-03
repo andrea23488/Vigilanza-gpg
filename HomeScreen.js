@@ -47,7 +47,7 @@ function NeonButton({ label, icon, onPress, palette, size = 48, motion, style, c
 }
 
 export default function HomeScreen({ paletteHome, profilo, fotoProfilo, numeroNotifiche, turni,
-  ore, extra, notti, periodo, monthlySummary = null, onProfile, onNotifications, onSocial, onSettings, onCalendar, onNavigate, onColleghi, onAddShift, etaServizio, etaServizioLoading, etaTurno, backgroundPhoto = null, transparentThemeBackground = false, decorationLayer = null, diagnosticsIdentity = null }) {
+  ore, extra, notti, periodo, monthlySummary = null, onProfile, onNotifications, onSocial, onSettings, onCalendar, onNavigate, onColleghi, onAddShift, etaServizio, etaServizioLoading, etaTurno, backgroundPhoto = null, transparentThemeBackground = false, decorationLayer = null, diagnosticsIdentity = null, completamentoProfilo = 100, onCompletaProfilo }) {
   const palette = paletteHome || PALETTE_ORIGINALE;
   const colors = useMemo(() => coloriCircuiti(palette), [palette]);
   const { fontScale, height } = useWindowDimensions();
@@ -152,6 +152,16 @@ export default function HomeScreen({ paletteHome, profilo, fotoProfilo, numeroNo
           </NeonButton>
         </View>
       </View>
+      {completamentoProfilo < 100 && onCompletaProfilo && <Pressable accessibilityRole="button"
+        accessibilityLabel={`Completa il tuo profilo, ${completamentoProfilo}%`} onPress={onCompletaProfilo}
+        style={[styles.profilePrompt, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <Ionicons name="person-circle-outline" size={25} color={palette.homeAccent} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: palette.text, fontWeight: '800' }}>Completa il tuo profilo</Text>
+          <Text style={{ color: palette.textMuted }}>{completamentoProfilo}% completato</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={19} color={palette.text} />
+      </Pressable>}
       <View testID="home-hero" style={[styles.hero, { gap:tight?16:20, paddingVertical:tight?12:20 }]}>
       <Pressable testID="home-monthly-summary" accessibilityRole="button" accessibilityLabel={`Riepilogo mensile ${summary.month}, avanzamento ${progress === null ? 'non disponibile' : `${progress}%`}, ${summary.hours} lavorate, ${summary.extra} extra, ${summary.days} giorni`}
         onPress={() => setMenu('summary')} style={({pressed}) => [styles.monthlySummary, {backgroundColor:palette.surface,shadowColor:colors[0],opacity:pressed?0.9:1}]}>
@@ -293,6 +303,7 @@ export default function HomeScreen({ paletteHome, profilo, fotoProfilo, numeroNo
 }
 
 const styles = StyleSheet.create({
+  profilePrompt: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 16, padding: 10, marginTop: 6 },
   safe:{flex:1},page:{flexGrow:1,paddingHorizontal:20,maxWidth:600,width:'100%',alignSelf:'center',paddingBottom:12},
   hero:{flexGrow:1,justifyContent:'center'},
   photoSlot:{position:'absolute',left:0,right:0,bottom:0,height:'36%'},

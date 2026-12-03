@@ -1,12 +1,13 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'), vm=require('node:vm'), ts=require('typescript');
+const identita = require('../supabase/functions/_shared/identitaProfilo.js');
 const app=fs.readFileSync('App.js','utf8');
-function load(file,imports){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText,{exports,require:k=>{assert.ok(k in imports,k);return imports[k]}});return exports;}
+function load(file,imports){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText,{exports,require:k=>{if(k==='./supabase/functions/_shared/identitaProfilo')return identita;assert.ok(k in imports,k);return imports[k]}});return exports;}
 test('destinazioni Social reali e ritorno Home senza scritture',async()=>{
  const a=app.indexOf("  if (screen === 'social') {"),b=app.indexOf('  /* Home isolata:',a);
  const calls=[];
- const env={screen:'social',paletteHome:{},SocialScreen:'social',ColleghiSocialScreen:'colleghi',React:{createElement:(type,props)=>({type,props})},setScreen:x=>calls.push(x),setOrigineSocial:x=>calls.push(x),aggiornaColleghi:async()=>{},Alert:{alert:()=>{}},colleghi:[],loadingColleghi:false,cercaPaginaColleghi:()=>{},utenteAutenticato:{id:"me"},aggiornaRichieste:async()=>{},chiediConferma:()=>{},setCollegaSelezionato:x=>calls.push(x)};
+ const env={screen:'social',paletteHome:{},SocialScreen:'social',ColleghiSocialScreen:'colleghi',React:{createElement:(type,props)=>({type,props})},setScreen:x=>calls.push(x),setOrigineSocial:x=>calls.push(x),aggiornaColleghi:async()=>{},Alert:{alert:()=>{}},colleghi:[],loadingColleghi:false,cercaPaginaColleghi:()=>{},utenteAutenticato:{id:"me"},aggiornaRichieste:async()=>{},chiediConferma:()=>{},testoRicercaCollega:'',setTestoRicercaCollega:()=>{},setCollegaSelezionato:x=>calls.push(x)};
  vm.createContext(env);vm.runInContext(require('@babel/core').transformSync(`function render(){${app.slice(a,b)}}`,{babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx']}).code,env);
  const r=env.render();r.props.onSelect('chat');assert.deepEqual(calls,[]);for(const id of ['shared-shifts','colleague-profiles','find-colleague'])r.props.onSelect(id);
  assert.deepEqual(calls,['calendarioColleghi','profiliSocial','cercaCollegaSocial']);r.props.onBack();assert.deepEqual(calls.slice(-2),[false,'home']);
@@ -28,7 +29,7 @@ test('UI reale riusa layout approvato, tema globale e azioni dal Social',()=>{
  assert.match(ui,/c\.stato === 'accettato'/);assert.match(ui,/keyExtractor/);
  assert.match(ui,/request.current/);assert.match(ui,/onAggiungi\(profilo\)/);
  assert.match(ui,/onAccetta\(relazione\)/);assert.match(ui,/onRifiuta\(relazione\)/);
- assert.doesNotMatch(ui,/Gestione colleghi originale|ID:|supabase|inviaMessaggio/);
+ assert.doesNotMatch(ui,/Gestione colleghi originale|ID:|supabase\.from|inviaMessaggio/);
  for(const marker of ["if (screen === 'calendarioColleghi') {","if (screen === 'colleghi') {"]){const a=app.indexOf(marker);assert.match(app.slice(a,a+1800),/origineSocial \? 'social' : 'home'/);}
 });
 
@@ -72,7 +73,7 @@ test('ricerca paginata con parole parziali, esclusioni e valori riservati', asyn
 test('ricerca e collegamento fra due account con la stessa relazione e le notifiche esistenti', async () => {
   const a = '00000000-0000-4000-8000-000000000001';
   const b = '00000000-0000-4000-8000-000000000002';
-  const profili = [{ user_id: a, nome: 'Ada' }, { user_id: b, nome: 'Bea', codice_gpg: 'GPG 002' }];
+  const profili = [{ user_id: a, nome: 'Ada', cognome:'Rossi' }, { user_id: b, nome: 'Bea', cognome:'Verdi', codice_gpg: 'GPG 002' }];
   const relazioni = [];
   let utente = a;
   let inserimenti = 0;
@@ -122,6 +123,11 @@ test('ricerca e collegamento fra due account con la stessa relazione e le notifi
   assert.equal(pagina.risultati.length, 1);
   assert.equal(pagina.risultati[0].user_id, b);
   await assert.rejects(api.richiediCollegamento(a), /non valido/);
+  profili[0].cognome = '';
+  await assert.rejects(api.richiediCollegamento(b), { code: 'PROFILO_INCOMPLETO' });
+  assert.equal(inserimenti, 0);
+  assert.deepEqual(push, []);
+  profili[0].cognome = 'Rossi';
   const simultanee = await Promise.allSettled([api.richiediCollegamento(b), api.richiediCollegamento(b)]);
   assert.equal(simultanee.filter(r => r.status === 'fulfilled').length, 1);
   assert.equal(inserimenti, 1);
@@ -193,6 +199,7 @@ test('schermata ricerca con debounce, risultati obsoleti ignorati e azioni per s
   }).outputText, {
     exports,
     require: id => ({
+      './supabase/functions/_shared/identitaProfilo': identita,
       react, 'react-native': native, 'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
       '@expo/vector-icons': { Ionicons: 'Ionicons' }, './temi': { PALETTE_ORIGINALE: {} },
     })[id],

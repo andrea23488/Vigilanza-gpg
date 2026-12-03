@@ -86,6 +86,9 @@ import {
   salvaBiometriaAbilitata,
   statoBiometriaDispositivo,
 } from './biometria';
+import ProfiloGuidatoScreen from './ProfiloGuidatoScreen';
+import { avviaConfigurazioneProfilo, percentualeProfilo } from './profiloGuidato';
+import { CODICE_PROFILO_INCOMPLETO, nomeCompletoProfilo } from './supabase/functions/_shared/identitaProfilo';
 import { caricaProfiloUtente, salvaProfiloUtente, caricaFotoProfilo, eliminaFotoProfiloCloud } from './profiliApi';
 import {
   caricaColleghi,
@@ -476,6 +479,12 @@ export default function App() {
  const [accessoTest, setAccessoTest] = useState(OFFLINE_TEST);
   const [authInizializzata, setAuthInizializzata] = useState(OFFLINE_TEST);
   const [utenteAutenticato, setUtenteAutenticato] = useState(null);
+  const [profiloSalvato, setProfiloSalvato] = useState(null);
+  const [configurazioneCompletata, setConfigurazioneCompletata] = useState(null);
+  const [ritornoProfiloGuidato, setRitornoProfiloGuidato] = useState('home');
+  const [testoRicercaCollega, setTestoRicercaCollega] = useState('');
+  const configurazioneIniziale = !OFFLINE_TEST && avviaConfigurazioneProfilo(utenteAutenticato?.user_metadata)
+    && configurazioneCompletata !== utenteAutenticato?.id;
   const [profiloCaricamento, setProfiloCaricamento] = useState(false);
   const [profiloErrore, setProfiloErrore] = useState('');
   const [ricaricaProfilo, setRicaricaProfilo] = useState(0);
@@ -2322,9 +2331,12 @@ if (dati.tariffaStraordinario != null) {
     caricaConfigurazioneStipendio();
   }, []);
   const [colleghi, setColleghi] = useState([]);
-  const { chiediConferma, apriRichiesta, risolviRichiesta, aggiorna: aggiornaRichieste } = useRichiesteColleghi({
+  const { chiediConferma, mostraAvvisoProfilo, apriRichiesta, risolviRichiesta, aggiorna: aggiornaRichieste } = useRichiesteColleghi({
     userId: OFFLINE_TEST ? null : utenteAutenticato?.id,
-    sbloccato: accessoTest && authInizializzata && biometriaInizializzata && (!biometriaAbilitata || biometriaSbloccata),
+    sbloccato: accessoTest && authInizializzata && biometriaInizializzata && (!biometriaAbilitata || biometriaSbloccata)
+      && !configurazioneIniziale && screen !== 'profiloGuidato',
+    identitaSalvata: Boolean(nomeCompletoProfilo(profiloSalvato)),
+    onCompletaProfilo: apriProfiloGuidato,
     palette: paletteHome,
     onLista: setColleghi,
   });
@@ -4744,6 +4756,7 @@ useEffect(() => {
   }
 
   function azzeraStatoProfilo() {
+    setProfiloSalvato(null);
     applicaStatoProfilo(creaProfiloVuoto());
   }
 
@@ -4770,6 +4783,7 @@ useEffect(() => {
 
     let attivo = true;
     const userId = utenteAutenticato.id;
+    setTestoRicercaCollega('');
 
     setProfiloCaricamento(true);
     setProfiloErrore('');
@@ -4778,7 +4792,12 @@ useEffect(() => {
 
     const caricaProfiloSessione = async () => {
       try {
-        const profiloCloud = await caricaProfiloUtente();
+        const [profiloCloud, completata] = await Promise.all([
+          caricaProfiloUtente(),
+          avviaConfigurazioneProfilo(utenteAutenticato.user_metadata)
+            ? AsyncStorage.getItem(`vigilanza_profilo_guidato:${userId}`).catch(() => null)
+            : null,
+        ]);
         if (!attivo) return;
 
         const {
@@ -4792,6 +4811,9 @@ useEffect(() => {
           utenteAutenticato.user_metadata || {}
         );
 
+        setProfiloSalvato(profiloCloud);
+        if (completata === '1' && nomeCompletoProfilo(profiloCloud)) setConfigurazioneCompletata(userId);
+        else setConfigurazioneCompletata(null);
         applicaStatoProfilo(nuovoProfilo);
       } catch (error) {
         if (!attivo) return;
@@ -8225,6 +8247,46 @@ console.log("🕒 ORA REALE:", new Date().toString());
     );
   }
 
+
+  function apriProfiloGuidato() {
+    setRitornoProfiloGuidato(screen);
+    setScreen('profiloGuidato');
+  }
+
+  async function salvaConfigurazioneProfilo(modifiche, uriFoto) {
+    const userId = utenteAutenticato.id;
+    const iniziale = configurazioneIniziale;
+    const payload = { ...modifiche };
+    if (uriFoto) {
+      try {
+        payload.foto_url = await caricaFotoProfilo(uriFoto, userId);
+      } catch {
+        throw new Error('Impossibile caricare la foto. Controlla la connessione e riprova.');
+      }
+    }
+
+    let salvato;
+    try {
+      salvato = await salvaProfiloUtente(payload, { parziale: true, utenteAtteso: userId });
+    } catch (error) {
+      if (error?.code === '23505') throw new Error('Il codice GPG o la matricola è già in uso.');
+      throw new Error('Impossibile salvare il profilo. Controlla la connessione e riprova.');
+    }
+    if (utenteIdSessioneRef.current !== userId) return;
+    if (salvato?.user_id !== userId || !nomeCompletoProfilo(salvato)) {
+      throw new Error('Il salvataggio del profilo non è stato confermato.');
+    }
+    setProfiloSalvato(salvato);
+    applicaStatoProfilo(costruisciProfiloUtente(salvato));
+    if (iniziale) {
+      setConfigurazioneCompletata(userId);
+      void AsyncStorage.setItem(`vigilanza_profilo_guidato:${userId}`, '1').catch(() => {});
+      // Il marcatore Auth consente di riconoscere la configurazione anche su altri dispositivi.
+      void supabase.auth.updateUser({ data: { configurazione_profilo_v1: false } }).catch(() => {});
+    }
+    setScreen(iniziale ? 'home' : ritornoProfiloGuidato);
+  }
+
   
   async function eliminaAccount() {
     Alert.alert(
@@ -8350,35 +8412,9 @@ async function logout() {
       };
 
       const salvato = await salvaProfiloUtente(profiloDaSalvare);
+      setProfiloSalvato(salvato);
 
-      const nuovoProfilo = {
-        nome: salvato.nome || "",
-        cognome: salvato.cognome || "",
-        azienda: salvato.azienda || "",
-        ruolo: salvato.ruolo || "",
-        sede: salvato.sede || "",
-    punto_partenza:
-      salvato.punto_partenza ||
-      puntoPartenzaDraft.trim() ||
-      "", 
-      in_servizio_dal:
-        salvato.in_servizio_dal ?? null,
-            codice_gpg:
-        salvato.codice_gpg ||
-        profilo?.codice_gpg ||
-        "",
-  };
-
-      setProfilo(nuovoProfilo);
-      setNomeDraft(nuovoProfilo.nome);
-      setCognomeDraft(nuovoProfilo.cognome);
-      setAziendaDraft(nuovoProfilo.azienda);
-      setRuoloDraft(nuovoProfilo.ruolo);
-      setSedeDraft(nuovoProfilo.sede);
-
-    setPuntoPartenzaDraft(
-      nuovoProfilo.punto_partenza || ''
-    );
+      applicaStatoProfilo(costruisciProfiloUtente(salvato));
 
       Alert.alert("Profilo salvato", "Il profilo è stato salvato sul tuo account.");
     } catch (error) {
@@ -8386,50 +8422,30 @@ async function logout() {
       Alert.alert("Errore", error.message || "Impossibile salvare il profilo.");
     }
   }
+  async function selezionaFotoProfilo() {
+    const permesso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permesso.granted) throw new Error('Per scegliere una foto, consenti l’accesso alla libreria fotografica.');
+    const risultato = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8,
+    });
+    if (risultato.canceled) return null;
+    const uri = risultato.assets?.[0]?.uri;
+    if (!uri) throw new Error('Foto non valida.');
+    return uri;
+  }
+
   async function scegliFotoProfilo() {
     try {
-      const permesso =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-      if (!permesso.granted) {
-        Alert.alert(
-          "Permesso necessario",
-          "Per scegliere una foto devi consentire l’accesso alla libreria fotografica."
-        );
-        return;
-      }
-
-      const risultato = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-
-      if (risultato.canceled) {
-        return;
-      }
-
-      const uriLocale = risultato.assets?.[0]?.uri;
-
-      if (!uriLocale) {
-        throw new Error("Foto non valida.");
-      }
+      const uriLocale = await selezionaFotoProfilo();
+      if (!uriLocale) return;
 
       setSaving(true);
 
       const fotoUrl = await caricaFotoProfilo(uriLocale);
 
-      const profiloAggiornato = await salvaProfiloUtente({
-        nome: nomeDraft.trim(),
-        cognome: cognomeDraft.trim(),
-        azienda: aziendaDraft.trim(),
-        ruolo: ruoloDraft.trim(),
-        sede: sedeDraft.trim(),
-      punto_partenza: puntoPartenzaDraft.trim(),
-        foto_url: fotoUrl,
-      });
+      const profiloAggiornato = await salvaProfiloUtente({ foto_url: fotoUrl }, { parziale: true });
 
+      setProfiloSalvato(profiloAggiornato);
       setFotoProfilo(fotoUrl);
 
       setProfilo((precedente) => ({
@@ -8576,6 +8592,12 @@ async function logout() {
         </TouchableOpacity>
       </SafeAreaView>
     );
+  }
+  if (configurazioneIniziale || screen === 'profiloGuidato') {
+    return <ProfiloGuidatoScreen key={utenteAutenticato?.id} palette={paletteHome}
+      profilo={profilo} salvato={profiloSalvato} metadata={utenteAutenticato?.user_metadata} iniziale={configurazioneIniziale}
+      scegliFoto={selezionaFotoProfilo} onSalva={salvaConfigurazioneProfilo}
+      onEsci={configurazioneIniziale ? logout : () => setScreen(ritornoProfiloGuidato)} />;
   }
   if (OFFLINE_TEST && !['edit', 'strumenti', 'consegneServizio'].includes(screen)) {
     return (
@@ -9424,7 +9446,8 @@ if (screen === 'colleghi') {
                   await aggiornaColleghi();
                   Alert.alert('Collega aggiunto');
                 } catch (error) {
-                  Alert.alert('Errore', error.message || 'Impossibile aggiungere il collega');
+                  if (error?.code === CODICE_PROFILO_INCOMPLETO) mostraAvvisoProfilo();
+                  else Alert.alert('Errore', error.message || 'Impossibile aggiungere il collega');
                 }
               }}
               style={{
@@ -9524,7 +9547,7 @@ if (screen === 'colleghi') {
                   letterSpacing: -0.2,
                 }}
                         >
-                          👤 {c.profilo?.nome || 'Collega'} {c.profilo?.cognome || ''}
+                          👤 {nomeCompletoProfilo(c.profilo) || 'Richiedente non identificato'}
                         </Text>
 
                         <Text
@@ -23504,6 +23527,7 @@ if (screen === 'profiloCollega') {
                 `Hai inviato una richiesta a ${p.nome || 'questo collega'}.`
               );
             } catch (error) {
+              if (error?.code === CODICE_PROFILO_INCOMPLETO) { mostraAvvisoProfilo(); return; }
               Alert.alert(
                 'Richiesta non inviata',
                 error?.message || 'Si è verificato un errore.'
@@ -26629,6 +26653,7 @@ if (screen === 'profiloCollega') {
   if (screen === 'profiliSocial' || screen === 'cercaCollegaSocial') {
     return <ColleghiSocialScreen key={screen} paletteHome={paletteHome}
       ricerca={screen === 'cercaCollegaSocial'} colleghi={colleghi} loading={loadingColleghi}
+      testoRicerca={testoRicercaCollega} onTestoRicerca={setTestoRicercaCollega}
       cerca={cercaPaginaColleghi} utenteId={utenteAutenticato?.id} onBack={() => setScreen('social')}
       onAggiorna={aggiornaRichieste}
       onAggiungi={chiediConferma}
@@ -26646,6 +26671,8 @@ if (screen === 'profiloCollega') {
     const extraHome = !haOverrideGpgMese ? `${Number(extraStipendioMese || 0).toFixed(1)} h` : formattaOreGpg(extraStipendioMese);
     const periodoHome = new Date(anno, mese, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
     return <HomeScreen diagnosticsIdentity={PRIVATE_IPHONE_DIAGNOSTICS}
+      completamentoProfilo={percentualeProfilo(profiloSalvato)}
+      onCompletaProfilo={apriProfiloGuidato}
       decorationLayer={<ThemeScenery preference={preferenzaAspetto} />}
       paletteHome={paletteHome}
       profilo={profilo}

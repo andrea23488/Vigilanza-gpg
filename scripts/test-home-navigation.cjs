@@ -278,3 +278,14 @@ test('indicazioni del prossimo servizio anche senza turni oggi: dati reali ricev
   assert.equal(url.searchParams.get('origin'),'Partenza');assert.equal(url.searchParams.get('travelmode'),'driving');
   assert.ok(!render('service',{props:{turni:[],etaTurno:null}}).presses.has('Indicazioni stradali'));
 });
+
+test('Home mostra solo ai profili incompleti il riquadro che apre la configurazione', () => {
+  let aperto = false;
+  const props = { completamentoProfilo: 67, onCompletaProfilo: () => { aperto = true; } };
+  const incompleto = render(null, { props });
+  assert.match(incompleto.html, /67% completato/);
+  incompleto.presses.get('Completa il tuo profilo, 67%')();
+  assert.equal(aperto, true);
+  const completo = render(null, { props: { ...props, completamentoProfilo: 100 } });
+  assert.doesNotMatch(completo.html, /Completa il tuo profilo/);
+});

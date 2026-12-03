@@ -3,6 +3,7 @@ import { ActivityIndicator, BackHandler, FlatList, Image, Pressable, RefreshCont
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { PALETTE_ORIGINALE } from './temi';
+import { nomeProfiloValido, normalizzaNomeProfilo } from './supabase/functions/_shared/identitaProfilo';
 
 function Pulsante({ label, onPress, palette, disabled, outlined }) {
   return (
@@ -14,7 +15,7 @@ function Pulsante({ label, onPress, palette, disabled, outlined }) {
 }
 
 function SchedaCollega({ profilo, palette, azioni, onPress }) {
-  const nome = [profilo.nome, profilo.cognome].filter(Boolean).join(' ') || 'Collega';
+  const nome = [profilo.nome, profilo.cognome].filter(nomeProfiloValido).map(normalizzaNomeProfilo).join(' ') || 'Collega';
   const luogo = [profilo.azienda, profilo.sede].filter(Boolean).join(' · ');
   return (
     <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -36,10 +37,10 @@ function SchedaCollega({ profilo, palette, azioni, onPress }) {
 
 export default function ColleghiSocialScreen({
   paletteHome, ricerca, colleghi, loading, cerca, onBack, onProfile, onGestione,
-  onAggiorna, onAggiungi, onAccetta, onRifiuta, utenteId,
+  onAggiorna, onAggiungi, onAccetta, onRifiuta, utenteId, testoRicerca = '', onTestoRicerca,
 }) {
   const palette = paletteHome || PALETTE_ORIGINALE;
-  const [testo, setTesto] = useState('');
+  const [testo, setTesto] = useState(testoRicerca);
   const [risultati, setRisultati] = useState([]);
   const [prossimoOffset, setProssimoOffset] = useState(null);
   const [ricercaInCorso, setRicercaInCorso] = useState(false);
@@ -61,6 +62,7 @@ export default function ColleghiSocialScreen({
       setRicercaInCorso(Boolean(valore.trim()));
     }
     setTesto(valore);
+    onTestoRicerca?.(valore);
   }
 
   async function caricaPagina(termine, offset, id) {

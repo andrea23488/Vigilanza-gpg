@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { CODICE_PROFILO_INCOMPLETO, nomeCompletoProfilo } from './supabase/functions/_shared/identitaProfilo';
 
 async function getCurrentUser() {
   const {
@@ -280,8 +281,18 @@ async function inviaRichiestaCollega(user, profilo) {
   }
 }
 
+function erroreIdentitaMittente() {
+  return Object.assign(new Error('Prima di inviare una richiesta, salva nome e cognome nel tuo profilo.'), {
+    code: CODICE_PROFILO_INCOMPLETO,
+  });
+}
+
 async function inserisciRichiestaCollega(user, profiloCollega) {
   const collegaId = profiloCollega.user_id;
+  const { data: mittente, error: erroreMittente } = await supabase.from('profili')
+    .select('nome, cognome').eq('user_id', user.id).maybeSingle();
+  if (erroreMittente) throw erroreMittente;
+  if (!nomeCompletoProfilo(mittente)) throw erroreIdentitaMittente();
   // Se esiste un blocco in una delle due direzioni,
   // la relazione non può essere ricreata.
   const { data: blocchi, error: erroreBlocchi } =
@@ -329,6 +340,7 @@ async function inserisciRichiestaCollega(user, profiloCollega) {
     .select()
     .single();
 
+  if (error?.message === CODICE_PROFILO_INCOMPLETO) throw erroreIdentitaMittente();
   if (error?.code === '23505') throw new Error('Esiste già un collegamento o una richiesta.');
   if (error) throw error;
 

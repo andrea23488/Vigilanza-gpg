@@ -13,6 +13,7 @@ function mount(overrides = {}) {
   const calls = [];
   const env = { PRIVATE_IPHONE_DIAGNOSTICS: null,
     ThemeScenery:'ThemeScenery',preferenzaAspetto:{version:1,preset:'natale',background:null,accent:null}, screen: 'home', paletteHome: {homeAccent:'#5EEBFF'}, profilo: {nome:'Utente reale'},
+    profiloSalvato:{},percentualeProfilo:()=>60,apriProfiloGuidato:()=>{},
     fotoProfilo: 'foto-reale', numeroNotifiche: 7, etaServizio: null, etaServizioLoading: false,
     turnoInCorso: null, turnoOggi: null, prossimoServizioMeteo: null, turni: [], oreStipendioMese: 123.5,
     extraStipendioMese: 4.75, haOverrideGpgMese: false, statistiche: {notti:2},

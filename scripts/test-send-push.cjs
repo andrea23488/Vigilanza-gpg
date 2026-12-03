@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+const identita = require('../supabase/functions/_shared/identitaProfilo.js');
 const source = fs.readFileSync(require.resolve('../supabase/functions/send-push/index.ts'), 'utf8');
 const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS },
@@ -13,11 +14,11 @@ const alice = '11111111-1111-4111-8111-111111111111';
 const bea = '22222222-2222-4222-8222-222222222222';
 
 function handlerFor({ gameStatus = 'in_attesa', authenticated = true, userId = 'a',
-  stato = 'in_attesa', bloccato = false } = {}) {
+  stato = 'in_attesa', bloccato = false, profilo = { nome: 'Ada', cognome: 'Rossi' } } = {}) {
   const calls = [];
   const inoltri = new Set();
   const records = {
-    profili: { nome: 'Test' },
+    profili: profilo,
     consegne_servizio: { id: 7, mittente_id: 'a', destinatario_id: 'b' },
     partite_gioco: {
       id: 7, gioco: 'scopa', sfidante_id: 'a', sfidato_id: 'b',
@@ -55,6 +56,7 @@ function handlerFor({ gameStatus = 'in_attesa', authenticated = true, userId = '
   vm.runInNewContext(code, {
     exports: {},
     require: name => {
+      if (name === '../_shared/identitaProfilo.js') return identita;
       assert.equal(name, 'npm:@supabase/supabase-js@2');
       return { createClient: () => admin };
     },
@@ -103,9 +105,9 @@ test('consegne, inviti e turni multiplayer mantengono le push operative', async 
 test('richiesta e accettazione inviano al collega giusto una volta sola', async () => {
   for (const [tipo, userId, destinatarioId, stato, titolo, body] of [
     ['richiesta_collega', alice, bea, 'in_attesa', 'Nuova richiesta di collegamento',
-      'Test ti ha inviato una richiesta di collegamento. Apri l’app per accettare o rifiutare.'],
+      'Ada Rossi ti ha inviato una richiesta di collegamento. Apri l’app per accettare o rifiutare.'],
     ['collega_accettato', bea, alice, 'accettato', 'Richiesta di collegamento accettata',
-      'Test ha accettato la tua richiesta di collegamento.'],
+      'Ada Rossi ha accettato la tua richiesta di collegamento.'],
   ]) {
     const { request, calls } = handlerFor({ userId, stato });
     const [prima, seconda] = await Promise.all([request({ tipo, id: 7 }), request({ tipo, id: 7 })]);
@@ -136,4 +138,17 @@ test('la push esige attore e stato giusti, rispetta i blocchi e non prevede il r
   const bloccato = handlerFor({ userId: alice, bloccato: true });
   assert.equal((await (await bloccato.request({ tipo: 'richiesta_collega', id: 7 })).json()).inviate, 0);
   assert.ok(!bloccato.calls.some(c => c[0] === 'push'));
+});
+
+test('identità storiche incomplete non generano una nuova push né espongono identificativi', async () => {
+  const profilo = { nome: 'mail@example.invalid', cognome: '' };
+  const pendente = handlerFor({ userId: alice, profilo });
+  const result = await pendente.request({ tipo: 'richiesta_collega', id: 7 });
+  assert.deepEqual(await result.json(), { success: true, inviate: 0 });
+  assert.ok(!pendente.calls.some(c => c[0] === 'push' || c[1] === 'push_collegamenti_inoltri'));
+
+  const accettata = handlerFor({ userId: bea, stato: 'accettato', profilo });
+  assert.equal((await (await accettata.request({ tipo: 'collega_accettato', id: 7 })).json()).inviate, 1);
+  const push = accettata.calls.find(c => c[0] === 'push')[2][0];
+  assert.equal(push.body, 'Un collega ha accettato la tua richiesta di collegamento.');
 });

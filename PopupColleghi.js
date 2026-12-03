@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Tex
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PALETTE_ORIGINALE } from './temi';
+import { nomeCompletoProfilo } from './supabase/functions/_shared/identitaProfilo';
 
 const Portale = createContext(null);
 
@@ -18,8 +19,8 @@ export function usePortaleColleghi() {
   return useContext(Portale);
 }
 
-function PopupColleghi({ palette = PALETTE_ORIGINALE, profilo, invio, occupato, errore, onChiudi, onConferma, onRifiuta }) {
-  const nome = [profilo?.nome, profilo?.cognome].filter(Boolean).join(' ').trim() || 'Un collega';
+function PopupColleghi({ palette = PALETTE_ORIGINALE, profilo, invio, occupato, errore, onChiudi, onConferma, onRifiuta, profiloIncompleto, onCompletaProfilo }) {
+  const nome = nomeCompletoProfilo(profilo);
   const luogo = [profilo?.azienda, profilo?.sede].filter(Boolean).join(' · ');
   function pulsante(label, onPress, primario = false) {
     return <Pressable accessibilityRole="button" disabled={occupato} onPress={onPress}
@@ -31,19 +32,25 @@ function PopupColleghi({ palette = PALETTE_ORIGINALE, profilo, invio, occupato, 
     <SafeAreaView style={styles.overlay}>
       <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <ScrollView bounces={false} contentContainerStyle={styles.content}>
+          {profiloIncompleto ? <>
+            <Text accessibilityRole="header" style={[styles.name, { color: palette.text }]}>Prima presentati!</Text>
+            <Text style={[styles.message, { color: palette.text }]}>Per aggiungere un collega devi inserire il tuo nome e cognome, così potrà riconoscerti quando riceverà la richiesta.</Text>
+            <View style={styles.actions}>{pulsante('Annulla', onChiudi)}{pulsante('Completa il mio profilo', onCompletaProfilo, true)}</View>
+          </> : <>
           <View style={styles.header}>
             {profilo?.foto_url ? <Image source={{ uri: profilo.foto_url }} style={styles.avatar} />
               : <View style={[styles.avatar, styles.placeholder, { backgroundColor: palette.surfaceRaised }]}>
                   <Ionicons name="person-add-outline" size={23} color={palette.text} />
                 </View>}
             <View style={styles.identita}>
-              <Text accessibilityRole="header" style={[styles.name, { color: palette.text }]}>{nome}</Text>
+              <Text accessibilityRole="header" style={[styles.name, { color: palette.text }]}>{nome || (invio ? 'Collega' : 'Richiedente non identificato')}</Text>
               {!!luogo && <Text style={{ color: palette.textMuted }}>{luogo}</Text>}
             </View>
           </View>
           <Text style={[styles.message, { color: palette.text }]}>{invio
-            ? `Sei sicuro di voler aggiungere ${nome} ai tuoi colleghi?`
-            : `${nome} vorrebbe aggiungerti ai suoi colleghi. Vuoi accettare la richiesta?`}</Text>
+            ? `Sei sicuro di voler aggiungere ${nome || 'questo collega'} ai tuoi colleghi?`
+            : nome ? `${nome} vorrebbe aggiungerti ai suoi colleghi. Vuoi accettare la richiesta?`
+              : 'Il nome del richiedente non è disponibile. Vuoi accettare la richiesta?'}</Text>
           {!!errore && <Text accessibilityRole="alert" style={{ color: palette.error }}>{errore}</Text>}
           {occupato && <ActivityIndicator accessibilityLabel="Operazione in corso" color={palette.accent} />}
           <View style={styles.actions}>
@@ -52,6 +59,7 @@ function PopupColleghi({ palette = PALETTE_ORIGINALE, profilo, invio, occupato, 
             {pulsante(invio ? 'Conferma' : 'Accetta', onConferma, true)}
           </View>
           {!invio && pulsante('Decidi più tardi', onChiudi)}
+          </>}
         </ScrollView>
       </View>
     </SafeAreaView>

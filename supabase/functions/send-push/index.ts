@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { nomeCompletoProfilo } from '../_shared/identitaProfilo.js'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
     let titolo = ''
     let corpo = ''
 
-    const { data: profilo } = await admin
+    const { data: profilo, error: erroreProfilo } = await admin
       .from('profili')
       .select('nome, cognome')
       .eq('user_id', user.id)
@@ -89,6 +90,9 @@ Deno.serve(async (req) => {
       if (String(autore) !== String(user.id) || record.stato !== stato) {
         return json({ error: 'Operazione non autorizzata' }, 403)
       }
+      if (erroreProfilo) return json({ error: 'Profilo del mittente non disponibile' }, 503)
+      const nomeCollegamento = nomeCompletoProfilo(profilo)
+      if (richiesta && !nomeCollegamento) return json({ success: true, inviate: 0 })
       destinatarioId = String(richiesta ? record.collega_id : record.user_id)
       if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(destinatarioId) || destinatarioId === user.id) {
         return json({ error: 'Destinatario non valido' }, 400)
@@ -101,8 +105,8 @@ Deno.serve(async (req) => {
       if (blocchi?.length) return json({ success: true, inviate: 0 })
 
       titolo = richiesta ? 'Nuova richiesta di collegamento' : 'Richiesta di collegamento accettata'
-      corpo = richiesta ? `${nomeMittente} ti ha inviato una richiesta di collegamento. Apri l’app per accettare o rifiutare.`
-        : `${nomeMittente} ha accettato la tua richiesta di collegamento.`
+      corpo = richiesta ? `${nomeCollegamento} ti ha inviato una richiesta di collegamento. Apri l’app per accettare o rifiutare.`
+        : `${nomeCollegamento || 'Un collega'} ha accettato la tua richiesta di collegamento.`
       data = { tipo, richiestaId: String(record.id), destinatarioId }
     } else if (tipo === 'consegna') {
       const { data: record, error } = await admin
