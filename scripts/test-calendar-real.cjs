@@ -22,6 +22,7 @@ const original = name => {
 };
 const compile = source => babel.transformSync(source, {babelrc:false,configFile:false,
   plugins:['@babel/plugin-transform-react-jsx','@babel/plugin-transform-modules-commonjs']}).code;
+const calendarCode = compile(fs.readFileSync('CalendarScreen.js','utf8'));
 const pure = {};
 vm.createContext(pure);
 vm.runInContext(fs.readFileSync('calendarioVista.js','utf8').replaceAll('export function ', 'function '), pure);
@@ -41,20 +42,20 @@ function renderCalendar(options={}) {
   const native={...Object.fromEntries(['ActivityIndicator','Modal','Pressable','ScrollView','Text','View'].map(n=>[n,host(n)])),
     StyleSheet:{create:x=>x,absoluteFill:{}},useWindowDimensions:()=>({fontScale:options.fontScale||1}),
     PanResponder:{create:handlers=>({panHandlers:handlers})}};
-  const react={...React,useEffect:()=>{},useMemo:fn=>fn(),useRef:x=>({current:x}),useState:initial=>{
-    const values=[!!options.menu,!!options.configure,!!options.panel,options.selected||null,'',options.dates,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,options.dayModal ?? null];
+  const react={...React,useEffect:fn=>{if(options.runEffects)fn();},useMemo:fn=>fn(),useRef:x=>({current:x}),useState:initial=>{
+    const values=[!!options.menu,!!options.configure,!!options.panel,options.selected||null,'',options.dates,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,options.dayModal ?? null,undefined,options.guideOpen,undefined,options.savedSession];
     const index=slot++;return[values[index]??initial,value=>setters.push([index,value])];
   }};
   const imports={'./coloriCalendario':colorsModule.exports,react,'react-native':native,'react-native-safe-area-context':{SafeAreaView:host('SafeAreaView')},
     '@expo/vector-icons':{Ionicons:host('Ionicons')},'./temi':{...theme, PALETTE_ORIGINALE:palette},'./calendarioVista':pure,'./turniRapidiAnteprima':pure,'./calendarioLayout':pure,'./TurniRapidiPreview':{__esModule:true,default:()=>null}};
   const c={exports:{},require:name=>{assert.ok(imports[name],name);return imports[name];}};
-  vm.runInNewContext(compile(fs.readFileSync('CalendarScreen.js','utf8')),c);
+  vm.runInNewContext(calendarCode,c);
   const props={anno:2026,mese:9,records:[],impegniPersonali:[],filtroAgenda:'tutto',giornoSelezionato:1,
     summary:{ore:'16h',extra:'4 h 45 min',notti:2},turniRapidi:[{id:'saved',nome:'Modello esistente',inizio:'22:00',fine:'06:00'}],paletteHome:palette,
     nomeTipo:type=>type.toUpperCase(),onBack:()=>calls.push('back'),onMonthChange:d=>calls.push(['month',d]),
     onManualDay:d=>calls.push(['manual',d]),onSelectDay:d=>calls.push(['select',d]),...options.props};
   const html=renderToStaticMarkup(React.createElement(c.exports.default,props));
-  return{nodes,calls,setters,html,props,press:label=>{const n=nodes.find(n=>n.accessibilityLabel===label);assert.ok(n,label);n.onPress();}};
+  return{nodes,calls,setters,html,props,press:label=>{const n=nodes.find(n=>n.accessibilityLabel===label);assert.ok(n,label);return n.onPress();}};
 }
 
 function realApp(initial=[]) {
@@ -213,7 +214,7 @@ test('Calendario di produzione non importa preview, servizi di scrittura o reduc
 
 test('ramo Calendario reale passa record e callback originali senza renderizzare la vecchia timeline',async()=>{
   const r=realApp([record(1,2)]),env=r.env;
-  Object.assign(env,{PRIVATE_IPHONE_DIAGNOSTICS:null,screen:'calendar',operazioniRapideRef:{current:{getState:()=>({busy:false})}},impegniPersonali:[],filtroAgenda:'tutto',giornoAgendaSelezionato:2,
+  Object.assign(env,{AsyncStorage:{},movimentoTurniRapidi:false,utenteAutenticato:{id:'fixture'},PRIVATE_IPHONE_DIAGNOSTICS:null,screen:'calendar',operazioniRapideRef:{current:{getState:()=>({busy:false})}},impegniPersonali:[],filtroAgenda:'tutto',giornoAgendaSelezionato:2,
     paletteHome:palette,turniRapidi:[],statistiche:{ore:16.5,extraOre:4.75,notti:1},haOverrideGpgMese:true,
     styles:{},stiliTema:{},coloreStileTema:paletteLegacy.coloreStileTema,MESI:['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'],
     impegniDelGiorno:()=>[],sceltaAgendaVisibile:false,editorPersonaleVisibile:false,impegnoPersonaleInModifica:null,
@@ -322,3 +323,58 @@ test('persistenza dei modelli originali: salvataggio e nuova istanza leggono la 
 
 // Esporta solo il renderer in memoria per il collaudo cromatico isolato.
 module.exports = { renderCalendar, record, colors: colorsModule.exports, theme };
+
+test('guida Turni rapidi: prima apertura, persistenza e riapertura manuale', async () => {
+  const chiave = '@vigilanza_guida_turni_rapidi_v1';
+  const memoria = new Map();
+  const storage = {
+    getItem: async key => memoria.get(key),
+    setItem: async (key, value) => { memoria.set(key, value); },
+  };
+  const ops = { getState: () => ({ busy:false }), subscribe: () => () => {} };
+  const props = { quickGuideStorage: storage, operazioniRapide: ops };
+  const primo = renderCalendar({ runEffects:true, props });
+  await Promise.resolve();
+  assert.ok(primo.setters.some(([slot, valore]) => slot === 16 && valore === true));
+
+  const visibile = renderCalendar({ guideOpen:true, props });
+  assert.match(visibile.html, /Inserisci tutti i tuoi turni in pochi secondi!/);
+  const conferma = visibile.nodes.find(node => node.accessibilityRole === 'button' && node.children?.props?.children === 'Ho capito');
+  await conferma.onPress();
+  assert.equal(memoria.get(chiave), '1');
+
+  const seguente = renderCalendar({ runEffects:true, props });
+  await Promise.resolve();
+  assert.ok(!seguente.setters.some(([slot, valore]) => slot === 16 && valore === true));
+  seguente.press('Informazioni sui turni rapidi');
+  assert.ok(seguente.setters.some(([slot, valore]) => slot === 16 && valore === true));
+});
+
+test('date consecutive in coda, un duplicato pendente e nessun conteggio per esito incerto', async () => {
+  const richieste = [];
+  let confermaPrimaData;
+  const primaData = new Promise(resolve => { confermaPrimaData = resolve; });
+  const ops = {
+    getState: () => ({ busy:false, message:'' }),
+    async inserisci(modello, date) {
+      richieste.push([modello.id, date]);
+      return richieste.length === 1 ? primaData : { status:'uncertain', message:'Esito da verificare.' };
+    },
+  };
+  const vista = renderCalendar({ panel:true, selected:'saved', props:{ operazioniRapide:ops } });
+  assert.match(vista.html, /Turni rapidi attivi/);
+  assert.match(vista.html, /Scegli un turno e tocca tutte le giornate desiderate/);
+  const data = giorno => vista.nodes.find(n => n.testID === `calendar-day-${giorno}`).onPress();
+  const inCorso = data(4);
+  await data(4);
+  await data(5);
+  await data(6);
+  assert.deepEqual(richieste, [['saved', '2026-10-04']]);
+  confermaPrimaData({ status:'saved', record:{ id:7 } });
+  await inCorso;
+  assert.deepEqual(richieste, [['saved', '2026-10-04'], ['saved', '2026-10-05']]);
+  const salvataggi = vista.setters.filter(([slot]) => slot === 18);
+  assert.equal(salvataggi.length, 1);
+  assert.equal(salvataggi[0][1]({})['7'], '2026-10-04');
+  assert.ok(vista.setters.some(([, valore]) => typeof valore === 'string' && valore.includes('Date in attesa non inviate: 1')));
+});

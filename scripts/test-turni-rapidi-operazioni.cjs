@@ -455,3 +455,28 @@ test('regressione: doppia cancellazione concorrente invia una sola DELETE',async
   gate.resolve();assert.equal((await first).status,'deleted');
   assert.equal(h.http.filter(r=>r.method==='DELETE').length,1);
 });
+
+test('le causali già supportate seguono il payload manuale a giornata intera', async () => {
+  const modelli = modules['./turniRapidiAnteprima'].modelliAssenzeRapide();
+  const attesi = ['riposo', 'ferie', 'malattia', 'permesso', 'congedo80', 'congedo30', 'legge104'];
+  assert.deepEqual(Array.from(modelli, modello => modello.tipo), attesi);
+  for (const modello of modelli) {
+    for (const fiduciario of [false, true]) {
+      const h = harness({ fiduciario, conditional:true });
+      const esito = await h.ops.inserisci(modello, '2026-10-05');
+      assert.equal(esito.status, 'saved', modello.tipo);
+      const payload = h.calls.find(([metodo]) => metodo === 'POST')[1];
+      assert.deepEqual(payload, clone(h.editor.creaPayload({
+        ...h.editor, tipo: modello.tipo, giorno: 5, inizio: '', fine: '',
+      })));
+      assert.equal(h.ops.getState().canUndo, false);
+      assert.equal((await h.ops.inserisci(quick, '2026-10-05')).status, 'conflict');
+    }
+    const h = harness({ records:[record(1,4,'22:00','06:00')] });
+    assert.equal((await h.ops.inserisci(modello, '2026-10-05')).status, 'conflict');
+    assert.ok(!h.calls.some(([metodo]) => metodo === 'POST'));
+  }
+  const h = harness();
+  assert.equal((await h.ops.inserisci({ tipo:'maternita' }, '2026-10-05')).status, 'conflict');
+  assert.ok(!h.calls.some(([metodo]) => metodo === 'POST'));
+});

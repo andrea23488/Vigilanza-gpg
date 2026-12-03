@@ -1,20 +1,14 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { causaliAssenzaCalendario } from './turniCalcoli';
 
 const TIPI_PRINCIPALI = [
   ['turno', 'Turno', 'briefcase-outline'],
   ['riposo', 'Riposo', 'moon-outline'],
 ];
 
-const ALTRE_CAUSALI = [
-  ['ferie', 'Ferie'],
-  ['malattia', 'Malattia'],
-  ['permesso', 'Permesso'],
-  ['congedo80', 'Congedo parentale 80%'],
-  ['congedo30', 'Congedo parentale 30%'],
-  ['legge104', 'Permesso L.104'],
-];
+const ALTRE_CAUSALI = causaliAssenzaCalendario().filter(([tipo]) => tipo !== 'riposo');
 
 export default function TipoGiornataSection({ tipo, setTipo, styles }) {
   const [altreCausaliAperte, setAltreCausaliAperte] = useState(false);

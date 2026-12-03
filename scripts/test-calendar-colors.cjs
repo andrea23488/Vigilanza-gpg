@@ -78,9 +78,10 @@ test('stati rapidi: selezione, salvataggio e conferma mantengono i colori',()=>{
  for(const status of ['saving','saved']){
   const busy=status==='saving';
   const ops={getState:()=>({busy,status,pendingDate:'2026-10-02',lastId:1}),subscribe:()=>()=>{}};
-  const r=renderCalendar({panel:true,selected:'saved',props:{records:rows,operazioniRapide:ops}});
+  const r=renderCalendar({panel:true,selected:'saved',savedSession:busy ? {} : {1:'2026-10-02'},props:{records:rows,operazioniRapide:ops}});
   assert.equal(style(r,2).backgroundColor,'#1B1740');
-  assert.equal(day(r,2).disabled,busy);
+  assert.equal(day(r,2).disabled,false);
+  assert.equal(day(r,2).accessibilityState.busy,busy);
   const indicator=day(r,2).children.find(n=>n?.props?.testID==='rapid-saving'||n?.props?.name==='checkmark-circle');
   assert.ok(indicator);
   assert.ok(t.rapportoContrasto(indicator.props.color,style(r,2).backgroundColor)>=3);

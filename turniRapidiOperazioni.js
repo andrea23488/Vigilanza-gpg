@@ -29,7 +29,7 @@ export function creaCoordinatoreTurniRapidi(servizi) {
   function getState() {
     const ctx = {...context()};
     if (state.userId && state.userId !== ctx?.userId) return {status:'idle',busy,pendingDate:null,lastId:null,uncertain:false,message:'',canUndo:false,canDelete:canRemove,deleteReason:canRemove?'':LIMITE_ELIMINAZIONE_RAPIDA};
-    return {...state, canUndo:canRemove && !!lastCreated && !busy && !uncertain,
+    return {...state, canUndo:canRemove && lastCreated?.row.tipo === 'turno' && !busy && !uncertain,
       canDelete:canRemove, deleteReason:canRemove?'':LIMITE_ELIMINAZIONE_RAPIDA};
   }
   const start = ctx => {

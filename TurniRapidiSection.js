@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { PALETTE_ORIGINALE, testoTema } from './temi';
+import { modelliAssenzeRapide } from './turniRapidiAnteprima';
+import { indicatoreServizio, coloreSuSfondo } from './coloriCalendario';
 
 // Compare display labels only; stored times and callbacks remain untouched.
 function nomeDescriveOrario(voce) {
@@ -27,6 +30,7 @@ function EtichettaModello({ voce }) {
 
 export default function TurniRapidiSection({
   soloGestione = false,
+  paletteHome = PALETTE_ORIGINALE,
   styles,
   Field,
   gestisciTurniRapidi,
@@ -66,15 +70,41 @@ export default function TurniRapidiSection({
   const dueColonne = larghezzaGriglia >= 2 * 210 * Math.max(1, fontScale) + 8;
   const larghezzaCard = dueColonne ? (larghezzaGriglia - 8) / 2 : '100%';
 
+  const [nuovoModello, setNuovoModello] = useState(false);
+  const palette = paletteHome;
+  const accento = testoTema(palette, palette.homeAccent);
+  const cornice = { backgroundColor: palette.surfaceRaised, borderColor: palette.border };
+  const editor = (
+    <View style={[localStyles.panel, cornice]}>
+      <Text style={[localStyles.title, { color: palette.text }]}>{turnoRapidoInModifica ? 'Modifica modello' : 'Nuovo modello'}</Text>
+      <Field label="NOME" value={turnoRapidoNome} onChange={setTurnoRapidoNome} paletteHome={palette} />
+      <View style={styles.row}>
+        <View style={styles.half}><Field label="INIZIO" value={turnoRapidoInizio} onChange={setTurnoRapidoInizio} paletteHome={palette} /></View>
+        <View style={{ width: 10 }} />
+        <View style={styles.half}><Field label="FINE" value={turnoRapidoFine} onChange={setTurnoRapidoFine} paletteHome={palette} /></View>
+      </View>
+      <Field label="OPERATIVITÀ (FACOLTATIVA)" value={turnoRapidoOperativita} onChange={setTurnoRapidoOperativita} paletteHome={palette} />
+      <Field label="POSTAZIONE / INDIRIZZO (FACOLTATIVO)" value={turnoRapidoPostazione} onChange={setTurnoRapidoPostazione} paletteHome={palette} />
+      <View style={localStyles.editActions}>
+        <TouchableOpacity accessibilityRole="button" onPress={salvaTurnoRapidoPersonalizzato} style={localStyles.action}>
+          <Text style={[localStyles.disclosureTitle, { color: accento }]}>{turnoRapidoInModifica ? 'Salva modifica' : 'Aggiungi modello'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => { azzeraEditorTurnoRapido(); setNuovoModello(false); }} style={localStyles.action}>
+          <Text style={[localStyles.disclosureTitle, { color: palette.text }]}>Annulla</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
   return (
-    <View style={[styles.type, localStyles.section]}>
+    <View style={[styles.type, localStyles.section, soloGestione && { backgroundColor: palette.surface, borderColor: palette.border }]}>
       <View style={localStyles.headingRow}>
-        <View style={localStyles.iconBadge}>
-          <Ionicons name="flash-outline" size={22} color="#D8C5FF" accessible={false} />
+        <View style={[localStyles.iconBadge, soloGestione && { backgroundColor: palette.surfaceRaised }]}>
+          <Ionicons name="flash-outline" size={22} color={accento} accessible={false} />
         </View>
         <View style={localStyles.headingText}>
-          <Text style={localStyles.title}>{soloGestione ? 'Modelli turni rapidi' : 'Turni rapidi'}</Text>
-          <Text style={localStyles.subtitle}>{soloGestione ? 'Gestisci gli orari. Per assegnare le giornate, torna ai Turni rapidi nel Calendario.' : 'Scegli un modello per compilare il turno.'}</Text>
+          <Text style={[localStyles.title, { color: palette.text }]}>{soloGestione ? 'Modelli turni rapidi' : 'Turni rapidi'}</Text>
+          <Text style={[localStyles.subtitle, { color: palette.textMuted }]}>{soloGestione ? 'Assegna i modelli dal calendario.' : 'Scegli un modello per compilare il turno.'}</Text>
         </View>
       </View>
 
@@ -129,255 +159,54 @@ export default function TurniRapidiSection({
         <Ionicons name={gestisciTurniRapidi ? 'chevron-up' : 'chevron-down'} size={18} color="#D8C5FF" accessible={false} />
       </TouchableOpacity>}
 
-      {(soloGestione || gestisciTurniRapidi) && (
-        <View
-          style={{
-            marginTop: 8,
-            marginBottom: 0,
-            padding: 10,
-            borderRadius: 18,
-            backgroundColor: '#0B1930',
-            borderWidth: 1,
-            borderColor: '#665080',
-          }}
-        >
-          <Text
-            style={{
-              color: '#FFFFFF',
-              fontSize: 14,
-              fontWeight: '900',
-              marginBottom: 4,
-            }}
-          >
-            I miei turni rapidi
-          </Text>
-
-          <Text
-            style={{
-              color: '#BDC9DE',
-              fontSize: 10,
-              lineHeight: 15,
-              marginBottom: 12,
-            }}
-          >
-            Tocca un turno per modificarlo. Puoi salvare anche operatività e postazione: verranno compilate insieme agli orari.
-          </Text>
-
-          {turniRapidi.map((voce) => (
-            <View
-              key={`gestisci_${voce.id}`}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                marginBottom: 7,
-              }}
-            >
-              <TouchableOpacity
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={`Modifica ${voce.nome}`}
-                accessibilityState={{ selected: turnoRapidoInModifica === voce.id }}
-                onPress={() => modificaTurnoRapido(voce)}
-                style={{
-                  flex: 1,
-                  minHeight: 48,
-                  minWidth: 0,
-                  paddingVertical: 10,
-                  borderRadius: 13,
-                  paddingHorizontal: 12,
-                  justifyContent: 'center',
-                  backgroundColor:
-                    turnoRapidoInModifica === voce.id
-                      ? '#38294D'
-                      : '#10213A',
-                  borderWidth: 1,
-                  borderColor:
-                    turnoRapidoInModifica === voce.id
-                      ? '#D8C5FF'
-                      : '#294B70',
-                }}
-              >
-                <EtichettaModello voce={voce} />
-
-                {!!voce.operativita && (
-                  <Text
-                    style={{
-                      color: '#BDC9DE',
-                      fontSize: 8.5,
-                      marginTop: 2,
-                    }}
-                  >
-                    {voce.operativita}
-                  </Text>
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={`Elimina ${voce.nome}`}
-                onPress={() => confermaEliminazioneTurnoRapido(voce)}
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 13,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginLeft: 7,
-                  backgroundColor: 'rgba(255,91,116,0.09)',
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,110,132,0.24)',
-                }}
-              >
-                <Ionicons
-                  name="trash-outline"
-                  size={18}
-                  color="#FF98A9"
-                />
-              </TouchableOpacity>
+      {(soloGestione || gestisciTurniRapidi) && <>
+        <View style={[localStyles.panel, cornice]}>
+          <Text accessibilityRole="header" style={[localStyles.title, { color: palette.text }]}>Turni di lavoro</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => { azzeraEditorTurnoRapido(); setNuovoModello(!nuovoModello); }} style={localStyles.action}>
+            <Ionicons name="add-circle-outline" size={19} color={accento} accessible={false} />
+            <Text style={[localStyles.disclosureTitle, { color: accento }]}>Nuovo modello</Text>
+          </TouchableOpacity>
+          {nuovoModello && !turnoRapidoInModifica && editor}
+          {turniRapidi.map(voce => (
+            <View key={voce.id} style={[localStyles.manageRow, { borderColor: palette.border }]}>
+              <View style={localStyles.editActions}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Modifica ${voce.nome}`}
+                  accessibilityState={{ expanded: turnoRapidoInModifica === voce.id }}
+                  onPress={() => { setNuovoModello(false); modificaTurnoRapido(voce); }}
+                  style={[localStyles.action, { flex: 1 }]}>
+                  <View style={localStyles.headingText}>
+                    <Text style={[localStyles.modelName, { color: palette.text }]}>{nomeDescriveOrario(voce) ? `${voce.inizio}–${voce.fine}` : `${voce.nome} · ${voce.inizio}–${voce.fine}`}</Text>
+                    {!!(voce.operativita || voce.postazione) && <Text style={[localStyles.subtitle, { color: palette.textMuted }]}>{[voce.operativita, voce.postazione].filter(Boolean).join(' · ')}</Text>}
+                  </View>
+                  <Ionicons name="create-outline" size={18} color={accento} accessible={false} />
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Elimina ${voce.nome}`}
+                  onPress={() => confermaEliminazioneTurnoRapido(voce)} style={localStyles.action}>
+                  <Ionicons name="trash-outline" size={18} color={palette.error} accessible={false} />
+                </TouchableOpacity>
+              </View>
+              {turnoRapidoInModifica === voce.id && editor}
             </View>
           ))}
-
-          <Text
-            style={{
-              color: '#D8C5FF',
-              fontSize: 9,
-              fontWeight: '900',
-              letterSpacing: 0.8,
-              marginTop: 8,
-              marginBottom: 7,
-            }}
-          >
-            {turnoRapidoInModifica ? 'MODIFICA TURNO' : 'NUOVO TURNO RAPIDO'}
-          </Text>
-
-          <Field
-            label="NOME"
-            value={turnoRapidoNome}
-            onChange={setTurnoRapidoNome}
-          />
-
-          <View style={styles.row}>
-            <View style={styles.half}>
-              <Field
-                label="INIZIO"
-                value={turnoRapidoInizio}
-                onChange={setTurnoRapidoInizio}
-              />
-            </View>
-
-            <View style={{ width: 10 }} />
-
-            <View style={styles.half}>
-              <Field
-                label="FINE"
-                value={turnoRapidoFine}
-                onChange={setTurnoRapidoFine}
-              />
-            </View>
-          </View>
-
-          <Field
-            label="OPERATIVITÀ (FACOLTATIVA)"
-            value={turnoRapidoOperativita}
-            onChange={setTurnoRapidoOperativita}
-          />
-
-          <Field
-            label="POSTAZIONE / INDIRIZZO (FACOLTATIVO)"
-            value={turnoRapidoPostazione}
-            onChange={setTurnoRapidoPostazione}
-          />
-
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              gap: 8,
-              marginTop: 2,
-            }}
-          >
-            <TouchableOpacity
-              activeOpacity={0.82}
-              onPress={salvaTurnoRapidoPersonalizzato}
-              style={{
-                flexGrow: 1,
-                flexBasis: 130,
-                minHeight: 48,
-                padding: 10,
-                borderRadius: 14,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: '#6941A5',
-              }}
-            >
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 10,
-                  fontWeight: '900',
-                }}
-              >
-                {turnoRapidoInModifica ? 'SALVA MODIFICA' : 'AGGIUNGI'}
-              </Text>
-            </TouchableOpacity>
-
-            {turnoRapidoInModifica && (
-              <TouchableOpacity
-                activeOpacity={0.82}
-                onPress={azzeraEditorTurnoRapido}
-                style={{
-                  minWidth: 88,
-                  minHeight: 48,
-                  padding: 10,
-                  borderRadius: 14,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: '#10213A',
-                  borderWidth: 1,
-                  borderColor: '#315276',
-                }}
-              >
-                <Text
-                  style={{
-                    color: '#DDF7FF',
-                    fontSize: 10,
-                    fontWeight: '900',
-                  }}
-                >
-                  ANNULLA
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Ripristina turni predefiniti"
-            onPress={confermaRipristinoTurniRapidi}
-            style={{
-              minHeight: 48,
-              justifyContent: 'center',
-              alignSelf: 'center',
-              paddingVertical: 9,
-              paddingHorizontal: 12,
-              marginTop: 10,
-            }}
-          >
-            <Text
-              style={{
-                color: '#BDC9DE',
-                fontSize: 9,
-                fontWeight: '800',
-              }}
-            >
-              Ripristina turni predefiniti
-            </Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ripristina turni predefiniti"
+            onPress={confermaRipristinoTurniRapidi} style={localStyles.action}>
+            <Text style={[localStyles.subtitle, { color: palette.textMuted }]}>Ripristina turni predefiniti</Text>
           </TouchableOpacity>
         </View>
-      )}
+
+        {soloGestione && <View style={[localStyles.panel, cornice]}>
+          <Text accessibilityRole="header" style={[localStyles.title, { color: palette.text }]}>Riposi e assenze</Text>
+          <Text style={[localStyles.subtitle, { color: palette.textMuted }]}>Causali a giornata intera disponibili nei Turni rapidi.</Text>
+          <View style={localStyles.absences}>
+            {modelliAssenzeRapide().map(voce => {
+              const segno = indicatoreServizio(voce, palette.surfaceRaised);
+              return <View key={voce.id} style={[localStyles.absence, { backgroundColor: segno.sfondo, borderColor: segno.bordo }]}>
+                <Text style={{ color: coloreSuSfondo(segno.testo, segno.sfondo), fontWeight: '700' }}>{segno.etichetta} · {voce.nome}</Text>
+              </View>;
+            })}
+          </View>
+        </View>}
+      </>}
 
       {!soloGestione && <>
       <TouchableOpacity
@@ -599,6 +428,11 @@ export default function TurniRapidiSection({
 }
 
 const localStyles = StyleSheet.create({
+  action: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 7 },
+  editActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  manageRow: { borderTopWidth: 1, paddingVertical: 3 },
+  absences: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  absence: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 7 },
   section: {
     alignItems: 'stretch',
     backgroundColor: '#19162D',

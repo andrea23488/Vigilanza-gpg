@@ -1,3 +1,15 @@
+export function causaliAssenzaCalendario() {
+  return [
+    ['riposo', 'Riposo'],
+    ['ferie', 'Ferie'],
+    ['malattia', 'Malattia'],
+    ['permesso', 'Permesso'],
+    ['congedo80', 'Congedo parentale 80%'],
+    ['congedo30', 'Congedo parentale 30%'],
+    ['legge104', 'Permesso L.104'],
+  ];
+}
+
 export function chiaveDataTurno(turno) {
   const anno = Number(turno?.anno);
   const mese = Number(turno?.mese);

@@ -4,7 +4,7 @@ import SpacePatrolGame from './games/SpacePatrolGame';
 import Constants from 'expo-constants';
 import { privateIphoneIdentity } from './privateIphoneDiagnostics';
 import ThemeScenery from './ThemeScenery';
-import { useThemeDecorationPage } from './ThemeEffects';
+import { useThemeDecorationPage, useThemeEffects } from './ThemeEffects';
 import { coloreStileTema, stiliConTema } from './temaSchermate';
 import SettingsScreen, { SettingsDetailScreen } from './SettingsScreen';
 import { BiometriaImpostazioni, LegaleAssistenzaImpostazioni } from './ImpostazioniOriginali';
@@ -497,6 +497,7 @@ export default function App() {
   const [origineSocial, setOrigineSocial] = useState(false);
   const [ritornoListaTurni, setRitornoListaTurni] = useState('home');
   const [ritornoAspetto, setRitornoAspetto] = useState('profile');
+  const { motion: movimentoTurniRapidi } = useThemeEffects();
   useThemeDecorationPage(preferenzaAspetto, screen, accessoTest && authInizializzata && biometriaInizializzata && (!biometriaAbilitata || biometriaSbloccata));
   const [partitaOnlinePushId, setPartitaOnlinePushId] = useState(null);
   const contestoRapidiRef = useRef(null);
@@ -24611,6 +24612,7 @@ if (screen === 'profiloCollega') {
           notti: statistiche.notti,
         }}
         operazioniRapide={operazioniRapideRef.current}
+        quickGuideStorage={AsyncStorage} quickMotion={movimentoTurniRapidi} quickSessionId={utenteAutenticato?.id}
         diagnosticsIdentity={PRIVATE_IPHONE_DIAGNOSTICS}
         diagnoseDeletion={PRIVATE_IPHONE_DIAGNOSTICS ? (rows, onProgress) => diagnosticaEliminazioneTurni({
           expectedRows: rows, onProgress, expectedUserId: contestoRapidiRef.current?.userId,
@@ -24859,9 +24861,10 @@ if (screen === 'profiloCollega') {
 
     return (
       <Screen homePalette={paletteHome}>
-        <Back onPress={() => setScreen('calendar')} />
+        <Back paletteHome={paletteHome} onPress={() => setScreen('calendar')} />
             <TurniRapidiSection
               soloGestione
+              paletteHome={paletteHome}
               styles={styles}
               Field={Field}
               gestisciTurniRapidi={gestisciTurniRapidi}

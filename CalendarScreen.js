@@ -1,19 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { PALETTE_ORIGINALE, testoTema } from './temi';
 import { coloriGiornata, indicatoreServizio, coloreSuSfondo } from './coloriCalendario';
 import TurniRapidiPreview from './TurniRapidiPreview';
-import { alternaDataRapida, chiaveDataRapida, chiaveRecordRapido, creaAnteprimaRapidi } from './turniRapidiAnteprima';
+import { alternaDataRapida, chiaveDataRapida, chiaveRecordRapido, creaAnteprimaRapidi, modelliAssenzeRapide } from './turniRapidiAnteprima';
 import { celleMeseCalendario, trascinamentoCalendario, swipeCalendario } from './calendarioVista';
 import { calcolaLayoutGrigliaCalendario } from './calendarioLayout';
+
+const CHIAVE_GUIDA_RAPIDI = '@vigilanza_guida_turni_rapidi_v1';
 
 // Presentazione dei dati dell'app. Nessun archivio, payload o servizio di scrittura.
 export default function CalendarScreen({ anno, mese, records, impegniPersonali,
   filtroAgenda, giornoSelezionato, summary, turniRapidi, paletteHome, tuttiTurni = records,
   onManualDay, onSelectDay, onMonthChange, onBack, nomeTipo, children, overlay, operazioniRapide = null,
-  onOpenShiftList, onAddToDay, onConfigureQuickShifts, onOpenShift, onOpenPersonal, diagnosticsIdentity = null, diagnoseDeletion = null }) {
+  onOpenShiftList, onAddToDay, onConfigureQuickShifts, onOpenShift, onOpenPersonal, diagnosticsIdentity = null, diagnoseDeletion = null, quickGuideStorage = null, quickMotion = false, quickSessionId = null }) {
   const palette = paletteHome || PALETTE_ORIGINALE;
   const { fontScale, width = 390 } = useWindowDimensions();
   const cellWidth = (Math.min(width, 720) - 42) / 7 - 6;
@@ -35,6 +37,55 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
   const [diagnosticReport, setDiagnosticReport] = useState([]);
   const [dailyDay, setDailyDay] = useState(null);
   const [layoutHeights, setLayoutHeights] = useState({ viewport: null, top: null, bottom: null });
+  const [guidaRapidi, setGuidaRapidi] = useState(false);
+  const [erroreGuida, setErroreGuida] = useState(false);
+  const [salvatiSessione, setSalvatiSessione] = useState({});
+  const animazione = useRef(null);
+  if (Animated && animazione.current === null) animazione.current = new Animated.Value(0);
+  const pulsazioneAttiva = quickMotion && !panel && !!animazione.current;
+  const assenzeRapide = modelliAssenzeRapide();
+  const modelloAttivo = turniRapidi.find(t => t.id === selected) || assenzeRapide.find(t => t.id === selected);
+  const giornateSalvate = new Set(Object.values(salvatiSessione));
+
+  useEffect(() => {
+    if (!operazioniRapide || !quickGuideStorage) return undefined;
+    let attivo = true;
+    quickGuideStorage.getItem(CHIAVE_GUIDA_RAPIDI).then(valore => {
+      if (attivo && valore !== '1') setGuidaRapidi(true);
+    }).catch(() => {});
+    return () => { attivo = false; };
+  }, [operazioniRapide, quickGuideStorage]);
+
+  useEffect(() => {
+    if (!pulsazioneAttiva) return undefined;
+    const valore = animazione.current;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(valore, { toValue: 1, duration: 950, useNativeDriver: true, isInteraction: false }),
+      Animated.timing(valore, { toValue: 0, duration: 950, useNativeDriver: true, isInteraction: false }),
+    ]));
+    loop.start();
+    return () => { loop.stop(); valore.setValue(0); };
+  }, [pulsazioneAttiva]);
+
+  async function chiudiGuidaRapidi() {
+    try {
+      await quickGuideStorage?.setItem(CHIAVE_GUIDA_RAPIDI, '1');
+      setErroreGuida(false);
+      setGuidaRapidi(false);
+    } catch {
+      setErroreGuida(true);
+    }
+  }
+
+  const [numeroInAttesa, setNumeroInAttesa] = useState(0);
+  const coda = useRef([]);
+  const attivo = useRef(true);
+  const sessione = useRef(quickSessionId);
+  sessione.current = quickSessionId;
+  useEffect(() => {
+    attivo.current = true;
+    return () => { attivo.current = false; coda.current = []; };
+  }, []);
   const diagnosticLock = useRef(false);
   const diagnosticModeRef = useRef(false);
   const diagnosticReadOnly = !!diagnosticsIdentity && !!diagnoseDeletion && diagnosticMode && selected === 'delete';
@@ -57,8 +108,15 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
   }, [operazioniRapide]);
 
   const resetSelection = () => { setSelected(null); setDates([]); setTargets([]); setPreview(null); setNotice(''); setMultipleDelete(false); setDeletionRows([]); };
+  const cambiaPannello = aperto => {
+    if (rapidState.busy || diagnosticLock.current || confirmation.current) return;
+    setDailyDay(null);
+    setPanel(aperto);
+    setSalvatiSessione({});
+    resetSelection();
+  };
   const chooseModel = id => {
-    if (rapidState.busy || diagnosticLock.current) return;
+    if (rapidState.busy || diagnosticLock.current || confirmation.current) return;
     if (id !== selected) {
       if (operazioniRapide && (id === 'delete' || selected === 'delete')) setDates([]);
       setSelected(id); setTargets([]); setPreview(null); setDeletionRows([]); setMultipleDelete(false);
@@ -68,7 +126,7 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
   const confirmation = useRef(false);
   const prepare = (chosenTargets = targets) => creaAnteprimaRapidi({
     mode: selected === 'delete' ? 'delete' : 'insert',
-    model: selected === 'delete' ? null : preview?.draft || turniRapidi.find(t => t.id === selected),
+    model: selected === 'delete' ? null : preview?.draft || modelloAttivo,
     dates, targets: chosenTargets, records: tuttiTurni,
   });
   const deletePlan = (chosenDates, chosenTargets) => creaAnteprimaRapidi({
@@ -117,22 +175,44 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
     setPreview(null);
   };
   const rapidInsert = async (draft, key) => {
-    if (!operazioniRapide || rapidState.busy || confirmation.current) return;
+    if (!operazioniRapide || (!coda.current.length && confirmation.current)) return;
+    if (coda.current.some(voce => voce.key === key)) return;
+    if (!confirmation.current && rapidState.busy) return;
+    coda.current.push({ draft, key });
+    setNumeroInAttesa(coda.current.length);
+    if (confirmation.current) return;
+
     confirmation.current = true;
-    setDates([key]); setTargets([]); setNotice('');
+    const proprietario = sessione.current;
+    const stessaSessione = () => attivo.current && sessione.current === proprietario;
+    setTargets([]); setPreview(null); setNotice('');
+    let errore = '';
     try {
-      const result = await operazioniRapide.inserisci(draft, key);
-      if (result.status === 'saved') {
-        setPreview(null); setDates([]); setTargets([]);
-        setNotice(operazioniRapide.getState().message || 'Turno salvato.');
-      } else {
-        setPreview(null);
-        setNotice(result.message || operazioniRapide.getState().message || 'Inserimento non completato. Nessun successo confermato.');
+      while (stessaSessione() && coda.current.length) {
+        const voce = coda.current[0];
+        const result = await operazioniRapide.inserisci(voce.draft, voce.key);
+        if (!stessaSessione()) return;
+        coda.current.shift();
+        setNumeroInAttesa(coda.current.length);
+        if (result.status === 'saved') {
+          setSalvatiSessione(current => ({ ...current, [String(result.record.id)]: voce.key }));
+          continue;
+        }
+        errore = `${voce.key.split('-').reverse().join('/')}: ${result.message || operazioniRapide.getState().message || 'Inserimento non completato.'}`;
+        // Un conflitto è certo. Per gli altri esiti fermiamo la coda senza ritentare.
+        if (result.status !== 'conflict') break;
       }
     } catch (error) {
-      setPreview(null);
-      setNotice(error?.message || 'Inserimento non completato. Nessun successo confermato.');
-    } finally { confirmation.current = false; }
+      errore = error?.message || 'Inserimento non completato.';
+    } finally {
+      if (stessaSessione()) {
+        const rimaste = coda.current.length;
+        setNotice(errore ? `${errore}${rimaste ? ` Date in attesa non inviate: ${rimaste}.` : ''}` : operazioniRapide.getState().message);
+        setNumeroInAttesa(0);
+      }
+      coda.current = [];
+      confirmation.current = false;
+    }
   };
   const openOriginalShift = choice => {
     if (rapidState.busy || diagnosticLock.current || confirmation.current || typeof onOpenShift !== 'function') return;
@@ -172,6 +252,12 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
         } else {
           const expected = deletionRows.filter(t => targets.includes(chiaveRecordRapido(t)));
           result = await operazioniRapide.eliminaSelezionati(expected);
+          if (result.completed?.length) {
+            const eliminati = new Set(result.completed.map(String));
+            setSalvatiSessione(current => Object.fromEntries(
+              Object.entries(current).filter(([id]) => !eliminati.has(id))
+            ));
+          }
         }
         if (result.status === 'saved' || result.status === 'deleted') {
           setPreview(null); setDates([]); setTargets([]); setDeletionRows([]);
@@ -271,8 +357,7 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
       if (!selected) { setNotice('Scegli prima un modello oppure Elimina. Nessun turno viene salvato o eliminato.'); return; }
       const key = chiaveDataRapida(anno, mese, day);
       if (operazioniRapide && selected !== 'delete') {
-        if (rapidState.busy || confirmation.current) return;
-        const model = turniRapidi.find(t => t.id === selected);
+        const model = modelloAttivo;
         if (!model) { setNotice('Modello non disponibile.'); return; }
         await rapidInsert({ ...model }, key);
         return;
@@ -305,6 +390,19 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
   const button = (label, icon, action) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={action} style={styles.iconButton}>
     <Ionicons name={icon} size={23} color={testoTema(palette, palette.homeAccent, 3)} />
   </Pressable>;
+  const accentoRapido = testoTema(palette, palette.homeAccent);
+  const barraModelli = (modelli, assenze = false) => modelli.map(t => {
+    const segno = indicatoreServizio({ ...t, tipo: t.tipo || 'turno' }, palette.surface);
+    const attivo = selected === t.id;
+    return <Pressable key={t.id} accessibilityRole="button"
+      accessibilityLabel={assenze ? t.nome : `${operazioniRapide ? 'Turno rapido' : 'Anteprima turno rapido'} ${t.nome}, ${t.inizio} ${t.fine}`}
+      accessibilityState={{ selected: attivo, disabled: rapidState.busy }} disabled={rapidState.busy}
+      onPress={() => chooseModel(t.id)}
+      style={[styles.quick, { borderColor: attivo ? palette.homeAccent : segno.bordo, borderWidth: attivo ? 2 : 1, backgroundColor: segno.sfondo }]}>
+      <Text style={[styles.quickText, { color: coloreSuSfondo(segno.testo, segno.sfondo) }]}>{attivo ? '✓ ' : ''}{t.nome}</Text>
+      <Text style={[styles.quickTime, { color: coloreSuSfondo(segno.testo, segno.sfondo) }]}>{assenze ? segno.etichetta : `${t.inizio}–${t.fine}`}</Text>
+    </Pressable>;
+  });
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
     <ScrollView style={styles.scroll} onLayout={updateLayoutHeight('viewport')} scrollEnabled={gridLayout.scrollEnabled}
       keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
@@ -312,13 +410,30 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
       <View style={styles.header}>
         {button('Torna alla Home', 'arrow-back', onBack)}
         <View style={styles.heading}><Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>Agenda</Text></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Turni rapidi" accessibilityState={{ expanded: panel }}
-          onPress={() => { setDailyDay(null); setPanel(!panel); resetSelection(); }}
-          style={[styles.chip, { borderColor: panel ? palette.homeAccent : palette.border, backgroundColor: palette.surface }]}>
-          <Text style={[styles.chipText, { color: testoTema(palette, palette.homeAccent) }]}>Turni rapidi</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Turni rapidi" accessibilityState={{ expanded: panel, disabled: rapidState.busy }}
+          disabled={rapidState.busy} onPress={() => cambiaPannello(!panel)}
+          style={[styles.chip, { borderColor: palette.homeAccent, backgroundColor: panel ? palette.surfaceRaised : palette.surface, shadowColor: palette.homeAccent }]}>
+          {pulsazioneAttiva && <Animated.View pointerEvents="none" style={[styles.rapidGlow, { borderColor: palette.homeAccent,
+            opacity: animazione.current.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.6] }),
+            transform: [{ scale: animazione.current.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }]} />}
+          <Ionicons name="flash" size={17} color={accentoRapido} accessible={false} />
+          <Text style={[styles.chipText, { color: accentoRapido }]}>Turni rapidi</Text>
         </Pressable>
+        {button('Informazioni sui turni rapidi', 'information-circle-outline', () => setGuidaRapidi(true))}
         {button('Menu calendario', 'ellipsis-horizontal', () => setMenu(true))}
       </View>
+      {guidaRapidi && <View style={[styles.rapidGuide, { borderColor: palette.homeAccent, backgroundColor: palette.surfaceRaised }]}>
+        <View style={styles.rapidArrow} accessible={false} importantForAccessibility="no-hide-descendants">
+          {pulsazioneAttiva ? <Animated.View style={{ transform: [{ translateY: animazione.current.interpolate({ inputRange: [0, 1], outputRange: [1, -4] }) }] }}>
+            <Ionicons name="arrow-up" size={22} color={accentoRapido} />
+          </Animated.View> : <Ionicons name="arrow-up" size={22} color={accentoRapido} />}
+        </View>
+        <Text style={[styles.help, { color: palette.text }]}>Inserisci tutti i tuoi turni in pochi secondi! Scegli un turno rapido e tocca tutte le giornate desiderate.</Text>
+        {erroreGuida && <Text accessibilityRole="alert" style={{ color: palette.error }}>Impossibile memorizzare la scelta. Riprova.</Text>}
+        <Pressable accessibilityRole="button" onPress={chiudiGuidaRapidi} style={styles.guideAction}>
+          <Text style={[styles.quickText, { color: accentoRapido }]}>Ho capito</Text>
+        </Pressable>
+      </View>}
       <View style={styles.month}>
         {button('Mese precedente', 'chevron-back', () => onMonthChange(-1))}
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.monthTitle, { color: palette.text }]}>{title}</Text>
@@ -356,21 +471,28 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
             </>}
           </>}
         </View>}
-        <View style={styles.panelTitle}><Text style={[styles.help, { color: palette.text }]}>{operazioniRapide ? 'Turni rapidi' : 'Turni rapidi · anteprima senza salvataggio'}</Text>
-          {button('Chiudi turni rapidi', 'close', () => { setPanel(false); resetSelection(); })}</View>
+        <View style={styles.panelTitle}>
+          <Text accessibilityRole="header" style={[styles.quickText, { color: accentoRapido }]}>{operazioniRapide ? 'Turni rapidi attivi' : 'Turni rapidi · anteprima senza salvataggio'}</Text>
+          {button('Chiudi turni rapidi', 'close', () => cambiaPannello(false))}
+        </View>
+        {operazioniRapide && selected !== 'delete' && <Text style={[styles.help, { color: palette.text }]}>Scegli un turno e tocca tutte le giornate desiderate</Text>}
+        {!!modelloAttivo && <Text accessibilityLiveRegion="polite" style={[styles.modeText, { color: accentoRapido }]}>
+          Selezionato · {modelloAttivo.nome}{modelloAttivo.inizio ? ` · ${modelloAttivo.inizio}–${modelloAttivo.fine}` : ''}
+        </Text>}
+        <Text style={[styles.quickGroup, { color: palette.textMuted }]}>Turni di lavoro</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.quickList}>
-          {turniRapidi.map(t => <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`${operazioniRapide ? 'Turno rapido' : 'Anteprima turno rapido'} ${t.nome}, ${t.inizio} ${t.fine}`}
-            accessibilityState={{ selected: selected === t.id }} onPress={() => chooseModel(t.id)}
-            style={[styles.quick, { borderColor: palette.homeAccent, borderWidth: selected === t.id ? 2 : 1, backgroundColor: palette.surfaceRaised }]}>
-            <Text style={[styles.quickText, { color: palette.text }]}>{selected === t.id ? '✓ ' : ''}{t.nome}</Text>
-            <Text style={[styles.quickTime, { color: palette.textMuted }]}>{t.inizio}–{t.fine}</Text>
-          </Pressable>)}
+          {barraModelli(turniRapidi)}
           <Pressable accessibilityRole="button" accessibilityLabel={operazioniRapide ? 'Elimina · selezione dei servizi' : 'Elimina · anteprima senza cancellazioni'} accessibilityState={{ selected: selected === 'delete' }}
             onPress={() => chooseModel('delete')} style={[styles.quick, { borderColor: palette.error, backgroundColor: palette.surfaceRaised }]}>
             <Ionicons name="trash-outline" size={20} color={palette.error} /><Text style={[styles.quickText, { color: palette.text }]}>Elimina</Text>
           </Pressable>
         </ScrollView>
-        <Text accessibilityLiveRegion="polite" style={[styles.help, { color: palette.textMuted }]}>{notice || rapidState.message || previewNotice}</Text>
+        <Text style={[styles.quickGroup, { color: palette.textMuted }]}>Riposi e assenze</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.quickList}>{barraModelli(assenzeRapide, true)}</ScrollView>
+        {operazioniRapide && <Text testID="rapid-saved-count" accessibilityLiveRegion="polite" style={[styles.quickGroup, { color: palette.text }]}>
+          Giornate salvate · {giornateSalvate.size}
+        </Text>}
+        <Text accessibilityLiveRegion="polite" style={[styles.help, { color: palette.textMuted }]}>{(numeroInAttesa > 0 ? `In salvataggio o in coda · ${numeroInAttesa}` : notice) || (rapidState.uncertain ? rapidState.message : '') || previewNotice}</Text>
         {(!operazioniRapide || selected === 'delete') && <Text testID="rapid-selection-count" accessibilityLiveRegion="polite" style={[styles.help, { color: palette.text }]}>{dates.length} date selezionate</Text>}
         {operazioniRapide && selected === 'delete' && rapidState.canDelete && <Pressable accessibilityRole="button"
           accessibilityLabel="Più date" accessibilityState={{ selected: multipleDelete, disabled: rapidState.busy }} disabled={rapidState.busy}
@@ -394,6 +516,10 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
             const row = tuttiTurni.find(t => String(t.id) === String(rapidState.lastId));
             setDeletionRows(row ? [JSON.parse(JSON.stringify(row))] : []);
           }} style={styles.menuRow}><Text style={{color:palette.textMuted}}>ANNULLA ultimo inserimento</Text></Pressable>}
+        {operazioniRapide && <Pressable accessibilityRole="button" disabled={rapidState.busy || diagnosticBusy || numeroInAttesa > 0}
+          onPress={() => cambiaPannello(false)} style={styles.guideAction}>
+          <Text style={[styles.quickText, { color: accentoRapido }]}>Termina inserimento rapido</Text>
+        </Pressable>}
       </View>}
       <View style={styles.week}>{['LU', 'MA', 'ME', 'GI', 'VE', 'SA', 'DO'].map(day => <Text key={day} style={[styles.weekday, { color: palette.textMuted }]}>{day}</Text>)}</View>
       </View>
@@ -413,11 +539,11 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
             const active = panel ? rapidSelected : Number(giornoSelezionato) === day;
             return <Pressable key={day} testID={`calendar-day-${day}`} accessibilityRole="button"
               accessibilityLabel={`${day} ${title}, ${labels.length ? labels.join('; ') : 'nessun turno'}${personal.length ? `, ${personal.length} impegni personali` : ''}`}
-              disabled={!!operazioniRapide && rapidState.busy} accessibilityState={{ selected: active, busy: !!operazioniRapide && rapidState.busy && rapidState.pendingDate === chiaveDataRapida(anno,mese,day) }} accessibilityHint={panel ? (operazioniRapide && selected !== 'delete' ? 'Apri l’anteprima modificabile del modello selezionato' : 'Seleziona o deseleziona la data da rivedere') : 'Apri i turni e gli impegni della giornata. Tieni premuto per selezionare la data'}
+              disabled={!!operazioniRapide && rapidState.busy && (!panel || !modelloAttivo)} accessibilityState={{ selected: active, busy: !!operazioniRapide && rapidState.busy && rapidState.pendingDate === chiaveDataRapida(anno,mese,day) }} accessibilityHint={panel ? (operazioniRapide && selected !== 'delete' ? 'Salva il modello selezionato in questa giornata dopo i controlli' : 'Seleziona o deseleziona la data da rivedere') : 'Apri i turni e gli impegni della giornata. Tieni premuto per selezionare la data'}
               onPress={() => dayPress(day)} onLongPress={() => { if (!panel) onSelectDay(day); }} style={({ pressed }) => [styles.day, { minHeight: cellContentMinimum, borderWidth: rapidSelected ? 2 : 1, borderStyle: active ? 'dashed' : 'solid', borderColor: pressed || active || isToday ? suFondo(palette.homeAccent, 3) : colori.bordo, backgroundColor: colori.sfondo }]}>
               <Text style={[styles.dayNumber, { color: suFondo(isToday ? palette.homeAccent : palette.text), textDecorationLine: isToday ? 'underline' : 'none' }]}>{day}</Text>
               {operazioniRapide && rapidState.busy && rapidState.pendingDate === chiaveDataRapida(anno,mese,day) && <ActivityIndicator testID="rapid-saving" size="small" color={suFondo(palette.homeAccent, 3)} />}
-              {operazioniRapide && rapidState.status === 'saved' && work.some(t => String(t.id) === String(rapidState.lastId)) && <Ionicons name="checkmark-circle" size={16} color={suFondo(palette.homeAccent, 3)} />}
+              {operazioniRapide && panel && giornateSalvate.has(chiaveDataRapida(anno, mese, day)) && <Ionicons name="checkmark-circle" size={16} color={suFondo(palette.homeAccent, 3)} />}
               {rapidSelected && <Ionicons name="checkmark-circle" size={16} color={suFondo(palette.homeAccent, 3)} />}
               {showTimes && work.slice(0, 2).map((shift, index) => {
                 const mark = indicatoreServizio(shift, colori.sfondo);
@@ -542,7 +668,12 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#03081B' }, scroll: { flex: 1 }, page: { flexGrow: 1, paddingHorizontal: 12, paddingBottom: 12, maxWidth: 720, width: '100%', alignSelf: 'center' }, layoutNotice: { minHeight: 38, paddingHorizontal: 8, paddingVertical: 6, textAlign: 'center' },
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 4 }, heading: { flex: 1, minWidth: 76 }, title: { color: '#F2F7FF', fontSize: 22, fontWeight: '800' }, demo: { color: '#B9CBE5', fontSize: 9, marginTop: 3 },
-  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }, chip: { minHeight: 44, borderWidth: 1, borderColor: '#3A6C9B', borderRadius: 14, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: '#101F3A' }, activeChip: { borderColor: '#89E9FF', backgroundColor: '#1C3054' }, chipText: { color: '#A2E5FF', fontSize: 12, fontWeight: '700' },
+  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }, chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 2, shadowOpacity: 0.3, shadowRadius: 6, elevation: 2, borderColor: '#3A6C9B', borderRadius: 14, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: '#101F3A' }, activeChip: { borderColor: '#89E9FF', backgroundColor: '#1C3054' }, chipText: { color: '#A2E5FF', fontSize: 12, fontWeight: '700' },
+  rapidGlow: { position: 'absolute', top: -1, bottom: -1, left: -1, right: -1, borderWidth: 2, borderRadius: 14 },
+  rapidGuide: { borderWidth: 1, borderRadius: 14, marginBottom: 8, paddingHorizontal: 12, paddingBottom: 4 },
+  rapidArrow: { alignSelf: 'flex-end', marginRight: 98, marginTop: 4 },
+  guideAction: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 4 },
+  quickGroup: { fontSize: 12, fontWeight: '700', marginVertical: 5 },
   month: { flexDirection: 'row', alignItems: 'center', gap: 4, marginVertical: 8 }, monthTitle: { flex: 1, color: '#F2F7FF', fontSize: 20, fontWeight: '700', textAlign: 'center', textTransform: 'capitalize' },
   summaryCards: {flexDirection:'row',gap:8,marginBottom:10},summaryCard:{flex:1,minWidth:0,paddingHorizontal:6,paddingVertical:7,borderRadius:14,borderWidth:1,backgroundColor:'#0B1530',alignItems:'center',justifyContent:'center',gap:3},summaryLabel:{color:'#CBD8EC',fontSize:10,fontWeight:'600'},summaryValue:{color:'#F2F7FF',fontSize:19,fontWeight:'800'},
   quickPanel: { backgroundColor: '#0B1530', borderWidth: 1, borderColor: '#2F527C', borderRadius: 18, paddingHorizontal: 10, marginBottom: 10 }, panelTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, help: { color: '#C7D6EB', fontSize: 12, flexShrink: 1 }, quickList: { gap: 8, paddingBottom: 4 }, quick: { minHeight: 52, minWidth: 76, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', gap: 3 }, quickText: { color: '#F2F7FF', fontSize: 14, fontWeight: '800' }, quickTime: { color: '#BBCDE7', fontSize: 10 }, modeText: { color: '#A4DAEF', fontSize: 11, marginVertical: 8 },

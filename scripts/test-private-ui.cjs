@@ -17,7 +17,13 @@ function walk(node, fn) {
 function render(file, props) {
   const nodes=[];
   const host = name => ({children,...p}) => {nodes.push({name,...p});return React.createElement('div',null,children);};
-  const imports = { react:{...React,useWindowDimensions:()=>({fontScale:1})},
+  const tema = require('../temi.js');
+  const colori = { exports: {}, require: () => tema };
+  vm.runInNewContext(babel.transformSync(fs.readFileSync('coloriCalendario.js','utf8'), {
+    babelrc:false, configFile:false, plugins:['@babel/plugin-transform-modules-commonjs'],
+  }).code, colori);
+  const imports = { './temi': tema, './coloriCalendario': colori.exports,
+    './turniRapidiAnteprima': rapidContext, react:{...React,useWindowDimensions:()=>({fontScale:1})},
     'react-native':{...Object.fromEntries(['View','Text','Pressable','TouchableOpacity','ScrollView'].map(n=>[n,host(n)])),StyleSheet:{create:x=>x},useWindowDimensions:()=>({fontScale:1})},
     'react-native-safe-area-context':{SafeAreaView:host('SafeAreaView')}, '@expo/vector-icons':{Ionicons:host('Ionicons')} };
   const context = {exports:{},require:name=>{assert.ok(imports[name],`Unexpected dependency: ${name}`);return imports[name];}};
@@ -41,7 +47,7 @@ test('modulo tradizionale senza vecchi turni rapidi, configurazione dedicata e m
   const result=render('TurniRapidiSection.js',{soloGestione:true,styles:{},Field:()=>null,
     turniRapidi:[{id:'14-22',nome:'14–22',inizio:'14:00',fine:'22:00'}],
     modificaTurnoRapido:t=>calls.push(t.id),salvaTurnoRapidoPersonalizzato:()=>calls.push('save')});
-  assert.match(result.html,/14:00/);assert.match(result.html,/22:00/);
+  assert.match(result.html,/14:00/);assert.match(result.html,/22:00/);assert.match(result.html,/Riposi e assenze/);assert.match(result.html,/Congedo parentale 80%/);
   assert.ok(!result.nodes.some(n=>n.accessibilityLabel==='Applica a più giorni'));
   assert.ok(!result.nodes.some(n=>String(n.accessibilityLabel||'').startsWith('Applica turno')));
   result.press('Modifica 14–22');assert.deepEqual(calls,['14-22']);

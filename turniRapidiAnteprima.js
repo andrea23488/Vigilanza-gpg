@@ -1,4 +1,4 @@
-import { intervalloTemporaleTurno } from './turniCalcoli';
+import { causaliAssenzaCalendario, intervalloTemporaleTurno } from './turniCalcoli';
 
 // Piano descrittivo in memoria: non è un payload e non accede ad API o archivi.
 export const STATI_ANTEPRIMA_RAPIDI = Object.freeze({
@@ -52,11 +52,15 @@ function descrivi(t) {
   };
 }
 
+export function modelliAssenzeRapide() {
+  return causaliAssenzaCalendario().map(([tipo, nome]) => ({ id: `assenza_${tipo}`, tipo, nome }));
+}
+
 function candidato(model, key) {
   if (!model || !dataValida(key)) return null;
   const [anno, mese, giorno] = key.split('-').map(Number);
   const tipo = model.tipo || 'turno';
-  if (!['turno', 'riposo', 'ferie'].includes(tipo)) return null;
+  if (tipo !== 'turno' && !causaliAssenzaCalendario().some(([causale]) => tipo === causale)) return null;
   const ora = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ''));
   if (tipo === 'turno' && (!ora(model.inizio) || !ora(model.fine) || model.inizio === model.fine)) return null;
   return { anno, mese, giorno, tipo, inizio: model.inizio || '', fine: model.fine || '',
