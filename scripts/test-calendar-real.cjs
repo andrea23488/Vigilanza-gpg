@@ -40,7 +40,7 @@ function renderCalendar(options={}) {
     return React.createElement('div',null,children);
   };
   const native={...Object.fromEntries(['ActivityIndicator','Modal','Pressable','ScrollView','Text','View'].map(n=>[n,host(n)])),
-    StyleSheet:{create:x=>x,absoluteFill:{}},useWindowDimensions:()=>({fontScale:options.fontScale||1}),
+    StyleSheet:{create:x=>x,absoluteFill:{}},useWindowDimensions:()=>({fontScale:options.fontScale||1,width:options.width}),
     PanResponder:{create:handlers=>({panHandlers:handlers})}};
   const react={...React,useEffect:fn=>{if(options.runEffects)fn();},useMemo:fn=>fn(),useRef:x=>({current:x}),useState:initial=>{
     const values=[!!options.menu,!!options.configure,!!options.panel,options.selected||null,'',options.dates,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,options.dayModal ?? null,undefined,options.guideOpen,undefined,options.savedSession];
@@ -168,11 +168,12 @@ test('tap reale apre la giornata senza scritture o inserimenti automatici',async
 });
 test('lettura e salvataggio manuale originali con backend simulato aggiornano subito la griglia',async()=>{
   const r=realApp([record(1,2)]);await r.env.caricaTurni();assert.equal(r.env.turni.length,1);
-  r.env.apriGiornoCalendario(5);Object.assign(r.env,{inizio:'22:00',fine:'06:00',luogo:'Notte reale'});
+  r.env.apriGiornoCalendario(5);Object.assign(r.env,{inizio:'22:00',fine:'06:00',luogo:'Notte reale',indirizzoServizio:'ITA Airways'});
   await r.env.salvaGiornata();assert.equal(r.records().length,2);assert.equal(r.env.turni.length,2);
   assert.equal(r.records()[1].ore,8);assert.equal(r.records()[1].straordinario_manuale_minuti,null);
   const calendar=renderCalendar({props:{records:r.env.turniMese}});
-  assert.match(calendar.nodes.find(n=>n.testID==='calendar-day-5').accessibilityLabel,/22:00–06:00/);
+  assert.match(calendar.nodes.find(n=>n.testID==='calendar-day-5').accessibilityLabel,/22:00–06:00, ITA Airways/);
+  assert.ok(calendar.nodes.some(n=>n.testID==='calendar-postazione-5-0' && n.children==='ITA Airways'));
   r.alerts.at(-1).buttons[0].onPress();assert.equal(r.env.screen,'giornoTurni');
 });
 test('modifica originale conserva override, minuti pagati, indirizzo, altri turni e annullamento eliminazione',async()=>{
@@ -183,6 +184,10 @@ test('modifica originale conserva override, minuti pagati, indirizzo, altri turn
   assert.equal(r.records().length,2);assert.equal(r.records()[0].straordinario_manuale_minuti,285);
   assert.equal(r.records()[0].minuti_aggiuntivi_retribuiti,15);assert.equal(r.records()[0].indirizzo_servizio,'Via reale');
   assert.equal(r.records()[1].id,2);assert.ok(r.calls.some(c=>c[0]==='update'));
+  assert.ok(!renderCalendar({props:{records:r.env.turniMese}}).nodes.some(n=>n.testID==='calendar-postazione-2-0'));
+  await r.env.modificaGiorno(r.env.turni[0]);
+  r.env.indirizzoServizio='CMP';await r.env.salvaGiornata();
+  assert.ok(renderCalendar({props:{records:r.env.turniMese}}).nodes.some(n=>n.testID==='calendar-postazione-2-0' && n.children==='CMP'));
   r.env.editingId=1;r.env.confermaEliminazione();assert.equal(r.records().length,2);
   assert.equal(r.alerts.at(-1).buttons[0].style,'cancel');
   await r.alerts.at(-1).buttons[1].onPress();assert.equal(r.records().length,1);assert.equal(r.env.turni[0].id,2);
@@ -377,4 +382,48 @@ test('date consecutive in coda, un duplicato pendente e nessun conteggio per esi
   assert.equal(salvataggi.length, 1);
   assert.equal(salvataggi[0][1]({})['7'], '2026-10-04');
   assert.ok(vista.setters.some(([, valore]) => typeof valore === 'string' && valore.includes('Date in attesa non inviate: 1')));
+});
+
+test('postazioni sotto il proprio orario e griglia compatta a 320 punti e su tablet', () => {
+  const turni = [
+    record(1, 2, '06:00', '10:00', { indirizzo_servizio:'ITA Airways' }),
+    record(2, 2, '14:00', '22:00', { indirizzo_servizio:'Poste Italiane, Via Roma 12' }),
+    record(3, 10, '12:00', '20:00', { indirizzo_servizio:'Agenzia delle Entrate' }),
+  ];
+  for (const width of [320, 390, 768]) {
+    const vista = renderCalendar({ width, props:{ records:turni } });
+    const orario = vista.nodes.find(n => n.testID === 'calendar-shift-2-1');
+    assert.match(orario.children[0].props.children, /14:00[-–\n]22:00/);
+    assert.equal(orario.children[1].props.children, 'Poste Italiane');
+    assert.match(vista.nodes.find(n => n.testID === 'calendar-day-2').accessibilityLabel,
+      /06:00–10:00, ITA Airways; 14:00–22:00, Poste Italiane/);
+    assert.ok(!vista.html.includes('Via Roma'));
+    const nome = vista.nodes.find(n => n.testID === 'calendar-postazione-10-0');
+    assert.equal(nome.numberOfLines, 2);
+    assert.equal(nome.ellipsizeMode, 'tail');
+    assert.equal(nome.style[0].fontSize, 9);
+  }
+
+  const senza = renderCalendar({ width:320, props:{ records:turni.map(t => ({ ...t, indirizzo_servizio:'' })) } });
+  const con = renderCalendar({ width:320, props:{ records:turni } });
+  const altezza = vista => vista.nodes.find(n => n.testID === 'calendar-grid').style[1].height;
+  assert.ok(altezza(con) > altezza(senza));
+  assert.ok(altezza(con) - altezza(senza) <= 48);
+  assert.ok(con.nodes.some(n => n.name === 'ScrollView' && n.scrollEnabled === true));
+});
+
+test('la griglia esclude indirizzi, identificativi ed etichette di assenze o sedi vuote', () => {
+  const valori = [
+    { indirizzo_servizio:'Via Roma, 20, 00100 Roma' },
+    { indirizzo_servizio:'550e8400-e29b-41d4-a716-446655440000' },
+    { indirizzo_servizio:'Postazione_241' },
+    { indirizzo_servizio:' ' , luogo:'Piantonamento' },
+    { indirizzo_servizio:'Poste Italiane', tipo:'riposo' },
+    { indirizzo_servizio:'ITA Airways', tipo:'ferie' },
+    { indirizzo_servizio:'ID sede-sud' },
+  ];
+  const vista = renderCalendar({ props:{ records:valori.map((recordExtra, index) =>
+    record(index, index + 1, '06:00', '14:00', recordExtra)) } });
+  assert.ok(!vista.nodes.some(n => n.testID?.startsWith('calendar-postazione-')));
+  assert.ok(!vista.nodes.some(n => /Via Roma|550e8400|Postazione_241|ID sede-sud/.test(n.accessibilityLabel || '')));
 });

@@ -227,7 +227,8 @@ test('UI reale: giornata vuota salva subito, indicatore in attesa e modello pres
   let r=view.render();assert.ok(r.nodes.some(n=>n.testID==='rapid-saving'));assert.ok(!r.html.includes('Turno salvato e ricaricato dal server.'));
   assert.equal(r.nodes.find(n=>n.testID==='calendar-day-5').accessibilityLabel.includes('14:00–22:00'),false);
   gate.resolve();await pending;r=view.render();assert.ok(r.html.includes('Turno salvato e ricaricato dal server.'));
-  assert.ok(r.nodes.find(n=>n.testID==='calendar-day-5').accessibilityLabel.includes('14:00–22:00'));
+  assert.match(r.nodes.find(n=>n.testID==='calendar-day-5').accessibilityLabel,/14:00–22:00, Aeroporto/);
+  assert.ok(r.nodes.some(n=>n.testID==='calendar-postazione-5-0'));
   assert.equal(r.nodes.find(n=>n.accessibilityLabel==='Turno rapido Sera, 14:00 22:00').accessibilityState.selected,true);
   assert.ok(r.nodes.find(n=>n.accessibilityLabel==='ANNULLA ultimo inserimento'));
   await view.render().day(6);r=view.render();

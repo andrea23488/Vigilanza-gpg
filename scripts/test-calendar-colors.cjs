@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {renderCalendar,record,colors:c,theme:t}=require('./test-calendar-real.cjs');
 const day=(r,n)=>r.nodes.find(x=>x.testID===`calendar-day-${n}`);
+const orario = mark => [].concat(mark.children)[0].props;
 const flat=x=>Array.isArray(x)?Object.assign({},...x):x;
 const style=(r,n,pressed=false)=>flat(day(r,n).style({pressed}));
 const render=(records,extra={})=>renderCalendar({props:{records,...extra}});
@@ -11,7 +12,7 @@ for(const [start,key] of [['05:00','mattina'],['12:59','mattina'],['13:00','pome
   const shift=record(1,2,start,'06:00');const r=render([shift]);
   assert.equal(style(r,2).backgroundColor,c.COLORI_CALENDARIO[key].sfondo);
   const mark=r.nodes.find(n=>n.testID==='calendar-shift-2-0');
-  const text=mark.children.props;
+  const text=orario(mark);
   assert.ok(t.rapportoContrasto(flat(text.style).color,flat(mark.style).backgroundColor)>=4.5);
   assert.equal(c.coloriServizio(shift),c.COLORI_CALENDARIO[key]);
  });
@@ -19,9 +20,9 @@ for(const [start,key] of [['05:00','mattina'],['12:59','mattina'],['13:00','pome
 for(const [tipo,label] of Object.entries({riposo:'RIP',ferie:'FER',malattia:'MAL',permesso:'PER',congedo80:'C80',congedo30:'C30',legge104:'104'})){
  test(`badge storico ${tipo}`,()=>{
   const r=render([record(1,2,'','',{tipo})]);const mark=r.nodes.find(n=>n.testID==='calendar-shift-2-0');
-  assert.equal(mark.children.props.children,label);
+  assert.equal(orario(mark).children,label);
   assert.equal(style(r,2).backgroundColor,'#17243A');
-  assert.ok(t.rapportoContrasto(flat(mark.children.props.style).color,flat(mark.style).backgroundColor)>=4.5);
+  assert.ok(t.rapportoContrasto(flat(orario(mark).style).color,flat(mark.style).backgroundColor)>=4.5);
   if(tipo==='riposo') assert.equal(flat(mark.style).backgroundColor,'#2B3B57');
   else assert.equal(flat(mark.style).backgroundColor,c.indicatoreServizio({tipo},'#17243A').sfondo);
  });
@@ -31,7 +32,7 @@ test('multipli: fondo del primo turno cronologico, colori distinti, ordine e rec
  const before=JSON.stringify(rows);const r=render(rows);
  assert.equal(style(r,2).backgroundColor,'#07333D');
  const marks=r.nodes.filter(n=>n.testID?.startsWith('calendar-shift-2-'));
- assert.equal(marks.length,2);assert.notEqual(flat(marks[0].children.props.style).color,flat(marks[1].children.props.style).color);
+ assert.equal(marks.length,2);assert.notEqual(flat(orario(marks[0]).style).color,flat(orario(marks[1]).style).color);
  assert.equal(r.nodes.find(n=>n.testID==='calendar-count-2').children[0],3);
  assert.equal(JSON.stringify(rows),before);
  assert.match(day(r,2).accessibilityLabel,/22:00–06:00; 06:00–14:00; 14:00–20:00/);
@@ -51,7 +52,7 @@ test('tutti i temi, sfondi manuali chiari/scuri: contrasto sul fondo reale e tem
    const number=day(r,2).children[0].props;
    assert.ok(t.rapportoContrasto(flat(number.style).color,style(r,2).backgroundColor)>=4.5);
    const mark=r.nodes.find(n=>n.testID==='calendar-shift-2-0');
-   assert.ok(t.rapportoContrasto(flat(mark.children.props.style).color,flat(mark.style).backgroundColor)>=4.5);
+   assert.ok(t.rapportoContrasto(flat(orario(mark).style).color,flat(mark.style).backgroundColor)>=4.5);
   }
   assert.equal(JSON.stringify(palette),before);
  }

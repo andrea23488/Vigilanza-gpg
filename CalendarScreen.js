@@ -6,7 +6,7 @@ import { PALETTE_ORIGINALE, testoTema } from './temi';
 import { coloriGiornata, indicatoreServizio, coloreSuSfondo } from './coloriCalendario';
 import TurniRapidiPreview from './TurniRapidiPreview';
 import { alternaDataRapida, chiaveDataRapida, chiaveRecordRapido, creaAnteprimaRapidi, modelliAssenzeRapide } from './turniRapidiAnteprima';
-import { celleMeseCalendario, trascinamentoCalendario, swipeCalendario } from './calendarioVista';
+import { celleMeseCalendario, nomePostazioneCalendario, trascinamentoCalendario, swipeCalendario } from './calendarioVista';
 import { calcolaLayoutGrigliaCalendario } from './calendarioLayout';
 
 const CHIAVE_GUIDA_RAPIDI = '@vigilanza_guida_turni_rapidi_v1';
@@ -310,24 +310,38 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
   const title = new Date(anno, mese, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
   const weekCount = cells.length / 7;
   const scaledFont = Math.max(1, fontScale || 1);
-  const cellContentMinimum = cells.reduce((maximum, day) => {
+  const serviziPerGiorno = new Map();
+  if (panel || filtroAgenda !== 'personale') {
+    for (const turno of records) {
+      const giorno = Number(turno.giorno);
+      const servizi = serviziPerGiorno.get(giorno) || [];
+      servizi.push({ turno, postazione: nomePostazioneCalendario(turno) });
+      serviziPerGiorno.set(giorno, servizi);
+    }
+  }
+  const righePostazione = numeroTurni => cellWidth < 46 * scaledFont && numeroTurni > 1 ? 1 : 2;
+  const altezzaRigaPostazione = 12 * scaledFont;
+  const spazioPostazioni = Array(weekCount).fill(0);
+  const cellContentMinimum = cells.reduce((maximum, day, index) => {
     if (!day) return maximum;
-    const work = panel || filtroAgenda !== 'personale'
-      ? records.filter(t => Number(t.giorno) === day)
-      : [];
+    const servizi = serviziPerGiorno.get(day) || [];
     const personal = filtroAgenda !== 'lavoro' && impegniPersonali.some(t => Number(t.giorno) === day);
-    const labels = work.map(t => t.tipo === 'turno' ? `${t.inizio}–${t.fine}` : nomeTipo(t.tipo));
-    const marks = showTimes ? work.slice(0, 2) : [];
-    const count = labels.length > 0 && (!showTimes || labels.length > 2);
+    const marks = showTimes ? servizi.slice(0, 2) : [];
+    const count = servizi.length > 0 && (!showTimes || servizi.length > 2);
     const children = 1 + marks.length + (count ? 1 : 0) + (personal ? 1 : 0);
-    const markHeight = marks.reduce((sum, record) => {
-      const lines = record.tipo === 'turno' && !inlineTimes ? 2 : 1;
+    const markHeight = marks.reduce((sum, { turno }) => {
+      const lines = turno.tipo === 'turno' && !inlineTimes ? 2 : 1;
       return sum + (12 * scaledFont * lines) + 2;
     }, 0);
     const contentHeight = (18 * scaledFont) + 12 + (Math.max(0, children - 1) * 4)
       + markHeight + (count ? 24 * scaledFont : 0) + (personal ? 13 : 0) + (panel ? 36 : 0);
+    const extra = marks.filter(({ postazione }) => postazione).length
+      * righePostazione(marks.length) * altezzaRigaPostazione;
+    const week = Math.floor(index / 7);
+    spazioPostazioni[week] = Math.max(spazioPostazioni[week], contentHeight + extra);
     return Math.max(maximum, contentHeight);
   }, 56 * scaledFont);
+  const weekMinHeights = spazioPostazioni.map(height => Math.max(height, cellContentMinimum));
   const updateLayoutHeight = key => event => {
     const value = event.nativeEvent.layout.height;
     setLayoutHeights(previous => previous[key] !== null && Math.abs(previous[key] - value) < 1
@@ -341,6 +355,7 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
     contentPaddingBottom: 12,
     weekCount,
     minCellHeight: cellContentMinimum,
+    weekMinHeights,
     rowGap: 4,
   });
   const layoutReady = layoutHeights.viewport !== null && layoutHeights.top !== null && layoutHeights.bottom !== null;
@@ -526,14 +541,17 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
       {layoutReady && !gridLayout.fits && <Text testID="calendar-layout-scroll-notice" accessibilityLiveRegion="polite"
         style={[styles.layoutNotice, { color: palette.textMuted, fontSize: 12 * scaledFont }]}>Spazio ridotto: scorri per visualizzare tutte le settimane del calendario.</Text>}
       <View testID="calendar-grid" {...pan.panHandlers} style={[styles.grid, { height: gridLayout.gridHeight }]}>
-        {Array.from({ length: cells.length / 7 }, (_, week) => <View key={week} style={styles.weekRow}>
+        {Array.from({ length: cells.length / 7 }, (_, week) => <View key={week} style={[styles.weekRow, { flexBasis: weekMinHeights[week], minHeight: weekMinHeights[week] }]}>
           {cells.slice(week * 7, week * 7 + 7).map((day, column) => {
             if (!day) return <View key={`empty-${column}`} style={styles.empty} />;
-            const work = !panel && filtroAgenda === 'personale' ? [] : records.filter(t => Number(t.giorno) === day);
+            const servizi = serviziPerGiorno.get(day) || [];
+            const work = servizi.map(({ turno }) => turno);
             const personal = filtroAgenda === 'lavoro' ? [] : impegniPersonali.filter(t => Number(t.giorno) === day);
             const colori = coloriGiornata(work, palette);
             const suFondo = (color, min = 4.5) => coloreSuSfondo(color, colori.sfondo, min);
-            const labels = work.map(t => t.tipo === 'turno' ? `${t.inizio}–${t.fine}` : nomeTipo(t.tipo));
+            const labels = servizi.map(({ turno, postazione }) => turno.tipo === 'turno'
+              ? [`${turno.inizio}–${turno.fine}`, postazione].filter(Boolean).join(', ')
+              : nomeTipo(turno.tipo));
             const isToday = day === today.getDate() && mese === today.getMonth() && anno === today.getFullYear();
             const rapidSelected = panel && (!operazioniRapide || selected === 'delete') && dates.includes(chiaveDataRapida(anno, mese, day));
             const active = panel ? rapidSelected : Number(giornoSelezionato) === day;
@@ -545,10 +563,12 @@ export default function CalendarScreen({ anno, mese, records, impegniPersonali,
               {operazioniRapide && rapidState.busy && rapidState.pendingDate === chiaveDataRapida(anno,mese,day) && <ActivityIndicator testID="rapid-saving" size="small" color={suFondo(palette.homeAccent, 3)} />}
               {operazioniRapide && panel && giornateSalvate.has(chiaveDataRapida(anno, mese, day)) && <Ionicons name="checkmark-circle" size={16} color={suFondo(palette.homeAccent, 3)} />}
               {rapidSelected && <Ionicons name="checkmark-circle" size={16} color={suFondo(palette.homeAccent, 3)} />}
-              {showTimes && work.slice(0, 2).map((shift, index) => {
+              {showTimes && servizi.slice(0, 2).map(({ turno: shift, postazione }, index) => {
                 const mark = indicatoreServizio(shift, colori.sfondo);
                 return <View key={String(shift.id ?? index)} testID={`calendar-shift-${day}-${index}`} style={[styles.shiftMark, { borderColor: coloreSuSfondo(mark.bordo, mark.sfondo, 3), backgroundColor: mark.sfondo }]}>
                   <Text style={[styles.shiftLabel, { color: coloreSuSfondo(mark.testo, mark.sfondo) }]}>{shift.tipo === 'turno' ? (inlineTimes ? `${shift.inizio}–${shift.fine}` : `${shift.inizio}\n${shift.fine}`) : mark.etichetta || nomeTipo(shift.tipo)}</Text>
+                  {!!postazione && <Text testID={`calendar-postazione-${day}-${index}`} numberOfLines={righePostazione(Math.min(servizi.length, 2))}
+                    ellipsizeMode="tail" style={[styles.shiftPostazione, { color: coloreSuSfondo(palette.textMuted, mark.sfondo) }]}>{postazione}</Text>}
                 </View>;
               })}
               {!!labels.length && (!showTimes || labels.length > 2) && <Text testID={`calendar-count-${day}`} style={[styles.shiftLabel, { color: suFondo(palette.textMuted) }]}>{labels.length}{'\n'}servizi</Text>}
@@ -678,6 +698,7 @@ const styles = StyleSheet.create({
   summaryCards: {flexDirection:'row',gap:8,marginBottom:10},summaryCard:{flex:1,minWidth:0,paddingHorizontal:6,paddingVertical:7,borderRadius:14,borderWidth:1,backgroundColor:'#0B1530',alignItems:'center',justifyContent:'center',gap:3},summaryLabel:{color:'#CBD8EC',fontSize:10,fontWeight:'600'},summaryValue:{color:'#F2F7FF',fontSize:19,fontWeight:'800'},
   quickPanel: { backgroundColor: '#0B1530', borderWidth: 1, borderColor: '#2F527C', borderRadius: 18, paddingHorizontal: 10, marginBottom: 10 }, panelTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, help: { color: '#C7D6EB', fontSize: 12, flexShrink: 1 }, quickList: { gap: 8, paddingBottom: 4 }, quick: { minHeight: 52, minWidth: 76, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', gap: 3 }, quickText: { color: '#F2F7FF', fontSize: 14, fontWeight: '800' }, quickTime: { color: '#BBCDE7', fontSize: 10 }, modeText: { color: '#A4DAEF', fontSize: 11, marginVertical: 8 },
   week: { flexDirection: 'row', marginBottom: 6 }, weekday: { flex: 1, textAlign: 'center', color: '#9DB9DA', fontSize: 11, fontWeight: '700' }, grid: { flexGrow: 1, gap: 4 }, weekRow: { flex: 1, flexDirection: 'row', gap: 3 }, empty: { flex: 1 }, day: { flex: 1, minWidth: 0, borderRadius: 10, borderWidth: 1, paddingVertical: 6, paddingHorizontal: 2, gap: 4, alignItems: 'center' }, dayNumber: { color: '#F2F7FF', fontSize: 14, fontWeight: '700' }, shiftMark: { maxWidth: '100%', borderBottomWidth: 2, paddingBottom: 2 }, shiftLabel: { color:'#BDCCE3',fontSize: 10, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  shiftPostazione: { fontSize: 9, lineHeight: 11, fontWeight: '600', textAlign: 'center', includeFontPadding: false },
   menuShade: { flex: 1, padding: 20, backgroundColor: '#00000099', alignItems: 'flex-end' }, menuBox: { width: '100%', maxWidth: 320, borderRadius: 20, borderWidth: 1, borderColor: '#345C8D', padding: 10, backgroundColor: '#0C1630' }, menuRow: { minHeight: 52, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, menuLabel: { color: '#F2F7FF', flexShrink: 1, fontSize: 15 },
   dailyShade: { flex: 1, justifyContent: 'center', padding: 18, backgroundColor: '#00000099' }, dailyBox: { width: '100%', maxWidth: 560, maxHeight: '82%', alignSelf: 'center', borderRadius: 22, borderWidth: 1, padding: 16 }, dailyHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }, dailyTitle: { fontSize: 18, fontWeight: '900', textTransform: 'capitalize' }, dailyClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, dailyList: { flexGrow: 0, flexShrink: 1 }, dailyEmpty: { paddingVertical: 8, fontSize: 13 }, dailyItem: { minHeight: 62, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }, dailyItemTime: { fontSize: 11, fontWeight: '900' }, dailyItemTitle: { fontSize: 14, fontWeight: '700', marginTop: 3 }, dailyAdd: { minHeight: 50, borderWidth: 1, borderRadius: 15, marginTop: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, dailyAddText: { fontSize: 14, fontWeight: '900' },
 });
