@@ -154,73 +154,21 @@ export async function rimuoviCondivisioneTurni({
 }
 
 export async function caricaTurniCondivisiRicevuti() {
-  const user = await getCurrentUser();
+  await getCurrentUser();
 
-  const { data: condivisioni, error: errorCondivisioni } =
-    await supabase
-      .from('turni_condivisioni')
-      .select(
-        'id, turno_id, proprietario_id, destinatario_id, livello, created_at'
-      )
-      .eq('destinatario_id', user.id)
-      .order('created_at', { ascending: false });
-
-  if (errorCondivisioni) throw errorCondivisioni;
-
-  const condivisi = condivisioni || [];
-
-  if (condivisi.length === 0) {
-    return [];
-  }
-
-  const proprietari = Array.from(
-    new Set(condivisi.map(x => x.proprietario_id))
+  const { data, error } = await supabase.rpc(
+    'leggi_turni_condivisi_09'
   );
 
-  const turnoIds = Array.from(
-    new Set(condivisi.map(x => String(x.turno_id)))
-  );
+  if (error) throw error;
 
-  const { data: profili, error: errorProfili } =
-    await supabase
-      .from('profili')
-      .select(
-        'user_id, nome, cognome, azienda, sede, foto_url, codice_gpg'
-      )
-      .in('user_id', proprietari);
-
-  if (errorProfili) throw errorProfili;
-
-  const { data: turni, error: errorTurni } =
-    await supabase
-      .from('turni')
-      .select(
-        'id, giorno, mese, anno, tipo, inizio, fine, luogo, indirizzo_servizio'
-      )
-      .in('id', turnoIds);
-
-  if (errorTurni) throw errorTurni;
-
-  const profiloPerUser = new Map(
-    (profili || []).map(p => [p.user_id, p])
-  );
-
-  const turnoPerId = new Map(
-    (turni || []).map(t => [String(t.id), t])
-  );
-
-  return condivisi
-    .map(condivisione => {
-      const turno = turnoPerId.get(
-        String(condivisione.turno_id)
-      );
-
-      if (!turno) return null;
-
-      const profilo =
-        profiloPerUser.get(
-          condivisione.proprietario_id
-        ) || null;
+  return (data || [])
+    .filter(r =>
+      r && r.turno &&
+      ['solo_orari', 'orari_luogo'].includes(r.livello)
+    )
+    .map(r => {
+      const turno = r.turno;
 
       const turnoVisibile = {
         id: turno.id,
@@ -232,24 +180,23 @@ export async function caricaTurniCondivisiRicevuti() {
         fine: turno.fine,
       };
 
-      if (condivisione.livello === 'orari_luogo') {
+      if (r.livello === 'orari_luogo') {
         const postazione = postazioneTurnoCondiviso(turno);
-
         turnoVisibile.postazione = postazione;
         turnoVisibile.indirizzo_servizio =
-          postazione === POSTAZIONE_NON_INDICATA ? null : postazione;
+          postazione === POSTAZIONE_NON_INDICATA
+            ? null
+            : postazione;
       }
 
       return {
-        condivisione_id: condivisione.id,
-        livello: condivisione.livello,
-        proprietario_id:
-          condivisione.proprietario_id,
-        profilo,
+        condivisione_id: r.condivisione_id,
+        livello: r.livello,
+        proprietario_id: r.proprietario_id,
+        profilo: r.profilo || null,
         turno: turnoVisibile,
       };
-    })
-    .filter(Boolean);
+    });
 }
 
 export async function caricaMieCondivisioni() {
