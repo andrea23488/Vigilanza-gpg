@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 
 function notificaMessaggisticaPrivata(notification) {
   const tipo = notification?.request?.content?.data?.tipo;
-  return tipo === 'chat' || tipo === 'messaggio';
+  return tipo === 'chat' || tipo === 'messaggio' || tipo === 'messaggio_privato';
 }
 
 Notifications.setNotificationHandler({

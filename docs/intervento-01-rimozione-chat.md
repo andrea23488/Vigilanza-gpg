@@ -13,18 +13,15 @@ Il branch `intervento/01-rimozione-chat` parte da questo commit comune. Gli APK 
 
 ## Disattivazione delle push lato server
 
-Il client precedente invocava l’Edge Function Supabase condivisa `send-push` con `{ tipo: 'messaggio', id }`. Il payload di ritorno gestito dal client aveva `data.tipo = 'chat'`. La base Git contiene i chiamanti e non contiene il sorgente distribuito di `send-push`.
+Il client precedente invocava `send-push` con `{ tipo: 'messaggio', id }`. La funzione inviava un payload con `data.tipo = 'chat'`. Il sorgente candidato in `supabase/functions/send-push/index.ts` deriva dalla copia locale `vigilanza-ios-integrata`, identica alle copie di verifica iOS e Android. Il file originale ha SHA-256 `5f3c79ab102922cb751538e599e6491a6163eb127cfe7942589b7c34091f35b0`.
 
-1. Recuperare la revisione distribuita e verificare se webhook, trigger o job accodano push per `messaggi` attraverso altri percorsi. Identificare i produttori dal tipo di evento o dal ramo che legge la tabella, senza esaminare il contenuto delle conversazioni.
-2. Applicare la guardia seguente al dispatch autenticato della funzione in staging, prima della lettura della riga, della selezione dei token e dell’invio a Expo. Confermare gli eventuali alias effettivamente accettati e riutilizzare gli header CORS e il formato di risposta della funzione esistente.
-3. Provare chiamate dei vecchi client con tipo `messaggio` e verificare zero invii. Provare consegne, inviti e turni multiplayer e ogni altro tipo operativo esistente. Se esiste un produttore alternativo, fermare il solo ramo privato e sopprimere selettivamente le relative notifiche ancora in coda.
-4. Promuovere la revisione verificata con autorizzazione separata. Conservare il sorgente distribuito precedente e le configurazioni necessarie al ripristino.
+La funzione preserva l’autenticazione. Per i tipi privati risponde con `{ success: true, inviate: 0 }` prima di interrogare tabelle, leggere token o contattare Expo. Il ramo che leggeva `messaggi` e costruiva la push privata è rimosso. I flussi per consegne, inviti e turni multiplayer mantengono le stesse verifiche e lo stesso formato di invio. `node scripts/test-send-push.cjs` verifica il gestore con Supabase ed Expo simulati.
 
-```ts
-if (tipo === 'messaggio' || tipo === 'chat') {
-  return new Response(null, { status: 204, headers: corsHeaders });
-}
-```
+Prima della produzione:
+
+1. Confrontare il sorgente recuperato con la revisione distribuita di `send-push`. Integrare la rimozione sulla revisione distribuita se contiene modifiche operative successive. Controllare anche webhook, trigger e job per eventuali percorsi separati. La copia storica contiene uno schema sperimentale di coda con il tipo `messaggio_privato`. Verificarne l’eventuale attivazione e, se presente, fermare soltanto la produzione e l’invio di eventi privati, conservando i record.
+2. Verificare in staging che i vecchi client generino zero invii privati e che consegne, inviti, turni multiplayer ed eventuali altri invii operativi continuino a funzionare.
+3. Distribuire il backend con autorizzazione separata e conservare la revisione precedente per il ripristino.
 
 Le notifiche riconoscibili già consegnate vengono rimosse sul dispositivo all’apertura e al ritorno in primo piano. Con l’app in background o chiusa, il sistema operativo può mostrare nuove push prima che il client possa intervenire, fino alla disattivazione del produttore server. Il filtro conserva le push operative e i token condivisi. Il badge dell’icona di iOS è un valore aggregato e il client non può sottrarre con certezza la sola componente storica della chat.
 

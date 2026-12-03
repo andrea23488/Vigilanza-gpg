@@ -63,9 +63,9 @@ test('push private filtrate; consegne e giochi conservano presentazione e tap',a
  const Notifications={setNotificationHandler:h=>handler=h,addNotificationResponseReceivedListener:fn=>{tap=fn;return{remove(){}};},getLastNotificationResponseAsync:async()=>({notification:{request:{content:{data:{tipo:'chat'}}}}})};
  const api=load('pushNotifications.js',{'expo-notifications':Notifications,'expo-constants':{},'react-native':{Platform:{OS:'ios'}},'./supabase':{supabase:{}}});
  const stop=api.ascoltaTapNotifiche(d=>opened.push(d.tipo));
- for(const tipo of ['chat','messaggio','consegna','sfida_gioco','turno_gioco']){
+ for(const tipo of ['chat','messaggio','messaggio_privato','consegna','sfida_gioco','turno_gioco']){
   const result=await handler.handleNotification({request:{content:{data:{tipo}}}});
-  assert.ok(Object.values(result).every(v=>v===(!['chat','messaggio'].includes(tipo))));
+  assert.ok(Object.values(result).every(v=>v===(!['chat','messaggio','messaggio_privato'].includes(tipo))));
   tap({notification:{request:{content:{data:{tipo}}}}});
  }
  assert.deepEqual(opened,['consegna','sfida_gioco','turno_gioco']);stop();
@@ -76,7 +76,7 @@ test('pulizia selettiva delle push già consegnate su iOS e Android', async () =
     const dismissed = [];
     let onStateChange;
     let removed = false;
-    const pending = ['chat', 'messaggio', 'consegna', 'sfida_gioco', 'turno_gioco', undefined];
+    const pending = ['chat', 'messaggio', 'messaggio_privato', 'consegna', 'sfida_gioco', 'turno_gioco', undefined];
     const notifications = {
       setNotificationHandler() {},
       getPresentedNotificationsAsync: async () => pending.map((tipo, i) => ({
@@ -97,13 +97,13 @@ test('pulizia selettiva delle push già consegnate su iOS e Android', async () =
     });
     const stop = api.rimuoviNotifichePrivateConsegnate();
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(dismissed.splice(0), ['0', '1']);
+    assert.deepEqual(dismissed.splice(0), ['0', '1', '2']);
     onStateChange('background');
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(dismissed, []);
     onStateChange('active');
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(dismissed, ['0', '1']);
+    assert.deepEqual(dismissed, ['0', '1', '2']);
     stop();
     assert.equal(removed, true);
   }
