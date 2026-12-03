@@ -82,10 +82,10 @@ test('Home iniziale: quattro azioni, intestazione e riepilogo mensile; scorrimen
   assert.deepEqual(r.calls, ['strumenti', 'stipendio', 'profile', 'notifications']);
   r.presses.get('Social')(); assert.equal(r.setters.at(-1), 'social');
 });
-test('Social conserva chat, turni condivisi e gestione colleghi', () => {
+test('Social conserva turni condivisi e gestione colleghi', () => {
   const r = render('social');
-  assert.equal(r.presses.has('Chat'),true); r.presses.get('Chat')(); r.presses.get('Condivisione turni')(); r.presses.get('Colleghi e richieste')();
-  assert.deepEqual(r.calls, ['listaChat', 'calendarioColleghi', 'colleghi']);
+  assert.equal(r.presses.has('Chat'),false); r.presses.get('Condivisione turni')(); r.presses.get('Colleghi e richieste')();
+  assert.deepEqual(r.calls, ['calendarioColleghi', 'colleghi']);
   assert.ok(r.html.includes('data-hidden="true"'));
   assert.ok(r.presses.has('Chiudi'));
 });
@@ -143,8 +143,8 @@ test('nessuna barra inferiore; collegamenti conservati nei menu',()=>{
  const r=render();
  for(const label of ['Home','Turni','Chat','Stipendio','Altro'])assert.ok(!r.presses.has(`${label}, navigazione`));
  const settings=render('settings');settings.presses.get('Sezioni dell’app')();assert.equal(settings.setters.at(-1),'more');
- const sections=render('more');sections.presses.get('Lista turni')();assert.equal(sections.presses.has('Chat'),true);sections.presses.get('Chat')();sections.presses.get('Stipendio')();
- assert.deepEqual(sections.calls,['turni','listaChat','stipendio']);
+ const sections=render('more');sections.presses.get('Lista turni')();assert.equal(sections.presses.has('Chat'),false);sections.presses.get('Stipendio')();
+ assert.deepEqual(sections.calls,['turni','stipendio']);
  sections.presses.get('Calendario e turni')();assert.equal(sections.setters.at(-1),'calendar');
  sections.presses.get('Social e colleghi')();assert.equal(sections.setters.at(-1),'social');
 });

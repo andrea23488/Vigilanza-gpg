@@ -21,7 +21,7 @@ function mount(overrides = {}) {
     React: {createElement: (type, props) => ({type, props})}, HomeScreen: 'HomeScreen',
     setRitornoListaTurni: value => calls.push(['ritornoListaTurni',value]), setRitornoAspetto: value => calls.push(['ritornoAspetto',value]), setOrigineSocial: value => calls.push(value), setScreen: value => calls.push(value), apriProfilo: () => calls.push('profilo-originale'),
     aggiornaColleghi: async () => calls.push('aggiorna-colleghi'),
-    caricaRiepilogoConversazioni: async () => ({}), setRiepilogoChat: value => calls.push("chat-refresh"), caricaColleghi: async () => [{id:'r',stato:'in_attesa',ricevuta:true}], riepilogoRichiesteColleghi: rows => ({richieste:rows.length}), caricaConsegneRicevute: async () => ['consegna'],
+    caricaColleghi: async () => [{id:'r',stato:'in_attesa',ricevuta:true}], riepilogoRichiesteColleghi: rows => ({richieste:rows.length}), caricaConsegneRicevute: async () => ['consegna'],
     setNotificheColleghi: value => calls.push(value.richieste), setConsegneRicevute: value => calls.push(value[0]),
     ...overrides,
   };
@@ -48,7 +48,7 @@ test('callback del ramo reale: calendario, destinazioni originali, profilo, coll
   const {props,calls} = mount();
   props.onCalendar(); props.onNavigate('strumenti'); props.onNavigate('stipendio');
   props.onProfile(); await props.onColleghi(); await props.onNotifications();
-  assert.deepEqual(calls, ['calendar','strumenti','stipendio','profilo-originale','colleghi','aggiorna-colleghi','chat-refresh','consegna','centroNotifiche']);
+  assert.deepEqual(calls, ['calendar','strumenti','stipendio','profilo-originale','colleghi','aggiorna-colleghi',1,'consegna','centroNotifiche']);
   assert.equal(typeof props.onSocial, 'function'); assert.equal(typeof props.onSettings, 'function');
 });
 test('rientro Android dalle sezioni principali; editor e iOS non intercettati', () => {

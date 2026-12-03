@@ -1,16 +1,45 @@
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { supabase } from './supabase';
 
+function notificaMessaggisticaPrivata(notification) {
+  const tipo = notification?.request?.content?.data?.tipo;
+  return tipo === 'chat' || tipo === 'messaggio';
+}
+
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async (notification) => {
+    const mostra = !notificaMessaggisticaPrivata(notification);
+    return {
+      shouldShowBanner: mostra,
+      shouldShowList: mostra,
+      shouldPlaySound: mostra,
+      shouldSetBadge: mostra,
+    };
+  },
 });
+
+export function rimuoviNotifichePrivateConsegnate() {
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
+
+  const rimuovi = async () => {
+    try {
+      const notifiche = await Notifications.getPresentedNotificationsAsync();
+      await Promise.all(notifiche
+        .filter(notificaMessaggisticaPrivata)
+        .map(n => Notifications.dismissNotificationAsync(n.request.identifier)));
+    } catch (error) {
+      console.log('Pulizia notifiche private non disponibile:', error);
+    }
+  };
+
+  void rimuovi();
+  const subscription = AppState.addEventListener('change', stato => {
+    if (stato === 'active') void rimuovi();
+  });
+  return () => subscription.remove();
+}
 
 let tokenCorrente = null;
 
@@ -96,6 +125,7 @@ export async function disattivaPushDispositivo() {
 
 export function ascoltaTapNotifiche(onApri) {
   const gestisci = (response) => {
+    if (notificaMessaggisticaPrivata(response?.notification)) return;
     const dati = response?.notification?.request?.content?.data;
     if (dati && typeof onApri === 'function') {
       onApri(dati);

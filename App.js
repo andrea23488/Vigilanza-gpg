@@ -3,8 +3,6 @@ import FeedbackScreen from './FeedbackScreen';
 import SpacePatrolGame from './games/SpacePatrolGame';
 import Constants from 'expo-constants';
 import { privateIphoneIdentity } from './privateIphoneDiagnostics';
-import ChatConversationActions, { ChatArchivedContent } from './ChatConversationActions';
-import { conversazioniUniche, chiaveConversazionePersonale } from './chatPersonaliUiModel';
 import ThemeScenery from './ThemeScenery';
 import { useThemeDecorationPage } from './ThemeEffects';
 import { coloreStileTema, stiliConTema } from './temaSchermate';
@@ -41,20 +39,6 @@ import LoginScreen from './LoginScreen';
 import { inviaConsegna, caricaConsegneRicevute, segnaConsegnaComeLetta } from './consegneApi';
 import { riepilogoRichiesteColleghi, contaNotificheOperative } from './notificheOperative';
 import { caricaTurniUtente, creaTurnoUtente, aggiornaTurnoUtente, eliminaTurnoUtente, diagnosticaEliminazioneTurni } from './turniApi';
-import {
-  caricaMessaggi,
-  inviaMessaggio,
-
-
-
-  mioUserId,
-  eliminaMessaggio,
-  colleghiConConversazione,
-  caricaRiepilogoConversazioni,
-  segnaMessaggiComeLetti,
-  contaMessaggiNonLetti,
-  sottoscriviMessaggiConversazione,
-} from './chatApi';
 import { messaggioErroreTurni } from './turniRete';
 import { preparaTurniWatch } from './watchTurni';
 import { caricaTurniRapidi, salvaTurniRapidi, ripristinaTurniRapidi, TURNI_RAPIDI_PREDEFINITI } from './turniRapidi';
@@ -87,6 +71,7 @@ import { costruisciInputEconomiaFiduciari } from './fiduciariIntegrazione';
 import { supabase } from './supabase';
 import {
   ascoltaTapNotifiche,
+  rimuoviNotifichePrivateConsegnate,
   registraPushDispositivo,
 } from './pushNotifications';
 import {
@@ -128,7 +113,6 @@ import * as Clipboard from 'expo-clipboard';
 
 import {
   SafeAreaView,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   View,
@@ -199,20 +183,7 @@ const SUPABASE_KEY =
 const PHOTO_STORAGE_KEY =
   '@vigilanza_gpg_profile_photo';
 
-const unisciMessaggiChat = (...raccolte) => {
-  const perId = new Map();
 
-  raccolte.flat().filter(Boolean).forEach((messaggio) => {
-    const chiave = messaggio.id
-      ? String(messaggio.id)
-      : `${messaggio.mittente_id}:${messaggio.created_at}:${messaggio.testo}`;
-    perId.set(chiave, messaggio);
-  });
-
-  return [...perId.values()].sort((a, b) =>
-    String(a.created_at || '').localeCompare(String(b.created_at || ''))
-  );
-};
 
 const COLORS = {
   bg: '#07111F',
@@ -516,7 +487,12 @@ export default function App() {
   const [biometriaInCorso, setBiometriaInCorso] = useState(false);
   const [erroreBiometria, setErroreBiometria] = useState('');
   const richiestaBiometriaRef = useRef(false);
-  const [screen, setScreen] = useState("home");
+  const [screen, setScreenAttiva] = useState("home");
+  // Ignora le destinazioni legacy della messaggistica.
+  const setScreen = (destinazione) => {
+    if (['listaChat', 'chatCollega', 'chatArchiviate'].includes(destinazione)) return;
+    setScreenAttiva(destinazione);
+  };
   const [origineSocial, setOrigineSocial] = useState(false);
   const [ritornoListaTurni, setRitornoListaTurni] = useState('home');
   const [ritornoAspetto, setRitornoAspetto] = useState('profile');
@@ -546,7 +522,7 @@ export default function App() {
         !biometriaInizializzata || (biometriaAbilitata && !biometriaSbloccata)) return undefined;
     const destinazioni = {
       calendar: 'home', turni: ritornoListaTurni, strumenti: 'home', stipendio: 'home',
-      chatArchiviate: 'listaChat', listaChat: origineSocial ? 'social' : 'home', calendarioColleghi: origineSocial ? 'social' : 'home', colleghi: origineSocial ? 'social' : 'home',
+      calendarioColleghi: origineSocial ? 'social' : 'home', colleghi: origineSocial ? 'social' : 'home',
       social: 'home', profiliSocial: 'social', cercaCollegaSocial: 'social',
       ...(origineSocial ? { profiloCollega: 'profiliSocial' } : {}),
       centroNotifiche: 'home', profile: 'home',
@@ -560,6 +536,11 @@ export default function App() {
   }, [screen, origineSocial, ritornoListaTurni, accessoTest, biometriaInizializzata, biometriaAbilitata, biometriaSbloccata]);
 
   useEffect(() => {
+    if (!OFFLINE_TEST) return rimuoviNotifichePrivateConsegnate();
+    return undefined;
+  }, []);
+
+  useEffect(() => {
     if (OFFLINE_TEST || !utenteAutenticato?.id) return undefined;
 
     registraPushDispositivo().catch((error) => {
@@ -568,21 +549,6 @@ export default function App() {
 
     const stop = ascoltaTapNotifiche(async (dati) => {
       try {
-        if (dati?.tipo === 'chat' && dati?.mittenteId) {
-          const nomeCompleto = String(dati?.nomeMittente || 'Collega').trim();
-
-          setCollegaSelezionato({
-            altro_user_id: String(dati.mittenteId),
-            profilo: {
-              nome: nomeCompleto || 'Collega',
-              cognome: '',
-            },
-          });
-          setChatMessaggio('');
-          setScreen('chatCollega');
-          return;
-        }
-
         if (dati?.tipo === 'consegna' && dati?.consegnaId) {
           const { data: consegna, error } = await supabase
             .from('consegne_servizio')
@@ -892,7 +858,12 @@ export default function App() {
         const parsed = JSON.parse(raw);
 
         if (Array.isArray(parsed)) {
-          setNotificheNascoste(parsed);
+          // Le versioni precedenti usavano il prefisso chat anche per le richieste collega.
+          const chiaviOperative = parsed
+            .filter(chiave => typeof chiave === 'string')
+            .map(chiave => chiave.startsWith('chat:richiesta-collega:') ? chiave.slice(5) : chiave)
+            .filter(chiave => !chiave.startsWith('chat:'));
+          setNotificheNascoste(chiaviOperative);
         }
       } catch (error) {
         console.log(
@@ -922,75 +893,6 @@ export default function App() {
       );
     }
   };
-
-  const cancellaTutteNotifiche = () => {
-    const mittentiNonLetti = Object.entries(riepilogoChat || {}).map(([id, dati]) => ({ id, altroUserId: dati?.altroUserId || dati?.mittenteId || id }));
-    Alert.alert(
-      'Cancella notifiche',
-      'Vuoi rimuovere tutte le notifiche dal Centro Notifiche?',
-      [
-        {
-          text: 'Annulla',
-          style: 'cancel',
-        },
-        {
-          text: 'Cancella tutto',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              // Segna come lette tutte le chat presenti
-              await Promise.all(
-                mittentiNonLetti.map((n) =>
-                  segnaMessaggiComeLetti(n.altroUserId)
-                )
-              );
-
-              // Segna come lette tutte le consegne presenti
-              await Promise.all(
-                consegneRicevute
-                  .filter((c) => !c.letta)
-                  .map((c) => segnaConsegnaComeLetta(c.id))
-              );
-
-              const nuoveNascoste = [
-                ...notificheNascoste,
-                ...mittentiNonLetti.map(
-                  (n) => `chat:${n.id}`
-                ),
-                ...consegneRicevute.map(
-                  (c) => `consegna:${c.id}`
-                ),
-              ];
-
-              const uniche = [...new Set(nuoveNascoste)];
-
-              await salvaNotificheNascoste(uniche);
-
-              setConsegneRicevute((prev) =>
-                prev.map((c) => ({
-                  ...c,
-                  letta: true,
-                }))
-              );
-
-              setNumeroNotifiche(0);
-            } catch (error) {
-              console.log(
-                'Errore cancellazione notifiche:',
-                error
-              );
-
-              Alert.alert(
-                'Errore',
-                'Non è stato possibile cancellare le notifiche.'
-              );
-            }
-          },
-        },
-      ]
-    );
-  };
-
 
   const [stipendioCCNL, setStipendioCCNL] = useState('Vigilanza Privata e Servizi di Sicurezza');
 
@@ -1134,11 +1036,6 @@ export default function App() {
   const [stipendioIndennita20724, setStipendioIndennita20724] = useState('0');
   const [stipendioFestivitaNonGoduta, setStipendioFestivitaNonGoduta] = useState('0');
   const [stipendioAntirapina, setStipendioAntirapina] = useState('0');
-  const [chatMessaggio, setChatMessaggio] = useState('');
-  const [chatMessaggi, setChatMessaggi] = useState([]);
-  const [chatMioId, setChatMioId] = useState(null);
-  const [chatLoading, setChatLoading] = useState(false);
-  const chatScrollRef = useRef(null);
 
   
   /* =========================================================
@@ -2308,31 +2205,6 @@ export default function App() {
   ]);
 
 
-
-  useEffect(() => {
-    if (screen !== 'listaChat' && screen !== 'centroNotifiche') return;
-
-    let attivo = true;
-
-    const caricaRiepilogo = async () => {
-      try {
-        const dati = await caricaRiepilogoConversazioni();
-
-        if (attivo) {
-          setRiepilogoChat(dati || {});
-        }
-      } catch (error) {
-        console.log('Errore riepilogo chat:', error);
-      }
-    };
-
-    caricaRiepilogo();
-
-    return () => {
-      attivo = false;
-    };
-  }, [screen]);
-
     /* ===== LIVE CENTRO NOTIFICHE ===== */
   useEffect(() => {
     if (screen !== 'centroNotifiche') return;
@@ -2346,114 +2218,11 @@ export default function App() {
 
         if (!mioId) return;
 
-          const { data: messaggiRicevuti, error } = await supabase
-            .from('messaggi')
-            .select('id, mittente_id, destinatario_id, testo, created_at, letto_at')
-            .eq('destinatario_id', mioId)
-            .order('created_at', { ascending: false });
-
-        if (error) throw error;
-
         const listaColleghiNotifiche = await caricaColleghi();
-        const notifiche = [];
-
-          const mittentiGiaAggiunti = new Set();
-
-          // =================================================
-          // RICHIESTE COLLEGA RICEVUTE
-          // =================================================
-          const richiesteCollegaRicevute =
-            (listaColleghiNotifiche || []).filter(
-              (c) => c?.stato === 'in_attesa' && c?.ricevuta
-            );
-
-          for (const richiesta of richiesteCollegaRicevute) {
-            const profiloRichiedente = richiesta?.profilo || {};
-
-            const nomeCompletoRichiedente =
-              [
-                profiloRichiedente?.nome,
-                profiloRichiedente?.cognome
-              ]
-                .filter(Boolean)
-                .join(' ')
-                .trim() || 'Un collega';
-
-            notifiche.push({
-              id: `richiesta-collega:${richiesta.id}`,
-              richiestaId: richiesta.id,
-              altroUserId: richiesta.altro_user_id,
-              collega: richiesta,
-
-              nomeMittente: nomeCompletoRichiedente,
-              testo: 'Vuole aggiungerti ai suoi colleghi',
-              ultimoMessaggio: 'Vuole aggiungerti ai suoi colleghi',
-
-              nonLetti: 1,
-              isRichiestaCollega: true,
-              isConsegna: false,
-
-              created_at: richiesta.created_at || new Date().toISOString(),
-            });
-          }
-
-          for (const msg of messaggiRicevuti || []) {
-            const mittenteId = String(msg.mittente_id || '');
-
-            if (!mittenteId || mittentiGiaAggiunti.has(mittenteId)) {
-              continue;
-            }
-
-            mittentiGiaAggiunti.add(mittenteId);
-
-          const collegaProfilo =
-            (listaColleghiNotifiche || []).find(
-              (c) =>
-                String(c?.altro_user_id || '') === mittenteId ||
-                String(c?.profilo?.user_id || '') === mittenteId
-            ) || null;
-
-          const profilo = collegaProfilo?.profilo || null;
-
-          const nomeMittente =
-            [profilo?.nome, profilo?.cognome]
-              .filter(Boolean)
-              .join(' ')
-              .trim() || 'Collega';
-
-          const testo = String(msg.testo || '');
-
-          const collegaNotifica = {
-            altro_user_id: mittenteId,
-            profilo: profilo || {
-              user_id: mittenteId,
-              nome: nomeMittente,
-              cognome: '',
-            },
-          };
-
-          notifiche.push({
-            id: msg.id,
-            altroUserId: mittenteId,
-            mittenteId,
-            collega: collegaNotifica,
-            nomeMittente,
-            testo,
-            ultimoMessaggio: testo,
-              nonLetti: msg.letto_at ? 0 : 1,
-            isConsegna: testo.trim().startsWith('📦 CONSEGNA DI SERVIZIO'),
-            created_at: msg.created_at,
-          });
-        }
 
         if (!attivo) return;
 
-        setRiepilogoChat(
-          notifiche.reduce((acc, n) => {
-            acc[String(n.id)] = n;
-            return acc;
-          }, {})
-        );
+        setNotificheColleghi(riepilogoRichiesteColleghi(listaColleghiNotifiche));
 
       } catch (error) {
         console.log('ERRORE CENTRO NOTIFICHE:', error);
@@ -2467,152 +2236,6 @@ export default function App() {
     };
   }, [screen]);
 
-/* ===== LIVE LISTA CHAT ===== */
-  useEffect(() => {
-    if (screen !== 'listaChat') return;
-
-    let attivo = true;
-
-    const aggiornaListaChat = async () => {
-      try {
-        const [riepilogo, idsConversazioni] = await Promise.all([
-          caricaRiepilogoConversazioni(),
-          colleghiConConversazione(),
-        ]);
-
-        if (!attivo) return;
-
-        setRiepilogoChat(riepilogo || {});
-        setChatColleghiIds(idsConversazioni || []);
-      } catch (error) {
-        console.log('Errore aggiornamento live chat:', error);
-      }
-    };
-
-    aggiornaListaChat();
-
-    const timer = setInterval(() => {
-      aggiornaListaChat();
-    }, 4000);
-
-    return () => {
-      attivo = false;
-      clearInterval(timer);
-    };
-  }, [screen]);
-
-useEffect(() => {
-    if (screen !== 'chatCollega') return;
-
-    const timer = setTimeout(() => {
-      chatScrollRef.current?.scrollToEnd({ animated: true });
-    }, 120);
-
-    return () => clearTimeout(timer);
-  }, [screen, chatMessaggi.length]);
-
-  useEffect(() => {
-    if (screen !== 'chatCollega') return;
-
-    const destinatarioId = collegaSelezionato?.altro_user_id;
-
-    if (!destinatarioId) return;
-
-    let attivo = true;
-    let rimuoviRealtime = null;
-    setChatMessaggi([]);
-
-    const caricaChat = async () => {
-      try {
-        setChatLoading(true);
-
-        const id = await mioUserId();
-
-        if (!attivo) return;
-
-        setChatMioId(id);
-
-        rimuoviRealtime = sottoscriviMessaggiConversazione({
-          userId: id,
-          collegaId: destinatarioId,
-          onMessaggio: (nuovoMessaggio) => {
-            if (!attivo) return;
-
-            setChatMessaggi((precedenti) =>
-              unisciMessaggiChat(precedenti, [nuovoMessaggio])
-            );
-
-            segnaMessaggiComeLetti(destinatarioId)
-              .then(() => {
-                if (!attivo) return;
-
-                const lettoAt = new Date().toISOString();
-                setChatMessaggi((precedenti) =>
-                  precedenti.map((messaggio) =>
-                    String(messaggio.id) === String(nuovoMessaggio.id)
-                      ? { ...messaggio, letto_at: lettoAt }
-                      : messaggio
-                  )
-                );
-              })
-              .catch((error) => {
-                console.log('Errore lettura messaggio realtime:', error);
-              });
-          },
-          onErrore: (error) => {
-            console.log('Errore subscription chat realtime:', error);
-          },
-        });
-
-        const messaggi = await caricaMessaggi(destinatarioId);
-
-        if (!attivo) return;
-
-        setChatMessaggi((precedenti) =>
-          unisciMessaggiChat(messaggi, precedenti)
-        );
-
-        let letturaAggiornata = false;
-        try {
-          await segnaMessaggiComeLetti(destinatarioId);
-          letturaAggiornata = true;
-        } catch (error) {
-          console.log('Errore lettura messaggi:', error);
-        }
-
-        if (attivo && letturaAggiornata) {
-          const lettoAt = new Date().toISOString();
-          setChatMessaggi((precedenti) =>
-            precedenti.map((messaggio) =>
-              String(messaggio.destinatario_id) === String(id) &&
-              String(messaggio.mittente_id) === String(destinatarioId) &&
-              !messaggio.letto_at
-                ? { ...messaggio, letto_at: lettoAt }
-                : messaggio
-            )
-          );
-        }
-      } catch (error) {
-        if (attivo) {
-          Alert.alert(
-            'Errore chat',
-            error.message || 'Impossibile caricare i messaggi.'
-          );
-        }
-      } finally {
-        if (attivo) {
-          setChatLoading(false);
-        }
-      }
-    };
-
-    caricaChat();
-
-    return () => {
-      attivo = false;
-      rimuoviRealtime?.();
-    };
-  }, [screen, collegaSelezionato?.altro_user_id]);
 
   useEffect(() => {
     const caricaConfigurazioneStipendio = async () => {
@@ -2802,8 +2425,9 @@ if (dati.tariffaStraordinario != null) {
     caricaConfigurazioneStipendio();
   }, []);
   const [colleghi, setColleghi] = useState([]);
-  const [chatColleghiIds, setChatColleghiIds] = useState([]);
-  const [riepilogoChat, setRiepilogoChat] = useState({});
+
+
+  const [notificheColleghi, setNotificheColleghi] = useState({});
   const [numeroNotifiche, setNumeroNotifiche] = useState(0);
 
   useEffect(() => {
@@ -2812,28 +2436,13 @@ if (dati.tariffaStraordinario != null) {
 
   const aggiornaNumeroNotifiche = async () => {
     try {
-      const [totaleChat, consegne, listaColleghi] =
+      const [consegne, listaColleghi] =
         await Promise.all([
-          contaMessaggiNonLetti(),
           caricaConsegneRicevute(),
           caricaColleghi(),
         ]);
 
-      const totaleConsegne = (consegne || []).filter(
-        (c) => !c.letta
-      ).length;
-
-      const totaleRichiesteCollega =
-        (listaColleghi || []).filter(
-          (c) =>
-            c?.stato === 'in_attesa' &&
-            c?.ricevuta === true
-        ).length;
-
-      const totale =
-        Number(totaleChat || 0) +
-        totaleConsegne +
-        totaleRichiesteCollega;
+      const totale = contaNotificheOperative(consegne, listaColleghi);
 
       if (attivo) {
         setNumeroNotifiche(totale);
@@ -9262,65 +8871,10 @@ async function logout() {
   }
 
   if (screen === 'centroNotifiche') {
-    const mittentiNonLetti = Object.entries(riepilogoChat || {})
-      .map(([chiaveNotifica, dati]) => {
-        const altroUserId =
-          dati?.altroUserId ||
-          dati?.mittenteId ||
-          chiaveNotifica;
+    const richiesteCollega = Object.values(notificheColleghi || {});
 
-        const collega =
-          (colleghi || []).find(
-            (c) => (
-            String(c?.altro_user_id) === String(altroUserId) ||
-            String(c?.profilo?.user_id) === String(altroUserId)
-          )
-          ) || null;
-
-        const ultimoMessaggio =
-          dati?.ultimoMessaggio || dati?.testo || '';
-
-        const isConsegna =
-          dati?.isConsegna === true ||
-          String(ultimoMessaggio)
-            .trim()
-            .startsWith('📦 CONSEGNA DI SERVIZIO');
-
-        const isRichiestaCollega =
-          dati?.isRichiestaCollega === true;
-
-        return {
-          id: dati?.id || chiaveNotifica,
-          altroUserId,
-
-          // Se la notifica aveva già il collega associato,
-          // lo conserviamo. È importante per le richieste pendenti.
-          collega: dati?.collega || collega,
-
-          nomeMittente:
-            dati?.nomeMittente ||
-            [dati?.collega?.profilo?.nome, dati?.collega?.profilo?.cognome]
-              .filter(Boolean)
-              .join(' ')
-              .trim() ||
-            [collega?.profilo?.nome, collega?.profilo?.cognome]
-              .filter(Boolean)
-              .join(' ')
-              .trim() ||
-            'Collega',
-
-          nonLetti: Number(dati?.nonLetti || 0),
-          ultimoMessaggio,
-
-          isConsegna,
-          isRichiestaCollega,
-
-          richiestaId: dati?.richiestaId || null,
-        };
-      });
-
-    const notificheChatVisibili = mittentiNonLetti.filter(
-      (n) => !notificheNascoste.includes(`chat:${n.id}`)
+    const richiesteVisibili = richiesteCollega.filter(
+      (n) => !notificheNascoste.includes(n.id)
     );
 
     const consegneVisibili = (consegneRicevute || []).filter(
@@ -9342,12 +8896,6 @@ async function logout() {
             onPress: async () => {
               try {
                 await Promise.all(
-                  notificheChatVisibili.map((n) =>
-                    segnaMessaggiComeLetti(n.altroUserId)
-                  )
-                );
-
-                await Promise.all(
                   consegneVisibili
                     .filter((c) => !c.letta)
                     .map((c) => segnaConsegnaComeLetta(c.id))
@@ -9355,9 +8903,7 @@ async function logout() {
 
                 const nuoveNascoste = [
                   ...notificheNascoste,
-                  ...notificheChatVisibili.map(
-                    (n) => `chat:${n.id}`
-                  ),
+                  ...richiesteVisibili.map(n => n.id),
                   ...consegneVisibili.map(
                     (c) => `consegna:${c.id}`
                   ),
@@ -9367,7 +8913,7 @@ async function logout() {
                   [...new Set(nuoveNascoste)]
                 );
 
-                setRiepilogoChat({});
+                setNotificheColleghi({});
                 setConsegneRicevute([]);
                 setNumeroNotifiche(0);
               } catch (error) {
@@ -9447,7 +8993,7 @@ async function logout() {
                   marginTop: 3,
                 }}
               >
-                Messaggi e aggiornamenti
+                Richieste e consegne
               </Text>
             </View>
 
@@ -9484,7 +9030,7 @@ async function logout() {
               </TouchableOpacity>
           </View>
 
-            {notificheChatVisibili.length === 0 && consegneVisibili.length === 0 ? (
+            {richiesteVisibili.length === 0 && consegneVisibili.length === 0 ? (
             <View
               style={{
                 paddingVertical: 42,
@@ -9521,49 +9067,19 @@ async function logout() {
                   marginTop: 6,
                 }}
               >
-                Messaggi, consegne e richieste collega appariranno qui.
+                Consegne e richieste collega appariranno qui.
               </Text>
             </View>
           ) : (
-            mittentiNonLetti.map((n) => (
+            richiesteVisibili.map((n) => (
               <TouchableOpacity
                 key={String(n.id)}
                 activeOpacity={0.82}
-          onPress={() => {
-            if (n.isRichiestaCollega) {
-              aggiornaColleghi()
-                .catch((error) => {
-                  console.log(
-                    'Errore aggiornamento richiesta collega:',
-                    error
-                  );
-                })
-                .finally(() => {
-                  setScreen('colleghi');
-                });
-
-              return;
-            }
-
-            if (n.isConsegna) {
-              setConsegnaSelezionata(n);
-              setScreen('dettaglioConsegna');
-              return;
-            }
-
-            const collegaNotifica =
-              n.collega || {
-                altro_user_id: n.altroUserId,
-                profilo: {
-                  nome: n.nomeMittente || 'Collega',
-                  cognome: ''
-                }
-              };
-
-            setCollegaSelezionato(collegaNotifica);
-            setChatMessaggio('');
-            setScreen('chatCollega');
-          }}
+                onPress={() => {
+                  aggiornaColleghi()
+                    .catch(error => console.log('Errore aggiornamento richiesta collega:', error))
+                    .finally(() => setScreen('colleghi'));
+                }}
               style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -9587,7 +9103,7 @@ async function logout() {
                   }}
                 >
                   <Ionicons
-                    name="chatbubble-ellipses-outline"
+                    name="person-add-outline"
                     size={23}
                     color="#5DB8FF"
                   />
@@ -9612,7 +9128,7 @@ async function logout() {
                       marginTop: 4,
                     }}
                   >
-                    {n.ultimoMessaggio || 'Nuovo messaggio'}
+                    {n.descrizione || 'Richiesta collega'}
                   </Text>
                 </View>
 
@@ -10247,39 +9763,8 @@ if (screen === 'colleghi') {
                 </Text>
               </TouchableOpacity>
 
-              {/* CHAT PRIVATA */}
-              <TouchableOpacity
-                activeOpacity={0.82}
-                onPress={() => {
-                  setCollegaSelezionato(c);
-                  setChatMessaggio('');
-                  setScreen('chatCollega');
-                }}
-                style={{
-                  flex: 1,
-                  backgroundColor: coloreStileTema(paletteHome, '#0D7FA3', 'backgroundColor'),
-                  borderRadius: 16,
-                  paddingVertical: 13,
-                  paddingHorizontal: 10,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 1.2,
-                  borderColor: coloreStileTema(paletteHome, '#72E7FF', 'borderColor'),
-                  shadowColor: coloreStileTema(paletteHome, '#45DFFF', 'shadowColor'),
-                  shadowOpacity: 0.20,
-                  shadowRadius: 9,
-                }}
-              >
-                <Text
-                  style={{
-                    color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
-                    fontWeight: '900',
-                    fontSize: 13,
-                  }}
-                >
-                  💬 CHAT
-                </Text>
-              </TouchableOpacity>
+
+
             </View>
 
                   <TouchableOpacity
@@ -13723,774 +13208,6 @@ if (screen === 'configuraStipendio') {
     );
   }
 
-  if (screen === 'chatArchiviate') {
-    return <Screen homePalette={paletteHome}>
-      <Back paletteHome={paletteHome} onPress={() => setScreen('listaChat')} />
-      <ChatArchivedContent paletteHome={paletteHome} />
-    </Screen>;
-  }
-
-  if (screen === 'listaChat') {
-    return (
-      <Screen homePalette={paletteHome}>
-        <Back paletteHome={paletteHome} onPress={() => setScreen(origineSocial ? 'social' : 'home')} />
-
-        <Text style={{
-          color: coloreStileTema(paletteHome, 'white', 'color'),
-          fontSize: 30,
-          fontWeight: '900',
-          marginBottom: 6
-        }}>
-          💬 Chat
-        </Text>
-
-        <Text style={{
-          color: coloreStileTema(paletteHome, '#9fb2d9', 'color'),
-          fontSize: 15,
-          marginBottom: 22
-        }}>
-          Messaggi con i tuoi colleghi
-        </Text>
-
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Apri Archiviate" onPress={() => setScreen('chatArchiviate')}
-          style={{ minHeight: 48, padding: 12, marginBottom: 16, borderRadius: 14, backgroundColor: coloreHome(paletteHome, 'surface', '#101C2D') }}>
-          <Text style={{ color: coloreHome(paletteHome, 'text', '#FFFFFF') }}>Archiviate · non disponibili in questa versione</Text>
-        </TouchableOpacity>
-
-        {conversazioniUniche(colleghi, utenteAutenticato?.id).length === 0 ? (
-          <Text style={{ color: coloreStileTema(paletteHome, '#9fb2d9', 'color'), fontSize: 16 }}>
-            Nessun collega disponibile
-          </Text>
-        ) : (
-          conversazioniUniche(colleghi, utenteAutenticato?.id).map((c) => (
-            <ChatConversationActions
-              key={chiaveConversazionePersonale(utenteAutenticato?.id, c.altro_user_id)}
-              identity={chiaveConversazionePersonale(utenteAutenticato?.id, c.altro_user_id)}
-              paletteHome={paletteHome}
-              onOpen={() => {
-                setCollegaSelezionato(c);
-                setChatMessaggio('');
-                setScreen('chatCollega');
-              }}
-              style={{
-          backgroundColor: coloreStileTema(paletteHome, '#1B2058', 'backgroundColor'),
-
-          borderRadius: 28,
-          paddingHorizontal: 18,
-          paddingVertical: 17,
-          marginBottom: 16,
-
-          borderWidth: 1.15,
-          borderColor: coloreStileTema(paletteHome, '#6CDFF4', 'borderColor'),
-
-          shadowColor: coloreStileTema(paletteHome, '#53DFF7', 'shadowColor'),
-          shadowOpacity: 0.42,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 7 },
-
-          elevation: 9,
-        }}
-            >
-        {/* CONTENUTO CHAT CARD DEFINITIVO */}
-
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          {/* AVATAR */}
-          <View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: coloreStileTema(paletteHome, '#203D78', 'backgroundColor'),
-              borderWidth: 1.4,
-              borderColor: coloreStileTema(paletteHome, '#6DEAFF', 'borderColor'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 13,
-
-              shadowColor: coloreStileTema(paletteHome, '#59E8FF', 'shadowColor'),
-              shadowOpacity: 0.55,
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 3 },
-            }}
-          >
-            <Text
-              style={{
-                color: coloreStileTema(paletteHome, '#ECFDFF', 'color'),
-                fontSize: 14,
-                fontWeight: '900',
-                letterSpacing: 0.6,
-
-                textShadowColor: '#5DEBFF',
-                textShadowOffset: { width: 0, height: 0 },
-                textShadowRadius: 7,
-              }}
-            >
-              {`${c.profilo?.nome?.charAt(0) || ''}${c.profilo?.cognome?.charAt(0) || ''}`.toUpperCase() || 'GPG'}
-            </Text>
-          </View>
-
-          {/* NOME + AZIENDA */}
-          <View
-            style={{
-              flex: 1,
-              minWidth: 0,
-              justifyContent: 'center',
-            }}
-          >
-            <Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={{
-                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
-                fontSize: 18,
-                fontWeight: '900',
-                letterSpacing: -0.35,
-
-                textShadowColor: 'rgba(92,235,255,0.25)',
-                textShadowOffset: { width: 0, height: 0 },
-                textShadowRadius: 8,
-              }}
-            >
-              {c.profilo?.nome || 'Collega'} {c.profilo?.cognome || ''}
-            </Text>
-
-            <Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={{
-                color: coloreStileTema(paletteHome, '#9CC7E4', 'color'),
-                fontSize: 10.5,
-                fontWeight: '700',
-                marginTop: 3,
-              }}
-            >
-              {[c.profilo?.azienda, c.profilo?.codice_gpg]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
-          </View>
-
-          {/* ORARIO */}
-          <Text
-            style={{
-              color: coloreStileTema(paletteHome, '#A9DDEB', 'color'),
-              fontSize: 9.5,
-              fontWeight: '800',
-              marginLeft: 10,
-              alignSelf: 'center',
-              opacity: 0.92,
-            }}
-          >
-            {riepilogoChat[c.altro_user_id]?.created_at
-              ? new Date(
-                  riepilogoChat[c.altro_user_id].created_at
-                ).toLocaleTimeString('it-IT', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })
-              : ''}
-          </Text>
-        </View>
-
-        {/* ULTIMO MESSAGGIO */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            width: '100%',
-            marginTop: 12,
-            paddingTop: 10,
-            borderTopWidth: 1,
-            borderTopColor: coloreStileTema(paletteHome, 'rgba(108,223,244,0.14)', 'borderTopColor'),
-          }}
-        >
-          <Text
-            numberOfLines={1}
-            ellipsizeMode="tail"
-            style={{
-              flex: 1,
-              minWidth: 0,
-
-              color:
-                coloreStileTema(paletteHome, (riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0
-                  ? '#F4FDFF'
-                  : '#A7BAD0', 'color'),
-
-              fontSize: 12.5,
-
-              fontWeight:
-                (riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0
-                  ? '800'
-                  : '500',
-            }}
-          >
-            {riepilogoChat[c.altro_user_id]?.ultimoMessaggio ||
-              'Nessun messaggio recente'}
-          </Text>
-
-          {(riepilogoChat[c.altro_user_id]?.nonLetti || 0) > 0 ? (
-            <View
-              style={{
-                minWidth: 22,
-                height: 22,
-                borderRadius: 11,
-                paddingHorizontal: 6,
-                marginLeft: 10,
-
-                backgroundColor: coloreStileTema(paletteHome, '#5CEAFF', 'backgroundColor'),
-                borderWidth: 1,
-                borderColor: coloreStileTema(paletteHome, '#D2FBFF', 'borderColor'),
-
-                alignItems: 'center',
-                justifyContent: 'center',
-
-                shadowColor: coloreStileTema(paletteHome, '#5CEAFF', 'shadowColor'),
-                shadowOpacity: 0.75,
-                shadowRadius: 8,
-              }}
-            >
-              <Text
-                style={{
-                  color: coloreStileTema(paletteHome, '#082239', 'color'),
-                  fontSize: 10,
-                  fontWeight: '900',
-                }}
-              >
-                {Math.min(
-                  riepilogoChat[c.altro_user_id]?.nonLetti || 0,
-                  99
-                )}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
-      </ChatConversationActions>
-          ))
-        )}
-      </Screen>
-    );
-  }
-
-
-  if (screen === 'chatCollega') {
-    const mioFallback = false;
-
-    const c = collegaSelezionato;
-    const p = c?.profilo || {};
-
-    return (
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
-        <SafeAreaView style={[stiliTema.safe, { flex: 1, backgroundColor: coloreStileTema(paletteHome, '#0B1E2D', 'backgroundColor', 'background') }]}>
-        {/* BACK CHAT PREMIUM */}
-      <View
-        style={{
-          alignSelf: 'flex-start',
-          backgroundColor: coloreStileTema(paletteHome, '#0B1E2D', 'backgroundColor'),
-          borderRadius: 15,
-          borderWidth: 1,
-          borderColor: coloreStileTema(paletteHome, '#315276', 'borderColor'),
-          shadowColor: coloreStileTema(paletteHome, '#42CFFF', 'shadowColor'),
-          shadowOpacity: 0.12,
-          shadowRadius: 9,
-          marginBottom: 12,
-        }}
-      >
-        <TouchableOpacity
-          activeOpacity={0.75}
-          onPress={() => setScreen('listaChat')}
-          style={{
-            width: 38,
-            height: 38,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 10,
-          }}
-        >
-          <Ionicons
-            name="chevron-back"
-            size={28}
-            color={coloreStileTema(paletteHome, "#FFFFFF", 'color')}
-          />
-        </TouchableOpacity>
-      </View>
-
-        <View style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 20,
-        }}>
-          {p.foto_url ? (
-            <Image
-              source={{ uri: p.foto_url }}
-              style={{
-                width: 54,
-                height: 54,
-                borderRadius: 27,
-                marginRight: 12,
-              }}
-            />
-          ) : (
-            <View style={{
-              width: 54,
-              height: 54,
-              borderRadius: 27,
-              marginRight: 12,
-              backgroundColor: coloreStileTema(paletteHome, '#284cff', 'backgroundColor'),
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-              <Text style={{
-                color: coloreStileTema(paletteHome, 'white', 'color'),
-                fontWeight: '900',
-                fontSize: 17,
-              }}>
-                {(p.nome?.[0] || '') + (p.cognome?.[0] || '')}
-              </Text>
-            </View>
-          )}
-
-          <View style={{
-        backgroundColor: coloreStileTema(paletteHome, '#0D1728', 'backgroundColor'),
-        borderRadius: 22,
-        padding: 16,
-        marginBottom: 18,
-        borderWidth: 1.2,
-        borderColor: coloreStileTema(paletteHome, '#29435F', 'borderColor'),
-        shadowColor: coloreStileTema(paletteHome, '#1B6FFF', 'shadowColor'),
-        shadowOpacity: 0.04,
-        shadowRadius: 14,
-        shadowOffset: { width: 0, height: 6 },
-      }}>
-            {/* AVATAR CHAT INTERNA */}
-        <View
-          style={{
-              display: 'none',
-              width: 38,
-              height: 38,
-              borderRadius: 19,
-              backgroundColor: coloreStileTema(paletteHome, '#102A46', 'backgroundColor'),
-              borderWidth: 1.2,
-              borderColor: coloreStileTema(paletteHome, '#53D8FF', 'borderColor'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 10,
-              shadowColor: coloreStileTema(paletteHome, '#53D8FF', 'shadowColor'),
-              shadowOpacity: 0.22,
-              shadowRadius: 8,
-              shadowOffset: { width: 0, height: 2 },
-            }}
-        >
-          <View
-            style={{
-              display: 'none',
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: coloreStileTema(paletteHome, '#183554', 'backgroundColor'),
-              borderWidth: 1,
-              borderColor: coloreStileTema(paletteHome, '#315B80', 'borderColor'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 13,
-            }}
-          >
-            <Text
-              style={{
-                color: coloreStileTema(paletteHome, '#A9ECFF', 'color'),
-                fontSize: 13,
-                fontWeight: '900',
-                letterSpacing: 0.5,
-              }}
-            >
-              {`${p.nome?.charAt(0) || ''}${p.cognome?.charAt(0) || ''}`.toUpperCase() || 'GPG'}
-            </Text>
-          </View>
-
-          <View style={{
-        backgroundColor: coloreStileTema(paletteHome, 'transparent', 'backgroundColor'),
-        borderRadius: 0,
-        paddingHorizontal: 2,
-        paddingVertical: 8,
-        marginBottom: 8,
-        borderWidth: 0,
-        shadowOpacity: 0,
-      }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                color: coloreStileTema(paletteHome, '#F6F8FB', 'color'),
-                fontSize: 18.5,
-                fontWeight: '900',
-                letterSpacing: -0.3,
-              }}
-            >
-              {p.nome || 'Collega'} {p.cognome || ''}
-            </Text>
-          </View>
-        </View>
-
-          {/* NOME CHAT FORZATO */}
-          <View
-            style={{
-          display: 'none',
-              flex: 1,
-              justifyContent: 'center',
-              minWidth: 0,
-              marginLeft: 0,
-            }}
-          >
-            <Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={{
-                color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
-                fontSize: 17,
-                fontWeight: '900',
-                letterSpacing: -0.25,
-              }}
-            >
-              {`${p.nome || 'Collega'} ${p.cognome || ''}`.trim()}
-            </Text>
-
-            <Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={{
-                color: coloreStileTema(paletteHome, '#83B9DD', 'color'),
-                fontSize: 10,
-                fontWeight: '600',
-                marginTop: 2,
-              }}
-            >
-              {[p.azienda, p.sede].filter(Boolean).join(' · ')}
-            </Text>
-          </View>
-
-
-            {/* BADGE COLLEGATO CHAT */}
-            
-
-
-            <Text style={{
-              color: coloreStileTema(paletteHome, '#9BAFC4', 'color'),
-              fontSize: 12,
-              fontWeight: '700',
-              marginTop: 4,
-            }}>
-              {[p.azienda, p.sede].filter(Boolean).join(' · ')}
-            </Text>
-          </View>
-        </View>
-
-        
-      {/* LINEA NEON HEADER CHAT */}
-      <View
-        style={{
-          display: 'none',
-          height: 1,
-          backgroundColor: coloreStileTema(paletteHome, '#53D8FF', 'backgroundColor'),
-          opacity: 0.24,
-          marginHorizontal: 4,
-          marginBottom: 8,
-          shadowColor: coloreStileTema(paletteHome, '#53D8FF', 'shadowColor'),
-          shadowOpacity: 0.25,
-          shadowRadius: 6,
-        }}
-      />
-<ScrollView
-          style={{
-          flex: 1,
-          backgroundColor: coloreStileTema(paletteHome, '#10283A', 'backgroundColor'),
-          borderRadius: 14,
-          marginBottom: 10,
-          borderWidth: 0,
-          shadowOpacity: 0,
-          overflow: 'hidden',
-        }}
-          contentContainerStyle={{
-          paddingHorizontal: 10,
-          paddingTop: 14,
-          paddingBottom: 18,
-        }}
-        
-        ref={chatScrollRef}
-        onContentSizeChange={() => {
-          chatScrollRef.current?.scrollToEnd({ animated: true });
-        }}
-      >
-          {chatLoading ? (
-            <ActivityIndicator />
-          ) : chatMessaggi.length === 0 ? (
-            <View style={{
-              flex: 1,
-              justifyContent: 'center',
-              alignItems: 'center',
-              paddingVertical: 40,
-            }}>
-              <Text style={{
-                color: coloreStileTema(paletteHome, '#5a8cff', 'color'),
-                fontWeight: '900',
-                fontSize: 12,
-              }}>
-                💬 CHAT PRIVATA
-              </Text>
-
-              <Text style={{
-                color: coloreStileTema(paletteHome, mioFallback ? '#BFD4F2' : '#73869A', 'color'),
-                fontSize: 8.5,
-                marginTop: 5,
-                alignSelf: 'flex-end',
-                fontWeight: '600',
-                letterSpacing: 0.2,
-              }}>
-                Nessun messaggio. Scrivi il primo.
-              </Text>
-            </View>
-          ) : (
-            chatMessaggi.map((m, index) => {
-              const mio = m.mittente_id === chatMioId;
-
-              return (<React.Fragment key={m.id}>
-              {/* SEPARATORE DATA CHAT */}
-              {(() => {
-                const d = new Date(m.created_at);
-
-                const prev = index > 0
-                  ? new Date(chatMessaggi[index - 1]?.created_at)
-                  : null;
-
-                const stessaGiornata =
-                  prev &&
-                  d.getDate() === prev.getDate() &&
-                  d.getMonth() === prev.getMonth() &&
-                  d.getFullYear() === prev.getFullYear();
-
-                if (stessaGiornata) return null;
-
-                const oggi = new Date();
-                const ieri = new Date();
-                ieri.setDate(ieri.getDate() - 1);
-
-                const eOggi =
-                  d.getDate() === oggi.getDate() &&
-                  d.getMonth() === oggi.getMonth() &&
-                  d.getFullYear() === oggi.getFullYear();
-
-                const eIeri =
-                  d.getDate() === ieri.getDate() &&
-                  d.getMonth() === ieri.getMonth() &&
-                  d.getFullYear() === ieri.getFullYear();
-
-                const etichetta = eOggi
-                  ? 'OGGI'
-                  : eIeri
-                  ? 'IERI'
-                  : d.toLocaleDateString('it-IT', {
-                      day: '2-digit',
-                      month: 'short',
-                    }).toUpperCase();
-
-                return (
-                  <View
-                    style={{
-                      alignSelf: 'center',
-                      marginTop: 10,
-                      marginBottom: 14,
-                      paddingHorizontal: 6,
-                      paddingVertical: 2,
-                      borderRadius: 0,
-                      backgroundColor: coloreStileTema(paletteHome, 'transparent', 'backgroundColor'),
-                      borderWidth: 0,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: coloreStileTema(paletteHome, '#61778D', 'color'),
-                        fontSize: 8.5,
-                        fontWeight: '800',
-                        letterSpacing: 1.0,
-                      }}
-                    >
-                      {etichetta}
-                    </Text>
-                  </View>
-                );
-              })()}
-
-              
-                <TouchableOpacity
-                  key={m.id}
-            activeOpacity={0.85}
-            onLongPress={() => {
-              if (!mio) return;
-              Alert.alert(
-                'Elimina messaggio',
-                'Vuoi eliminare definitivamente questo messaggio?',
-                [
-                  { text: 'Annulla', style: 'cancel' },
-                  {
-                    text: 'Elimina',
-                    style: 'destructive',
-                    onPress: async () => {
-                      try {
-                        await eliminaMessaggio(m.id);
-                        setChatMessaggi(prev => prev.filter(msg => msg.id !== m.id));
-                      } catch (e) {
-                        Alert.alert('Errore', 'Non è stato possibile eliminare il messaggio.');
-                      }
-                    },
-                  },
-                ]
-              );
-            }}
-                  style={{
-              alignSelf: mio ? 'flex-end' : 'flex-start',
-              backgroundColor: coloreStileTema(paletteHome, mio ? '#1D6FD8' : '#152230', 'backgroundColor'),
-              borderRadius: 19,
-              borderTopRightRadius: mio ? 6 : 19,
-              borderTopLeftRadius: mio ? 19 : 6,
-              paddingHorizontal: 13,
-              paddingVertical: 7,
-              marginBottom: 12,
-              maxWidth: '76%',
-              borderWidth: 1,
-              borderColor: coloreStileTema(paletteHome, mio ? '#347ED9' : '#26394B', 'borderColor'),
-              shadowColor: coloreStileTema(paletteHome, '#000000', 'shadowColor'),
-              shadowOpacity: 0.05,
-              shadowRadius: 5,
-              shadowOffset: { width: 0, height: 2 },
-            }}
-                >
-                  <Text style={{
-                color: coloreStileTema(paletteHome, '#F2F6FA', 'color'),
-                fontSize: 14,
-                lineHeight: 19,
-                fontWeight: '500',
-                letterSpacing: 0.05,
-              }}>
-                    {m.testo}
-                  </Text>
-
-                  <Text style={{
-                color: coloreStileTema(paletteHome, mio ? '#D2E2F2' : '#8798AA', 'color'),
-                fontSize: 9,
-                marginTop: 5,
-                alignSelf: 'flex-end',
-                fontWeight: '700',
-              }}>
-                    {new Date(m.created_at).toLocaleTimeString(
-                      'it-IT',
-                      {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }
-                    )}
-                  </Text>
-                </TouchableOpacity>
-              
-              </React.Fragment>);
-            })
-          )}
-        </ScrollView>
-
-        <View style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-          backgroundColor: coloreStileTema(paletteHome, 'transparent', 'backgroundColor'),
-          borderRadius: 0,
-          paddingHorizontal: 0,
-          paddingTop: 6,
-          paddingBottom: 2,
-          marginTop: 2,
-          borderWidth: 0,
-          shadowOpacity: 0,
-        }}>
-          <TextInput
-            value={chatMessaggio}
-            onChangeText={setChatMessaggio}
-            placeholder="Scrivi un messaggio..."
-            placeholderTextColor={coloreStileTema(paletteHome, "#7184aa", 'placeholderTextColor')}
-            style={{
-            flex: 1,
-            minHeight: 46,
-            maxHeight: 105,
-            backgroundColor: coloreStileTema(paletteHome, '#111C29', 'backgroundColor'),
-            color: coloreStileTema(paletteHome, '#F5F7FA', 'color'),
-            borderRadius: 22,
-            borderWidth: 1,
-            borderColor: coloreStileTema(paletteHome, '#23384B', 'borderColor'),
-            paddingHorizontal: 16,
-            paddingVertical: 11,
-            fontSize: 14,
-            fontWeight: '500',
-          }}
-          />
-
-          <TouchableOpacity
-            onPress={async () => {
-              const testo = chatMessaggio.trim();
-              const destinatarioId =
-                collegaSelezionato?.altro_user_id;
-
-              if (!testo || !destinatarioId) return;
-
-              try {
-                const nuovo = await inviaMessaggio(
-                  destinatarioId,
-                  testo
-                );
-
-                setChatMessaggi((precedenti) =>
-                  unisciMessaggiChat(precedenti, [nuovo])
-                );
-
-                setChatMessaggio('');
-              } catch (error) {
-                Alert.alert(
-                  'Messaggio non inviato',
-                  error.message || 'Errore durante l’invio.'
-                );
-              }
-            }}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: coloreStileTema(paletteHome, '#1769E0', 'backgroundColor'),
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderWidth: 0,
-              shadowColor: coloreStileTema(paletteHome, '#1769E0', 'shadowColor'),
-              shadowOpacity: 0.10,
-              shadowRadius: 6,
-              shadowOffset: { width: 0, height: 3 },
-            }}
-          >
-            <Text style={{
-              color: coloreStileTema(paletteHome, 'white', 'color'),
-              fontSize: 21,
-            }}>
-              ➤
-            </Text>
-          </TouchableOpacity>
-        </View>
-        </SafeAreaView>
-      </KeyboardAvoidingView>
-    );
-  }
-
-  
   /* =====================================================
      STRUMENTI - CENTRO OPERATIVO
      ===================================================== */
@@ -24787,46 +23504,7 @@ if (screen === 'profiloCollega') {
       </View>
       
 
-        {c?.stato === 'accettato' ? (
-        <TouchableOpacity
-          onPress={() => {
-            setCollegaSelezionato(c);
-            setChatMessaggio('');
-            setScreen('chatCollega');
-          }}
-          style={{
-            backgroundColor: coloreStileTema(paletteHome, '#0D7FA3', 'backgroundColor'),
-            borderRadius: 21,
-            minHeight: 56,
-            paddingVertical: 15,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginTop: 20,
-
-            borderWidth: 1.2,
-            borderColor: coloreStileTema(paletteHome, '#72E7FF', 'borderColor'),
-
-            shadowColor: coloreStileTema(paletteHome, '#45D9FF', 'shadowColor'),
-            shadowOpacity: 0.38,
-            shadowRadius: 16,
-            shadowOffset: { width: 0, height: 7 },
-
-            elevation: 9,
-          }}
-        >
-          <Text
-            style={{
-              color: coloreStileTema(paletteHome, '#FFFFFF', 'color'),
-              fontSize: 14,
-              fontWeight: '900',
-              letterSpacing: 0.7,
-            }}
-          >
-            💬  APRI CHAT
-          </Text>
-        </TouchableOpacity>
-
-      ) : c?.stato === 'in_attesa' ? (
+        {c?.stato === 'accettato' ? null : c?.stato === 'in_attesa' ? (
 
         <View
           style={{
@@ -27978,10 +26656,11 @@ if (screen === 'profiloCollega') {
     return <SocialScreen paletteHome={paletteHome}
       onBack={() => { setOrigineSocial(false); setScreen('home'); }}
       onSelect={id => {
-        const destinazioni = { 'shared-shifts': 'calendarioColleghi', chat: 'listaChat',
+        const destinazioni = { 'shared-shifts': 'calendarioColleghi',
           'colleague-profiles': 'profiliSocial', 'find-colleague': 'cercaCollegaSocial' };
+        if (!destinazioni[id]) return;
         setScreen(destinazioni[id]);
-        if (id === 'chat' || id === 'colleague-profiles') {
+        if (id === 'colleague-profiles') {
           aggiornaColleghi().catch(error => Alert.alert('Errore', error.message));
         }
       }} />;
@@ -28036,10 +26715,10 @@ if (screen === 'profiloCollega') {
       }}
       onNotifications={async () => {
         try {
-          const [datiChat, datiConsegne] = await Promise.all([
-            caricaRiepilogoConversazioni(), caricaConsegneRicevute(),
+          const [datiColleghi, datiConsegne] = await Promise.all([
+            caricaColleghi(), caricaConsegneRicevute(),
           ]);
-          setRiepilogoChat(datiChat || {});
+          setNotificheColleghi(riepilogoRichiesteColleghi(datiColleghi));
           setConsegneRicevute(datiConsegne || []);
         } catch (error) { console.log('Errore aggiornamento Centro Notifiche:', error); }
         setScreen('centroNotifiche');

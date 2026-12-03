@@ -240,7 +240,6 @@ export default function HomeScreen({ paletteHome, profilo, fotoProfilo, numeroNo
               {menu === 'more' && <>
                 {row('Home', () => setMenu(null))}
                 {row('Lista turni', () => navigate('turni'))}
-                {row('Chat', () => navigate('listaChat'))}
                 {row('Stipendio', () => navigate('stipendio'))}
                 {row('Calendario e turni', () => setMenu('calendar'))}
                 {row('Strumenti', () => navigate('strumenti'))}
@@ -258,7 +257,6 @@ export default function HomeScreen({ paletteHome, profilo, fotoProfilo, numeroNo
                 <Text style={{ color: palette.textMuted }}>Gli effetti si fermano anche con Riduci movimento e quando l’app è in background.</Text>
               </>}
               {menu === 'social' && <>
-                {row('Chat', () => navigate('listaChat'), 'chatbubble-ellipses-outline')}
                 {row('Condivisione turni', () => navigate('calendarioColleghi'), 'calendar-outline')}
                 {row('Colleghi e richieste', () => { setMenu(null); onColleghi(); }, 'people-outline')}
               </>}

@@ -60,13 +60,51 @@ test('vecchie destinazioni chat non apribili neppure tramite navigazione generic
 });
 test('push private filtrate; consegne e giochi conservano presentazione e tap',async()=>{
  let handler,tap;const opened=[];
- const Notifications={setNotificationHandler:h=>handler=h,addNotificationResponseReceivedListener:fn=>{tap=fn;return{remove(){}};},getLastNotificationResponseAsync:async()=>null};
+ const Notifications={setNotificationHandler:h=>handler=h,addNotificationResponseReceivedListener:fn=>{tap=fn;return{remove(){}};},getLastNotificationResponseAsync:async()=>({notification:{request:{content:{data:{tipo:'chat'}}}}})};
  const api=load('pushNotifications.js',{'expo-notifications':Notifications,'expo-constants':{},'react-native':{Platform:{OS:'ios'}},'./supabase':{supabase:{}}});
  const stop=api.ascoltaTapNotifiche(d=>opened.push(d.tipo));
- for(const tipo of ['chat','consegna','sfida_gioco','turno_gioco']){
+ for(const tipo of ['chat','messaggio','consegna','sfida_gioco','turno_gioco']){
   const result=await handler.handleNotification({request:{content:{data:{tipo}}}});
-  assert.ok(Object.values(result).every(v=>v===(tipo!=='chat')));
+  assert.ok(Object.values(result).every(v=>v===(!['chat','messaggio'].includes(tipo))));
   tap({notification:{request:{content:{data:{tipo}}}}});
  }
  assert.deepEqual(opened,['consegna','sfida_gioco','turno_gioco']);stop();
+});
+
+test('pulizia selettiva delle push già consegnate su iOS e Android', async () => {
+  for (const OS of ['ios', 'android']) {
+    const dismissed = [];
+    let onStateChange;
+    let removed = false;
+    const pending = ['chat', 'messaggio', 'consegna', 'sfida_gioco', 'turno_gioco', undefined];
+    const notifications = {
+      setNotificationHandler() {},
+      getPresentedNotificationsAsync: async () => pending.map((tipo, i) => ({
+        request: { identifier: String(i), content: { data: { tipo } } },
+      })),
+      dismissNotificationAsync: async id => { dismissed.push(id); },
+    };
+    const AppState = {
+      addEventListener(event, callback) {
+        assert.equal(event, 'change');
+        onStateChange = callback;
+        return { remove() { removed = true; } };
+      },
+    };
+    const api = load('pushNotifications.js', {
+      'expo-notifications': notifications, 'expo-constants': {},
+      'react-native': { AppState, Platform: { OS } }, './supabase': { supabase: {} },
+    });
+    const stop = api.rimuoviNotifichePrivateConsegnate();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(dismissed.splice(0), ['0', '1']);
+    onStateChange('background');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(dismissed, []);
+    onStateChange('active');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(dismissed, ['0', '1']);
+    stop();
+    assert.equal(removed, true);
+  }
 });

@@ -8,7 +8,7 @@ test('destinazioni Social reali e ritorno Home senza scritture',async()=>{
  const calls=[];
  const env={screen:'social',paletteHome:{},SocialScreen:'social',ColleghiSocialScreen:'colleghi',React:{createElement:(type,props)=>({type,props})},setScreen:x=>calls.push(x),setOrigineSocial:x=>calls.push(x),aggiornaColleghi:async()=>{},Alert:{alert:()=>{}},colleghi:[],loadingColleghi:false,cercaColleghi:()=>{},setCollegaSelezionato:x=>calls.push(x)};
  vm.createContext(env);vm.runInContext(require('@babel/core').transformSync(`function render(){${app.slice(a,b)}}`,{babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx']}).code,env);
- const r=env.render();r.props.onSelect('chat');assert.deepEqual(calls.splice(0),['listaChat']);for(const id of ['shared-shifts','colleague-profiles','find-colleague'])r.props.onSelect(id);
+ const r=env.render();r.props.onSelect('chat');assert.deepEqual(calls,[]);for(const id of ['shared-shifts','colleague-profiles','find-colleague'])r.props.onSelect(id);
  assert.deepEqual(calls,['calendarioColleghi','profiliSocial','cercaCollegaSocial']);r.props.onBack();assert.deepEqual(calls.slice(-2),[false,'home']);
  env.screen='profiliSocial';let list=env.render();list.props.onProfile({id:'linked'});assert.equal(calls.at(-1),'profiloCollega');list.props.onBack();assert.equal(calls.at(-1),'social');
  env.screen='cercaCollegaSocial';assert.equal(env.render().props.ricerca,true);

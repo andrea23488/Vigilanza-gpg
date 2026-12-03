@@ -4,7 +4,7 @@ export const ENERGY_KEY = '@vigilanza_home_risparmio_v1';
 export const DECORATED_SCREENS = Object.freeze([
   'home', 'calendar', 'social', 'calendarioColleghi', 'impostazioni', 'aspettoColori',
   'impostazioniBiometria', 'impostazioniLegale', 'impostazioniFeedback', 'strumenti', 'stipendio',
-  'listaChat', 'chatCollega', 'profiloCollega', 'profiliSocial', 'cercaCollegaSocial', 'profile', 'colleghi',
+  'profiloCollega', 'profiliSocial', 'cercaCollegaSocial', 'profile', 'colleghi',
 ]);
 const motif = (id, width, height, motion = 'static', background = false) => ({ id, width, height, motion, background });
 export const THEME_MOTIFS = Object.freeze({

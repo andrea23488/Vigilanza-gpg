@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   demo: { color: colors.accent, fontSize: 12, letterSpacing: 2, fontWeight: '700' },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
   heading: { marginBottom: 18 }, title: { color: colors.text, fontSize: 34, fontWeight: '800' }, subtitle: { color: colors.muted, fontSize: 15, marginTop: 5 },
-  cards: { flexGrow: 1, gap: 12, justifyContent: 'center' }, cardFrame: { flexGrow: 1, flexBasis: 104 },
+  cards: { gap: 12 }, cardFrame: { minHeight: 104 },
   card: { flex: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: colors.surface, borderRadius: 22, borderWidth: 1, borderColor: '#6D4199', shadowColor: '#A251EF', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
   neonLine: { position: 'absolute', left: 22, right: 22, top: 0, height: 1, backgroundColor: colors.accent, opacity: 0.6 },
   icon: { width: 48, height: 48, borderRadius: 16, borderWidth: 1, borderColor: '#7547A3', backgroundColor: '#24163E', alignItems: 'center', justifyContent: 'center' },
