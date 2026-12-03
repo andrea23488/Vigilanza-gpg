@@ -88,7 +88,8 @@ import {
 import { caricaProfiloUtente, salvaProfiloUtente, caricaFotoProfilo, eliminaFotoProfiloCloud } from './profiliApi';
 import {
   caricaColleghi,
-  cercaColleghi,
+  cercaPaginaColleghi,
+  richiediCollegamento,
   aggiungiCollega,
   rimuoviCollega,
   accettaCollega,
@@ -100,7 +101,7 @@ import {
   segnalaUtente,
 } from './colleghiApi';
 import { caricaColleghiInServizio } from './servizioApi';
-import React, { useRef, useEffect, useMemo, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState, useCallback } from 'react';
 import SchedaPostoScreen from './SchedaPostoScreen';
 import PostiSalvatiScreen from './PostiSalvatiScreen';
 import CalendarioColleghiScreen from './CalendarioColleghiScreen';
@@ -4578,6 +4579,12 @@ const cambiaStatoDotazione = (id, stato) => {
       setLoadingServizio(false);
     }
   }
+
+  const aggiornaColleghiSocial = useCallback(async () => {
+    if (OFFLINE_TEST) return;
+    const lista = await caricaColleghi();
+    setColleghi(lista);
+  }, []);
 
   async function aggiornaColleghi() {
     if (OFFLINE_TEST) return;
@@ -26668,7 +26675,20 @@ if (screen === 'profiloCollega') {
   if (screen === 'profiliSocial' || screen === 'cercaCollegaSocial') {
     return <ColleghiSocialScreen key={screen} paletteHome={paletteHome}
       ricerca={screen === 'cercaCollegaSocial'} colleghi={colleghi} loading={loadingColleghi}
-      cerca={cercaColleghi} onBack={() => setScreen('social')}
+      cerca={cercaPaginaColleghi} utenteId={utenteAutenticato?.id} onBack={() => setScreen('social')}
+      onAggiorna={aggiornaColleghiSocial}
+      onAggiungi={async id => {
+        const relazione = await richiediCollegamento(id);
+        setColleghi(lista => [relazione, ...lista.filter(c => c.altro_user_id !== id)]);
+      }}
+      onAccetta={async relazione => {
+        const aggiornata = await accettaCollega(relazione.id);
+        setColleghi(lista => lista.map(c => c.id === relazione.id ? { ...c, ...aggiornata } : c));
+      }}
+      onRifiuta={async relazione => {
+        await rifiutaCollega(relazione.id);
+        setColleghi(lista => lista.filter(c => c.id !== relazione.id));
+      }}
       onProfile={c => { setCollegaSelezionato(c); setScreen('profiloCollega'); }}
       onGestione={() => { setScreen('colleghi'); aggiornaColleghi().catch(error => Alert.alert('Errore', error.message)); }} />;
   }

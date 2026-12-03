@@ -13,7 +13,7 @@ async function getCurrentUser() {
 }
 
 const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function pulisciRicerca(valore) {
   return String(valore || '')
@@ -103,6 +103,47 @@ export async function caricaColleghi() {
   });
 }
 
+const CAMPI_PROFILO = 'user_id, nome, cognome, codice_gpg, azienda, sede, foto_url';
+const DIMENSIONE_PAGINA = 20;
+const richiesteInCorso = new Set();
+
+export async function cercaPaginaColleghi(testo, offset = 0) {
+  const parole = String(testo ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!parole.length) return { risultati: [], prossimoOffset: null };
+
+  const user = await getCurrentUser();
+  const { data: blocchi, error: erroreBlocchi } = await supabase
+    .from('utenti_bloccati')
+    .select('bloccante_id, bloccato_id')
+    .or(`bloccante_id.eq.${user.id},bloccato_id.eq.${user.id}`);
+  if (erroreBlocchi) throw erroreBlocchi;
+
+  const esclusi = [user.id, ...(blocchi || [])
+    .map(b => b.bloccante_id === user.id ? b.bloccato_id : b.bloccante_id)
+    .filter(id => UUID_RE.test(id))];
+
+  let query = supabase.from('profili').select(CAMPI_PROFILO)
+    .not('user_id', 'in', `(${esclusi.join(',')})`);
+
+  for (const parola of parole) {
+    // Escape separati per il pattern SQL ILIKE e per il valore quotato PostgREST.
+    const letterale = parola.replace(/[\\%_*]/g, '\\$&');
+    const pattern = `"%${letterale.replace(/[\\"]/g, '\\$&')}%"`;
+    query = query.or(['nome', 'cognome', 'codice_gpg'].map(campo => `${campo}.ilike.${pattern}`).join(','));
+  }
+
+  const { data, error } = await query
+    .order('cognome').order('nome').order('user_id')
+    .range(offset, offset + DIMENSIONE_PAGINA);
+  if (error) throw error;
+
+  const righe = data || [];
+  return {
+    risultati: righe.slice(0, DIMENSIONE_PAGINA),
+    prossimoOffset: righe.length > DIMENSIONE_PAGINA ? offset + DIMENSIONE_PAGINA : null,
+  };
+}
+
 export async function cercaColleghi(testoRicerca) {
   const user = await getCurrentUser();
   const ricerca = pulisciRicerca(testoRicerca);
@@ -113,15 +154,12 @@ export async function cercaColleghi(testoRicerca) {
     );
   }
 
-  const selectProfilo =
-    'user_id, nome, cognome, codice_gpg, azienda, sede, foto_url';
-
   let profiliTrovati = [];
 
   if (UUID_RE.test(ricerca)) {
     const { data, error } = await supabase
       .from('profili')
-      .select(selectProfilo)
+      .select(CAMPI_PROFILO)
       .eq('user_id', ricerca)
       .limit(1);
 
@@ -134,7 +172,7 @@ export async function cercaColleghi(testoRicerca) {
 
     const { data, error } = await supabase
       .from('profili')
-      .select(selectProfilo)
+      .select(CAMPI_PROFILO)
       .eq('codice_gpg', codice)
       .limit(20);
 
@@ -150,7 +188,7 @@ export async function cercaColleghi(testoRicerca) {
 
     let query = supabase
       .from('profili')
-      .select(selectProfilo)
+      .select(CAMPI_PROFILO)
       .neq('user_id', user.id);
 
     if (parole.length >= 2) {
@@ -205,9 +243,38 @@ export async function aggiungiCollega(testoRicerca) {
     );
   }
 
-  const profiloCollega = profiliTrovati[0];
-  const collegaId = profiloCollega.user_id;
+  return inviaRichiestaCollega(user, profiliTrovati[0]);
+}
 
+export async function richiediCollegamento(collegaId) {
+  const user = await getCurrentUser();
+  if (!UUID_RE.test(collegaId) || collegaId.toLowerCase() === user.id.toLowerCase()) {
+    throw new Error('Collega non valido.');
+  }
+
+  const { data: profilo, error } = await supabase.from('profili')
+    .select(CAMPI_PROFILO).eq('user_id', collegaId).maybeSingle();
+  if (error) throw error;
+  if (!profilo) throw new Error('Profilo del collega non disponibile.');
+  return inviaRichiestaCollega(user, profilo);
+}
+
+async function inviaRichiestaCollega(user, profilo) {
+  const collegaId = profilo.user_id;
+  if (collegaId === user.id) throw new Error('Collega non valido.');
+
+  const chiave = [user.id, collegaId].sort().join(':');
+  if (richiesteInCorso.has(chiave)) throw new Error('Richiesta già in corso.');
+  richiesteInCorso.add(chiave);
+  try {
+    return await inserisciRichiestaCollega(user, profilo);
+  } finally {
+    richiesteInCorso.delete(chiave);
+  }
+}
+
+async function inserisciRichiestaCollega(user, profiloCollega) {
+  const collegaId = profiloCollega.user_id;
   // Se esiste un blocco in una delle due direzioni,
   // la relazione non può essere ricreata.
   const { data: blocchi, error: erroreBlocchi } =
@@ -237,13 +304,11 @@ export async function aggiungiCollega(testoRicerca) {
 
   if (erroreEsistenti) throw erroreEsistenti;
 
-  const esistente = (esistenti || [])[0];
-
-  if (esistente?.stato === 'accettato') {
+  if ((esistenti || []).some(r => r.stato === 'accettato')) {
     throw new Error('Siete già colleghi.');
   }
 
-  if (esistente?.stato === 'in_attesa') {
+  if ((esistenti || []).some(r => r.stato === 'in_attesa')) {
     throw new Error('Esiste già una richiesta in attesa.');
   }
 
@@ -257,12 +322,10 @@ export async function aggiungiCollega(testoRicerca) {
     .select()
     .single();
 
+  if (error?.code === '23505') throw new Error('Esiste già un collegamento o una richiesta.');
   if (error) throw error;
 
-  return {
-    ...data,
-    profilo: profiloCollega,
-  };
+  return { ...data, profilo: profiloCollega, altro_user_id: collegaId, ricevuta: false };
 }
 
 export async function rimuoviCollega(idRelazione) {
