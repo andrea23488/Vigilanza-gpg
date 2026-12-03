@@ -68,6 +68,12 @@ Deno.serve(async (req) => {
         .or(filtro)
 
       if (error) {
+        if (
+          tabella === 'messaggi' &&
+          ['42P01', 'PGRST205'].includes(error.code)
+        ) {
+          return
+        }
         throw new Error(`${tabella}: ${error.message}`)
       }
     }
