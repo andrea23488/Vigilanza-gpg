@@ -1,74 +1,55 @@
-# Preparazione backend di collaudo (solo staging)
+# Collaudo backend degli interventi 01–08
 
-## Stato e limite verificabile
+Il simulatore installa i contratti ricavati dal candidato `6c61afc` e applica le proposte SQL versionate in un PostgreSQL in memoria. Usa tre identità fittizie, token non instradabili e una transazione annullata a fine prova. I tipi, le chiavi e le RLS di base del simulatore sono scelte di collaudo. Il repository contiene la migrazione multi-turni e le proposte 02, 04, 06 e 07. Dal repository manca il DDL canonico di partenza del backend distribuito.
 
-Preparazione basata sul client al commit `6c61afc`. Il repository contiene una sola migrazione storica (`202609180001_multi_turni.sql`), proposte 02/04/06/07 e le Edge Functions `send-push` e `gioca`; non contiene un dump/schema canonico della produzione. Il progetto di test descritto dall’operatore ha solo `profili` e `turni`, dunque non è ancora una copia funzionalmente rappresentativa. Non collegarsi alla produzione per colmare il divario.
+## Destinazione e isolamento
 
-Eseguire `supabase/collaudo/00-raccolta-schema-sola-lettura.sql` nel SQL Editor dopo aver controllato che l’header mostri il progetto `ilmhjsrxhnishnbocrnm`. La query legge definizioni e conteggi, non righe utente. Salvare l’output nella cartella di lavoro sicura del collaudo, fuori dal repository. Il report deve contenere almeno:
+I metadati forniti per **Vigilanza-GPG-Test-Push** (`ilmhjsrxhnishnbocrnm`) riportano `public.profili` e `public.turni` con policy proprietario, cinque turni, nessuna tabella pubblicata su Realtime e nessuna tabella collegamenti o multiplayer. Lo schema `gpg_test` contiene manifest, occupazioni e ricevute della fixture Importa turni 3D-v1, con funzioni e wrapper HTTP ancora presenti. Il trigger `gpg_test_integrita` su INSERT/UPDATE di `public.turni` invoca `gpg_test.sincronizza_occupazione()`, che dipende dalle condizioni di sessione controllate da `assert_environment()`.
 
-* definizioni complete di `profili`, `turni`, `colleghi`, `utenti_bloccati`, `push_tokens`, `consegne_servizio`, `turni_condivisioni`, `colleghi_in_servizio`, `partite_gioco` e ogni tabella privata di stato;
-* tutte le colonne, tipi, default, PK/FK/unique/check, indici, RLS/policy e grant;
-* trigger e corpi funzione, soprattutto `gpg_test_integrita` e `gpg_test.sincronizza_occupazione()`; non invocare gli helper HTTP Importa;
-* firme, ACL e corpi RPC, pubblicazione Realtime/membership e replica identity;
-* versione/estensioni Postgres.
+Per il collaudo usare un database distinto. Per una futura prova su dispositivi serve un **secondo progetto Supabase di test**, dedicato a questo candidato, con utenti, token e credenziali propri. Lasciare il progetto Test-Push riservato a Importa turni. Una mutazione a `public.turni` in quel progetto potrebbe fallire sotto PostgREST o alterare le occupazioni. La separazione evita di disabilitare il trigger, simulare i suoi parametri di sessione, copiare fixture o ritoccare RLS e wrapper. Il simulatore verifica il rifiuto di un database che contiene `gpg_test`. I file di collaudo sono esterni a `supabase/migrations`.
 
-La query del repository produce il catalogo generale: se una tabella non esiste nel test, segnalarla come mancante, non crearla a mano. Per Auth URL allowlist, provider e impostazioni push occorre acquisire schermate/configurazione in sola lettura dalla dashboard staging; per `gioca` e `send-push` occorre annotare versione/deployment id e impostazione JWT, senza copiare segreti. Per i payload attesi verificare il codice al tag/release attualmente distribuito, non dati utenti.
+La raccolta precedente rimane disponibile in [00-raccolta-schema-sola-lettura.sql](../supabase/collaudo/00-raccolta-schema-sola-lettura.sql). Conservare eventuali esportazioni di catalogo e configurazione fuori da Git. I metadati comunicati bastano a scegliere l’isolamento. Le definizioni complete servono solo per un eventuale audit separato del lavoro Importa.
 
-## Dipendenze backend della release
+## Inventario dei contratti
 
-| Area | Oggetti richiesti dal client/funzioni | Preparazione presente |
-|---|---|---|
-| Profili e social | `profili`, `colleghi`, `utenti_bloccati` | proposte 02 e 06; schema base assente |
-| Push | `push_tokens`, RPC token, `consegne_servizio`, `colleghi`, dedupe 04 | proposta 04 e `send-push`; verificare produttori legacy |
-| Turni | `turni` con `user_id, anno, mese, giorno, inizio, fine, minuti_aggiuntivi_retribuiti, straordinario_manuale_minuti`; `turni_condivisioni` | migrazione multi-turni; non impedisce sovrapposizioni concorrenti |
-| Multiplayer | `partite_gioco`, stati/preferenze/presenze/dedupe 07, quattro RPC 07, `gioca`, `send-push` | proposta 07; incompatibile con vecchie scritture se applicata direttamente |
-| Frase del giorno | nessun oggetto remoto | offline, nessuna migrazione necessaria |
-| Auth/password | redirect `vigilanzagpg://reset-password` | configurazione Dashboard; conservare redirect precedenti |
+| Intervento o flusso | Evidenza nel repository | Copertura e dipendenze aperte |
+| --- | --- | --- |
+| 01 · Rimozione chat | `App.js`, `notificheOperative.js`, `send-push`, `consegneApi.js`, `elimina-account` | Test di UI e push simulate, consegne strutturate con RLS sintetica. `elimina-account` cancella ancora da `messaggi` come prima operazione e abortisce se la tabella manca. Verificare anche produttori DB/webhook legacy e consegne storiche salvate come testo libero. |
+| 02 · Ricerca e richieste | `colleghiApi.js`, `useRichiesteColleghi.js`, indice 02 | `profili` ricercabile, `utenti_bloccati` leggibile dai due interessati, `colleghi` leggibile dai partecipanti, scrittura del mittente e decisione del destinatario. Firma dei campi, deduplica dei due orientamenti e permessi esercitati in SQL. La policy sintetica espone tra account fittizi tutte le colonne di `profili`; il client interroga `select('*')` per il proprio profilo. La ricerca con dati personali richiede una proiezione server autorizzata o il contratto canonico. |
+| 03 · Turni rapidi | `App.js:7840`, `turniApi.js`, `turniRapidiOperazioni.js`, migrazione multi-turni | REST con JWT, ownership, campi di orario, sedi e minuti retribuiti. Il client invia mesi 1–12 e orari testuali. Migrazione e più righe al giorno provate. La serializzazione degli overlap tra dispositivi richiede una specifica DB verificata, inclusi notturni, assenze e fuso. |
+| 04 · Conferma e push | `colleghiApi.js`, `pushNotifications.js`, `send-push`, proposta 04 | `registra_push_token(p_token,p_piattaforma)`, `rimuovi_push_token(p_token)`, `push_tokens` e registro `push_collegamenti_inoltri`. Firma client e campi di lettura/aggiornamento ricavati dal codice. Implementazione dei token in simulazione, semantica dei token reali ancora da acquisire. Il registro deduplica i tentativi prima della chiamata Expo; un errore a valle può impedire il reinoltro automatico. |
+| 05 · Postazioni nel calendario | `CalendarScreen.js`, `calendarioVista.js` | Riusa le righe `turni` già caricate, con l’etichetta ricavata da `indirizzo_servizio`. Il layout e le etichette sono coperti dalle suite calendario. |
+| Auth · Recupero password | `LoginScreen.js`, `supabase/config.toml` | Supabase Auth, posta e allowlist `vigilanzagpg://reset-password`, con test client simulati. Verificare configurazione Auth del nuovo progetto e compatibilità di eventuali redirect precedenti. |
+| 06 · Completamento profilo | `ProfiloGuidatoScreen.js`, `profiliApi.js`, proposta 06 | Upsert per `user_id`, trigger identità del mittente, aggiornamento parziale e gestione pendenti. Per la foto serve il bucket Storage `profili`, con upload/upsert/rimozione limitati a `<uid>/avatar.jpg` e lettura coerente con `getPublicUrl`. DDL e policy effettivi assenti. |
+| 07 · Scopa e Briscola | `giochiMultiplayerApi.js`, `gioca`, `send-push`, proposta 07 | `partite_gioco` in Realtime, quattro tabelle private `partite_gioco_{stati,preferenze,presenze,push}_07`, RPC client `leggi`, `sfida`, `gestisci`, `presenza` e RPC di servizio `salva`, `prenota_push` con suffisso `_giochi_07`. SQL e cicli completi con motore e trasporti simulati. Proiezione carte separata dai metadati pubblicati. |
+| 08 · Frase del giorno | `passatempo/`, `scripts/test-frase-*.cjs` | Archivio, data e PNG locali. Verifica fisica di acquisizione, salvataggio e condivisione ancora da fare. |
+| Regressioni operative | `turniCondivisiApi.js`, `servizioApi.js`, `colleghiApi.js`, `eta-servizio`, `App.js` | `turni_condivisioni`, `colleghi_in_servizio` e `segnalazioni_utenti` sono contratti client con DDL mancante. ETA dipende dalla Edge Function e dalla configurazione `GOOGLE_ROUTES_API_KEY`; Watch, postazioni locali e calcoli stipendiali riusano i dati e i permessi esistenti. |
 
-Questa matrice non sostituisce il catalogo: le tabelle base e le RPC token non sono ricostruibili in modo affidabile dal solo progetto di test vuoto. Prima del test completo, ricreare lo schema con migrazioni ufficiali versionate e dati sintetici; mai copiare profili, turni o token reali.
+**Calendario condiviso.** Il client legge sia `luogo` sia `indirizzo_servizio` direttamente da `turni` e applica il livello di condivisione a valle. Una RLS che consenta al destinatario di vedere la riga intera può esporre quei campi anche per `solo_orari`. La prova SQL mantiene l’accesso proprietario. Per completare questa regressione contro un backend serve il contratto di visibilità approvato, incluse la proiezione dei campi, la vista colleghi in servizio e la revoca dopo rimozione o blocco.
 
-## Strategia di passaggio multiplayer senza fermare i vecchi client
+**Eliminazione account.** Un progetto nuovo privo di `messaggi` riproduce un errore nel percorso della funzione anche con chat disattivata. Prima del test su dispositivi va deciso come gestire l’assenza di quella relazione mantenendo la pulizia sugli ambienti dove la cronologia esiste. Verificare tutti i legami e le FK Auth prima di provare con un account dedicato. Il simulatore lascia emergere la dipendenza senza creare una tabella chat fittizia. Durante questa preparazione si usano solo prove simulate di eliminazione.
 
-Non applicare ora `supabase/proposte/intervento-07-multiplayer.sql` in staging: la proposta revoca le RPC legacy, sposta lo stato e azzera `partite_gioco.stato_partita`; inoltre gli stati privati sono inaccessibili direttamente al ruolo client e dipendono dalle RPC. Il dual-write non è sicuro finché non sono noti firma, formato e semantica delle RPC già attive.
+## Ordine locale e ripristino
 
-Sequenza compatibile da completare dopo l’acquisizione dello schema:
+Il comando in fondo crea la connessione in memoria senza accettare URL di database. Il runner imposta il marcatore transazionale, esegue [10-perimetro-locale.sql](../supabase/collaudo/10-perimetro-locale.sql), [20-contratto-social.sql](../supabase/collaudo/20-contratto-social.sql) e [30-contratto-push-turni.sql](../supabase/collaudo/30-contratto-push-turni.sql), poi la migrazione `202609180001_multi_turni.sql` e le proposte **02 → 04 → 06 → 07**. Nel database vuoto 02 usa l’indice non concorrente. Il runner include 06 e 07 nella transazione esterna senza le loro delimitazioni originali. Il rollback 90 annulla DDL e fixture e il test verifica l’assenza degli oggetti dopo il ripristino. Anche in caso d’errore l’istanza in memoria viene chiusa.
 
-1. Aggiungere tabelle e RPC v07 con nomi isolati, lasciando intatte RPC, grant, tabella e payload legacy. La tabella metadata non deve contenere carte/mani; tutte le letture private passano da RPC autenticata che proietta solo la mano dell’utente. `gioca` deve verificare JWT e identità del partecipante.
-2. Aggiornare `send-push` in modo retrocompatibile (vecchi e nuovi payload) e poi distribuire l’Edge Function `gioca`; non ritirare produttori legacy in questa fase.
-3. Eseguire migrazione/copia idempotente dello stato sotto finestra di scrittura sospesa o con bridge transazionale verificato. Mai azzerare il vecchio stato mentre un vecchio client può ancora scrivere; mantenere le RPC legacy e sincronizzare lo stato durante la convivenza solo se il formato consente una trasformazione senza perdita.
-4. Collaudare coppie di account sintetici: un client vecchio e uno nuovo, invito/risposta, partita attiva, pause/background, riconnessione, conclusione/abbandono, push e accesso RLS da estraneo. Verificare che entrambe le versioni persistano mosse correttamente.
-5. Solo dopo aver misurato e portato a zero l’uso delle versioni vecchie, passare alla lettura/scrittura v07 esclusiva e revocare le RPC legacy. È una fase successiva con decisione esplicita, non parte del bootstrap.
+La proposta 07 contiene revoche per RPC legacy e migrazione dello stato storico. Nel simulatore di bootstrap l’installazione parte da zero. La suite 07 separata esercita la migrazione di fixture storiche. Una rollout su dati esistenti richiede il DDL della release in uso, la verifica delle versioni client/Edge, una strategia di compatibilità o una finestra coordinata e una prova di ripristino con stato privato preservato. I file locali di bootstrap vanno usati attraverso il runner.
 
-Se non è possibile costruire e provare un bridge, la garanzia “vecchie versioni sempre giocabili” non è ottenibile: le alternative sicure sono mantenere il protocollo legacy fino all’adozione del client nuovo oppure una finestra di aggiornamento coordinata. Non esporre stato completo per simulare compatibilità.
+## Sequenza per la prova su dispositivi, dopo autorizzazione
 
-## Turni sovrapposti: protezione atomica
+1. Predisporre il progetto dedicato e verificare URL, identità dell’app di test, redirect, posta, bucket, revisione Edge e credenziali Expo/APNs/FCM. Usare tre utenti sintetici A, B e C, due dispositivi A/B e sessione separata C. Acquisire DDL mancante da artefatti versionati o dal proprietario, con soli metadati e nessuna riga reale. Prima di una scrittura confrontare grant, policy, trigger, RPC e pubblicazione con il manifesto di installazione del nuovo progetto.
+2. Ricercare B da A per nome/cognome, UUID e codice GPG, provare caratteri letterali e paginazione. Provare mittente incompleto, salvataggio guidato, nuova richiesta, richiesta incrociata concorrente, rifiuto e accettazione dal solo destinatario. Verificare che C non legga o modifichi la relazione e che il blocco funzioni nei due orientamenti.
+3. Registrare e disattivare token di test. Per richiesta e accettazione controllare destinatario, payload, tap a freddo e in primo piano e invio singolo su invocazioni simultanee. Provare anche errore di trasporto, token scaduto, riconnessione e push da iOS ad Android e viceversa. Il ticket Expo e la notifica effettivamente ricevuta vanno registrati separatamente.
+4. Per ciascun gioco provare invito, rifiuto/annullamento, accettazione, partita completa, due mosse concorrenti sulla stessa versione, tap da push, pausa/ripresa, presenza/scadenza, modalità offline/riconnessione, abbandono e storico. Verificare che C resti escluso anche via Realtime, che il destinatario attivo non riceva la push di turno e che nel payload Realtime e nella lettura avversaria manchino mano, mazzo e prese private.
+5. Con un payload legacy `messaggio` e una notifica `chat`, verificare zero invii e assenza di route chat. Ripetere consegna strutturata con push e marcatura letta, notifiche operative, gestione profilo, recupero password e collegamenti. Verificare calendario, turni condivisi, segnalazioni e percorso eliminazione account dopo la risoluzione delle dipendenze sopra. Per turno diurno/notturno, riposo e due turni adiacenti verificare persistenza, Watch e risultato stipendiale della fixture ufficiale. Verificare frase e PNG sui dispositivi.
+6. In caso di regressione del futuro ambiente dedicato, fermare l’accesso dei client di prova e gli inoltri push, salvare metadati e stato sintetico e ripristinare insieme configurazione, revisioni Edge e grant a partire dallo snapshot della prova. Evitare rollback distruttivi di tabelle e stati già scritti, ricostruzioni di vincoli a un turno per data e ripubblicazione delle carte. Il progetto Importa resta fuori da questa procedura.
 
-L’attuale indice `(user_id, anno, mese, giorno, inizio)` ordina ma non impedisce sovrapposizioni. Un controllo client resta vulnerabile alle due scritture simultanee. La protezione deve essere trigger/RPC DB con lock transazionale per `user_id`, quindi controllo intervalli e insert/update nella stessa transazione. Prima di scrivere il trigger servono dal catalogo e da una verifica solo aggregata:
+## Comando di verifica
 
-1. convenzione di mese (0 o 1-based), fuso applicativo e come si rappresentano turni oltre mezzanotte;
-2. codici/tipi usati per riposo, ferie, malattia e altre assenze, inclusi campi nullabili;
-3. verifica che gli orari siano `HH:mm` o altra forma validata;
-4. conteggio delle anomalie esistenti: righe orario malformato, sovrapposizioni attive e coppie stesso turno, senza esportare ID o dati;
-5. conferma del ruolo del trigger Importa: `gpg_test_integrita` può riscrivere/creare righe o sollevare errori?
+Con PGlite 0.6.1 già disponibile, dalla radice del worktree eseguire:
 
-Regola desiderata, da codificare dopo tali risposte: serializzare per utente con `pg_advisory_xact_lock`; convertire inizio/fine a istanti locali coerenti (se fine <= inizio, fine al giorno successivo); rifiutare solo l’intersezione `[inizio,fine)` tra turni lavorativi; non confrontare riposi/assenze non orarie, ammettere turni adiacenti e più turni legittimi nella stessa data. Il lock va preso anche quando si modifica/cancella e deve coprire lo stesso namespace di scrittura. Non aggiungere un unique user-data né un’exclusion su data+ora locale che rompa turni notturni. Non è sicuro produrre un trigger eseguibile senza tipi/codici e timezone ufficiali.
+```bash
+GPG07_PGLITE=/tmp/gpg09-db/node_modules/@electric-sql/pglite node --test scripts/test-collaudo-backend.cjs scripts/test-multiplayer-intervento07.cjs scripts/test-send-push.cjs scripts/test-rimozione-chat.cjs
+```
 
-Il trigger `gpg_test_integrita` non va eliminato né alterato in questa preparazione. Dopo averne letto la definizione, testare INSERT/UPDATE sintetici in transazione annullata: turno diurno, notturno, adiacente, overlap, due sessioni simultanee, riposo/assenza. Confermare che i due trigger siano ordinati/compatibili e che il trigger legacy non trasformi un conflitto in duplicato. Nessuna prova deve chiamare gli endpoint Importa.
-
-## Ordine operativo dopo il bootstrap
-
-1. Backup logico di soli metadati/DDL e statistiche, identificazione visibile del ref staging.
-2. Ricostruzione delle tabelle base mancanti da sorgente ufficiale versionata; applicare additive migration multi-turni solo dopo confronto colonne, senza cambiare calcoli stipendiali.
-3. Audit/bonifica solo dei duplicati che impedirebbero l’indice 02; installare dedupe collegamenti 02/04 e trigger profilo 06, poi controllare RLS con due utenti sintetici e un estraneo.
-4. Installare protezione turni serializzata solo dopo specifica semantica e test concorrente.
-5. Bootstrap dual-protocol multiplayer, poi Edge Function compatibili e test su vecchio/nuovo client.
-6. Aggiornare redirect Auth preservando URL esistenti; eseguire test email sintetiche.
-7. Test end-to-end degli otto interventi, in particolare offline frase/PNG (locale), giochi su due dispositivi, push APNs/FCM, Watch e permessi nativi. Nessuna migrazione/deploy/build viene eseguita da questo pacchetto.
-
-## Rollback
-
-Prima di ciascuna fase salvare definizioni e grant prima/dopo. Le aggiunte additive si rollbackano solo se nessun client nuovo vi ha scritto. Dopo scritture v07, non cancellare tabelle/stati: sospendere ingressi, ripristinare la revisione Edge precedente compatibile e reindirizzare il vecchio client solo dopo una prova; conservare v07 per recupero. Non ripristinare `stato_partita` pubblico con mani/carte leggibili. Per trigger turni, disabilitare/rimuovere solo il trigger nuovo dopo avere bloccato nuove scritture e verificato che il vincolo non sia richiesto per proteggere dati già creati; lasciare invariato `gpg_test_integrita`. Per ogni rollback di policy, testare prima accesso proprietario e negazione estraneo.
-
-## Informazioni da richiedere (lettura soltanto)
-
-Dal SQL Editor del progetto `ilmhjsrxhnishnbocrnm`: output del file `supabase/collaudo/00-raccolta-schema-sola-lettura.sql`, incluse definizioni dei corpi funzione. Dal proprietario della release: versione/tag iOS/Android effettivamente distribuito e sorgenti/migrazioni che hanno creato schema base, RPC legacy giochi e registrazione push. Dalla Dashboard test: allowlist Auth, identificativi/versioni delle Edge Functions, impostazioni push senza segreti, e conferma delle publication Realtime. Per la sola regola turni, il proprietario del prodotto deve confermare timezone e codici semantici per assenze/riposi se non derivabili dallo schema e dai client ufficiali.
+Sostituire il percorso se PGlite si trova altrove. Le prove usano solo fixture e mock. Per la regressione ampia usare `GPG_RECOVERY_REPORT_DIR="$(mktemp -d /tmp/gpg-recovery-09.XXXXXX)" npm run test:recovery` e `npm run typecheck`.
